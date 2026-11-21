@@ -458,3 +458,4 @@ Typical mistakes: pasting the word `Bearer` into the token box, an old `X-User-I
 | _add member_ | _e.g. Testing and documentation_ |
 
 BBU, Year 4, Mobile Programming project.
+# Enrollment
