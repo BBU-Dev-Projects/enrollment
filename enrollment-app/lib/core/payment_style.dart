@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-const _okColor = Color(0xFF0E9F8E);
-const _badColor = Color(0xFFE5484D);
+const _okColor = AppColors.ink;
+const _badColor = AppColors.error;
 
 /// Icon, color and label for a payment status.
 ({IconData icon, Color color, String label}) paymentStatusStyle(
@@ -21,7 +21,7 @@ const _badColor = Color(0xFFE5484D);
   ),
   _ => (
     icon: Icons.hourglass_top_rounded,
-    color: AppColors.sun,
+    color: AppColors.muted,
     label: 'Pending',
   ),
 };
@@ -32,18 +32,18 @@ const _badColor = Color(0xFFE5484D);
 ) => switch (method) {
   'aba' => (
     icon: Icons.account_balance_rounded,
-    color: AppColors.primary,
+    color: AppColors.muted,
     label: 'ABA',
   ),
   'acleda' => (
     icon: Icons.account_balance_wallet_rounded,
-    color: AppColors.violet,
+    color: AppColors.muted,
     label: 'ACLEDA',
   ),
   'wing' => (
     icon: Icons.phone_android_rounded,
-    color: AppColors.sun,
+    color: AppColors.muted,
     label: 'Wing',
   ),
-  _ => (icon: Icons.payments_rounded, color: AppColors.mint, label: 'Cash'),
+  _ => (icon: Icons.payments_rounded, color: AppColors.muted, label: 'Cash'),
 };

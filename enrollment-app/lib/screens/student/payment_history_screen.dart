@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/empty_state.dart';
+
 import '../../core/app_colors.dart';
 import '../../core/payment_style.dart';
 import '../../models/enrollment.dart';
@@ -69,14 +71,14 @@ class PaymentHistoryScreen extends StatelessWidget {
           Text(
             enrollment.course?.title ?? 'Course',
             style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 14),
           if (payments.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 48),
-              child: Center(child: Text('No payments yet.')),
+              child: EmptyState(message: 'No payments yet.'),
             )
           else
             for (final p in payments) _card(context, p),
@@ -117,7 +119,7 @@ class PaymentHistoryScreen extends StatelessWidget {
                       Text(
                         money(p.amount),
                         style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       Text(
@@ -136,7 +138,7 @@ class PaymentHistoryScreen extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: status.color.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,

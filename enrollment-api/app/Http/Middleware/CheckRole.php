@@ -7,8 +7,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Usage in routes:  ->middleware(['user.id', 'role:admin,staff'])
- * Must run AFTER the user.id middleware.
+ * Usage in routes: ->middleware(['auth:sanctum', 'role:admin,staff'])
  */
 class CheckRole
 {

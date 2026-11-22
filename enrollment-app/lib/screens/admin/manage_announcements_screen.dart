@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/empty_state.dart';
+
 import '../../core/api_exception.dart';
 import '../../core/app_colors.dart';
 import '../../models/managed_announcement.dart';
@@ -156,12 +158,7 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
             else if (_items.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 48),
-                child: Center(
-                  child: Text(
-                    'No announcements yet.\nTap "New announcement" to add one.',
-                    textAlign: TextAlign.center,
-                  ),
-                ),
+                child: EmptyState(message: 'No announcements yet.'),
               )
             else
               for (final a in _items) _card(context, a),
@@ -222,7 +219,7 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
                             ),
                             decoration: BoxDecoration(
                               color: badgeColor.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
                               a.isActive ? 'Visible' : 'Hidden',
@@ -277,8 +274,12 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
     final placeholder = Container(
       width: 72,
       height: 72,
-      color: AppColors.sky.withValues(alpha: 0.15),
-      child: const Icon(Icons.campaign_rounded, color: AppColors.sky, size: 32),
+      color: AppColors.surface,
+      child: const Icon(
+        Icons.campaign_rounded,
+        color: AppColors.muted,
+        size: 32,
+      ),
     );
 
     return ClipRRect(

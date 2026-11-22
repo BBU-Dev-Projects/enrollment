@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
+import '../../core/greeting.dart';
 import '../../core/payment_style.dart';
 import '../../models/dashboard_stats.dart';
 import '../../models/payment.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/dashboard_provider.dart';
-import '../../widgets/course_thumb.dart' show DecorBubble;
 import '../../widgets/error_banner.dart';
 import '../../widgets/status_badge.dart';
 import '../../widgets/user_avatar.dart';
@@ -71,7 +71,7 @@ class DashboardTab extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Welcome back,',
+                      timeGreeting(DateTime.now()),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: AppColors.muted,
                       ),
@@ -81,7 +81,7 @@ class DashboardTab extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
@@ -94,13 +94,6 @@ class DashboardTab extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.25),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
                   ),
                   child: UserAvatar(
                     name: user.name,
@@ -135,57 +128,59 @@ class DashboardTab extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            GridView(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                mainAxisExtent: 142,
+            LayoutBuilder(
+              builder: (context, constraints) => Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  for (final card in <Widget>[
+                    _StatCard(
+                      label: 'All requests',
+                      value: stats.enrollments.values.fold(0, (a, b) => a + b),
+                      icon: Icons.assignment_outlined,
+                      color: AppColors.primary,
+                      onTap: () => onOpenStatus(null),
+                    ),
+                    _StatCard(
+                      label: 'Approved',
+                      value: stats.count('approved'),
+                      icon: Icons.check_circle_outline,
+                      color: StatusBadge.colorFor('approved'),
+                      onTap: () => onOpenStatus('approved'),
+                    ),
+                    _StatCard(
+                      label: 'Rejected',
+                      value: stats.count('rejected'),
+                      icon: Icons.cancel_outlined,
+                      color: StatusBadge.colorFor('rejected'),
+                      onTap: () => onOpenStatus('rejected'),
+                    ),
+                    _StatCard(
+                      label: 'Dropped',
+                      value: stats.count('dropped'),
+                      icon: Icons.remove_circle_outline,
+                      color: StatusBadge.colorFor('dropped'),
+                      onTap: () => onOpenStatus('dropped'),
+                    ),
+                    _StatCard(
+                      label: 'Students',
+                      value: stats.totalStudents,
+                      icon: Icons.groups_outlined,
+                      color: AppColors.muted,
+                    ),
+                    _StatCard(
+                      label: 'Active courses',
+                      value: stats.activeCourses,
+                      icon: Icons.menu_book_outlined,
+                      color: theme.colorScheme.tertiary,
+                    ),
+                  ])
+                    SizedBox(
+                      width: (constraints.maxWidth - 12) / 2,
+                      child: card,
+                    ),
+                ],
               ),
-              children: [
-                _StatCard(
-                  label: 'All requests',
-                  value: stats.enrollments.values.fold(0, (a, b) => a + b),
-                  icon: Icons.assignment_outlined,
-                  color: AppColors.primary,
-                  onTap: () => onOpenStatus(null),
-                ),
-                _StatCard(
-                  label: 'Approved',
-                  value: stats.count('approved'),
-                  icon: Icons.check_circle_outline,
-                  color: StatusBadge.colorFor('approved'),
-                  onTap: () => onOpenStatus('approved'),
-                ),
-                _StatCard(
-                  label: 'Rejected',
-                  value: stats.count('rejected'),
-                  icon: Icons.cancel_outlined,
-                  color: StatusBadge.colorFor('rejected'),
-                  onTap: () => onOpenStatus('rejected'),
-                ),
-                _StatCard(
-                  label: 'Dropped',
-                  value: stats.count('dropped'),
-                  icon: Icons.remove_circle_outline,
-                  color: StatusBadge.colorFor('dropped'),
-                  onTap: () => onOpenStatus('dropped'),
-                ),
-                _StatCard(
-                  label: 'Students',
-                  value: stats.totalStudents,
-                  icon: Icons.groups_outlined,
-                  color: AppColors.violet,
-                ),
-                _StatCard(
-                  label: 'Active courses',
-                  value: stats.activeCourses,
-                  icon: Icons.menu_book_outlined,
-                  color: theme.colorScheme.tertiary,
-                ),
-              ],
             ),
             ..._paymentsSection(context, stats),
           ],
@@ -265,15 +260,16 @@ class DashboardTab extends StatelessWidget {
   Widget _paymentCounts(BuildContext context, DashboardStats stats) {
     return Material(
       color: Colors.white,
-      elevation: 1.5,
-      shadowColor: AppColors.primary.withValues(alpha: 0.2),
-      borderRadius: BorderRadius.circular(22),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: AppColors.line),
+      ),
       child: Row(
         children: [
           for (final s in const ['pending', 'verified', 'rejected'])
             Expanded(
               child: InkWell(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(12),
                 onTap: () => _openPayments(context, s),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 14),
@@ -283,26 +279,17 @@ class DashboardTab extends StatelessWidget {
                         '${stats.paymentCount(s)}',
                         style: Theme.of(context).textTheme.headlineSmall
                             ?.copyWith(
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: paymentStatusStyle(s).color,
                             ),
                       ),
                       const SizedBox(height: 2),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            paymentStatusStyle(s).icon,
-                            size: 14,
-                            color: paymentStatusStyle(s).color,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            paymentStatusStyle(s).label,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: AppColors.muted),
-                          ),
-                        ],
+                      Text(
+                        paymentStatusStyle(s).label,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodySmall?.copyWith(color: AppColors.muted),
                       ),
                     ],
                   ),
@@ -315,121 +302,43 @@ class DashboardTab extends StatelessWidget {
   }
 
   // ---------------------------------------------------------------------------
-  // Enrollment hero (unchanged)
+  // Pending enrollments
   // ---------------------------------------------------------------------------
 
-  Widget _pendingHero(BuildContext context, int pending) {
-    final theme = Theme.of(context);
-    const deepOrange = Color(0xFFF58A07);
-
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.sun, deepOrange],
+  Widget _pendingHero(BuildContext context, int pending) => Container(
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Pending enrollments',
+          style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w500),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.sun.withValues(alpha: 0.4),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
+        const SizedBox(height: 12),
+        Text(
+          '$pending',
+          style: Theme.of(
+            context,
+          ).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 12),
+        if (pending > 0)
+          TextButton(
+            onPressed: () => onOpenStatus('pending'),
+            child: const Text('Review requests'),
+          )
+        else
+          const Text(
+            'No requests waiting for review.',
+            style: TextStyle(color: AppColors.muted),
           ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          const Positioned(
-            right: -30,
-            top: -30,
-            child: DecorBubble(size: 150, opacity: 0.16),
-          ),
-          const Positioned(
-            right: 60,
-            bottom: -45,
-            child: DecorBubble(size: 100, opacity: 0.12),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.25),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        pending > 0 ? Icons.hourglass_top : Icons.check_rounded,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    const Text(
-                      'Waiting for review',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '$pending',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 48,
-                        fontWeight: FontWeight.w800,
-                        height: 1,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Text(
-                        pending == 1 ? 'pending request' : 'pending requests',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                if (pending > 0)
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: deepOrange,
-                    ),
-                    onPressed: () => onOpenStatus('pending'),
-                    child: const Text('Review now'),
-                  )
-                else
-                  Text(
-                    "You're all caught up!",
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.9),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+      ],
+    ),
+  );
 }
 
 class _StatCard extends StatelessWidget {
@@ -453,35 +362,37 @@ class _StatCard extends StatelessWidget {
 
     return Material(
       color: Colors.white,
-      elevation: 1.5,
-      shadowColor: AppColors.primary.withValues(alpha: 0.2),
-      borderRadius: BorderRadius.circular(22),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: AppColors.line),
+      ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Container(
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.14),
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: color, size: 22),
+                child: Icon(icon, color: AppColors.muted, size: 22),
               ),
+              const SizedBox(height: 12),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     '$value',
                     style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: color,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
                     ),
                   ),
                   Text(
@@ -520,9 +431,10 @@ class _MoneyCard extends StatelessWidget {
 
     return Material(
       color: Colors.white,
-      elevation: 1.5,
-      shadowColor: AppColors.primary.withValues(alpha: 0.2),
-      borderRadius: BorderRadius.circular(22),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: AppColors.line),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -532,10 +444,10 @@ class _MoneyCard extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.14),
+                color: AppColors.surface,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: color, size: 22),
+              child: Icon(icon, color: AppColors.muted, size: 22),
             ),
             const SizedBox(height: 14),
             FittedBox(
@@ -544,8 +456,8 @@ class _MoneyCard extends StatelessWidget {
               child: Text(
                 value,
                 style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: color,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
                 ),
               ),
             ),
@@ -620,7 +532,7 @@ class _PendingPaymentTile extends StatelessWidget {
               Text(
                 money(payment.amount),
                 style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const Icon(Icons.chevron_right, color: AppColors.muted),

@@ -7,13 +7,17 @@ import 'app_colors.dart';
     switch (role) {
       'admin' => (
         icon: Icons.shield_rounded,
-        color: AppColors.sun,
+        color: AppColors.muted,
         label: 'Admin',
       ),
       'staff' => (
         icon: Icons.badge_rounded,
-        color: AppColors.violet,
+        color: AppColors.muted,
         label: 'Staff',
       ),
-      _ => (icon: Icons.school_rounded, color: AppColors.sky, label: 'Student'),
+      _ => (
+        icon: Icons.school_rounded,
+        color: AppColors.muted,
+        label: 'Student',
+      ),
     };

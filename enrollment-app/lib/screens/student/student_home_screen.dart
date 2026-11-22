@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../providers/enrollments_provider.dart';
 import '../../widgets/gradient_background.dart';
 import '../../widgets/pill_nav_bar.dart';
 import 'courses_tab.dart';
@@ -36,6 +38,11 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     ),
   ];
 
+  void _select(int index) {
+    setState(() => _index = index);
+    if (index == 1) context.read<EnrollmentsProvider>().load();
+  }
+
   @override
   Widget build(BuildContext context) {
     return GradientBackground(
@@ -48,8 +55,13 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
           child: IndexedStack(
             index: _index,
             children: [
-              CoursesTab(onOpenProfile: () => setState(() => _index = 2)),
-              const MyEnrollmentsTab(),
+              CoursesTab(
+                onOpenProfile: () => setState(() => _index = 2),
+                onOpenEnrollments: () => _select(1),
+              ),
+              MyEnrollmentsTab(
+                onBrowseCourses: () => setState(() => _index = 0),
+              ),
               const ProfileTab(),
             ],
           ),
@@ -57,7 +69,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         bottomNavigationBar: PillNavBar(
           index: _index,
           items: _items,
-          onSelected: (i) => setState(() => _index = i),
+          onSelected: _select,
         ),
       ),
     );

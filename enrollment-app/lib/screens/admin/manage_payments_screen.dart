@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/empty_state.dart';
+
 import '../../core/api_exception.dart';
 import '../../core/app_colors.dart';
 import '../../core/payment_style.dart';
@@ -168,12 +170,10 @@ class _ManagePaymentsScreenState extends State<ManagePaymentsScreen> {
       return [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 48),
-          child: Center(
-            child: Text(
-              _status == 'pending'
-                  ? 'Nothing waiting for review.'
-                  : 'No payments here.',
-            ),
+          child: EmptyState(
+            message: _status == 'pending'
+                ? 'Nothing waiting for review.'
+                : 'No payments here.',
           ),
         ),
       ];
@@ -269,7 +269,7 @@ class _ManagePaymentsScreenState extends State<ManagePaymentsScreen> {
                   Text(
                     money(p.amount),
                     style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -280,7 +280,7 @@ class _ManagePaymentsScreenState extends State<ManagePaymentsScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: status.color.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       status.label,

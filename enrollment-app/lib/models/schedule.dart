@@ -1,6 +1,8 @@
 class Schedule {
   final int id;
   final int courseId;
+  final int? teacherId;
+  final int? roomId;
   final String teacherName;
   final String roomNumber;
   final String shift; // morning | afternoon | evening
@@ -15,6 +17,8 @@ class Schedule {
   const Schedule({
     required this.id,
     required this.courseId,
+    this.teacherId,
+    this.roomId,
     required this.teacherName,
     required this.roomNumber,
     required this.shift,
@@ -37,6 +41,8 @@ class Schedule {
   factory Schedule.fromJson(Map<String, dynamic> json) => Schedule(
     id: json['id'] as int,
     courseId: json['course_id'] as int,
+    teacherId: (json['teacher_id'] as num?)?.toInt(),
+    roomId: (json['room_id'] as num?)?.toInt(),
     teacherName: (json['teacher_name'] ?? '') as String,
     roomNumber: (json['room_number'] ?? '') as String,
     shift: (json['shift'] ?? '') as String,

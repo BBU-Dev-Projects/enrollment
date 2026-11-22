@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/empty_state.dart';
+
 import '../../core/api_exception.dart';
 import '../../core/app_colors.dart';
 import '../../core/shift_style.dart';
@@ -25,12 +27,6 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
   List<Schedule> _items = [];
   bool _loading = true;
   String? _error;
-
-  /// Distinct teachers already assigned to this course's schedules.
-  List<String> get _teacherNames {
-    final names = {for (final s in _items) s.teacherName.trim()}..remove('');
-    return names.toList()..sort();
-  }
 
   @override
   void initState() {
@@ -69,11 +65,8 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
   Future<void> _openForm([Schedule? schedule]) async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => ScheduleFormScreen(
-          course: widget.course,
-          schedule: schedule,
-          teachers: _teacherNames,
-        ),
+        builder: (_) =>
+            ScheduleFormScreen(course: widget.course, schedule: schedule),
       ),
     );
     if (saved == true && mounted) _load();
@@ -143,7 +136,7 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
             Text(
               widget.course.title,
               style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 4),
@@ -169,12 +162,7 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
             else if (_items.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 48),
-                child: Center(
-                  child: Text(
-                    'No schedules yet.\nTap "New schedule" to add one.',
-                    textAlign: TextAlign.center,
-                  ),
-                ),
+                child: EmptyState(message: 'No schedules yet.'),
               )
             else
               for (final s in _items) _card(context, s),
@@ -193,7 +181,7 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
     final seatColor = s.isFull
         ? theme.colorScheme.error
         : ratio >= 0.8
-        ? AppColors.sun
+        ? AppColors.muted
         : theme.colorScheme.tertiary;
 
     return Card(
@@ -271,7 +259,10 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    Row(
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      spacing: 12,
+                      runSpacing: 6,
                       children: [
                         Text(
                           s.isFull ? 'Full' : '${s.seatsAvailable} seats left',
@@ -280,7 +271,6 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
                             color: seatColor,
                           ),
                         ),
-                        const Spacer(),
                         Text(
                           '${s.seatsTaken}/${s.maxCapacity} taken',
                           style: theme.textTheme.bodySmall?.copyWith(

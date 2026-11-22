@@ -19,8 +19,8 @@ class ScheduleManageService {
   Future<void> save({
     int? id,
     required int courseId,
-    required String teacher,
-    required String room,
+    required int teacherId,
+    required int roomId,
     required String shift,
     required List<String> days,
     required String start,
@@ -31,8 +31,8 @@ class ScheduleManageService {
       id == null ? '/admin/schedules' : '/admin/schedules/$id',
       body: {
         'course_id': courseId,
-        'teacher_name': teacher,
-        'room_number': room,
+        'teacher_id': teacherId,
+        'room_id': roomId,
         'shift': shift,
         'days': days,
         'start_time': start,

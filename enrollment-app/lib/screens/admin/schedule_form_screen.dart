@@ -5,6 +5,9 @@ import '../../core/app_colors.dart';
 import '../../core/shift_style.dart';
 import '../../models/course.dart';
 import '../../models/schedule.dart';
+import '../../models/school_resource.dart';
+import '../../services/school_resource_service.dart';
+import 'school_resource_form_screen.dart';
 import '../../services/schedule_manage_service.dart';
 import '../../widgets/category_chip.dart';
 import '../../widgets/error_banner.dart';
@@ -16,15 +19,7 @@ class ScheduleFormScreen extends StatefulWidget {
   /// null = create a new schedule, otherwise edit this one.
   final Schedule? schedule;
 
-  /// Teachers already responsible for this course (shown in the dropdown).
-  final List<String> teachers;
-
-  const ScheduleFormScreen({
-    super.key,
-    required this.course,
-    this.schedule,
-    this.teachers = const [],
-  });
+  const ScheduleFormScreen({super.key, required this.course, this.schedule});
 
   @override
   State<ScheduleFormScreen> createState() => _ScheduleFormScreenState();
@@ -32,13 +27,13 @@ class ScheduleFormScreen extends StatefulWidget {
 
 class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
   static const _allDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  static const _newTeacherKey = '__new__';
-
-  String? _teacherChoice;
-
-  String get _teacherName => _teacherChoice == _newTeacherKey
-      ? _teacherCtrl.text.trim()
-      : (_teacherChoice ?? '');
+  final _directory = SchoolResourceService();
+  List<SchoolResource> _teachers = [];
+  List<SchoolResource> _rooms = [];
+  int? _teacherId;
+  int? _roomId;
+  bool _loadingResources = true;
+  String? _resourceError;
 
   static const _shiftDefaults = <String, (TimeOfDay, TimeOfDay)>{
     'morning': (TimeOfDay(hour: 7, minute: 30), TimeOfDay(hour: 9, minute: 0)),
@@ -54,8 +49,6 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
 
   final _service = ScheduleManageService();
   final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _teacherCtrl;
-  late final TextEditingController _roomCtrl;
   late final TextEditingController _capacityCtrl;
 
   late String _shift;
@@ -88,34 +81,94 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
     super.initState();
     final s = widget.schedule;
 
-    _teacherCtrl = TextEditingController(text: s?.teacherName ?? '');
-    _roomCtrl = TextEditingController(text: s?.roomNumber ?? '');
+    _teacherId = s?.teacherId;
+    _roomId = s?.roomId;
     _capacityCtrl = TextEditingController(text: '${s?.maxCapacity ?? 30}');
 
     _shift = s?.shift.isNotEmpty == true ? s!.shift : 'morning';
     _days = {...?s?.days};
 
-    final current = s?.teacherName.trim() ?? '';
-    if (widget.teachers.isEmpty) {
-      _teacherChoice = _newTeacherKey; // nobody yet, so type the first name
-    } else if (widget.teachers.contains(current)) {
-      _teacherChoice = current;
-    } else if (s != null) {
-      _teacherChoice = _newTeacherKey; // safety net, keeps the typed name
-    }
-
     final defaults = _shiftDefaults[_shift]!;
     _start = s == null ? defaults.$1 : _parse(s.startTime, defaults.$1);
     _end = s == null ? defaults.$2 : _parse(s.endTime, defaults.$2);
     _timesTouched = s != null;
+    _loadResources();
   }
 
   @override
   void dispose() {
-    _teacherCtrl.dispose();
-    _roomCtrl.dispose();
     _capacityCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadResources() async {
+    setState(() {
+      _loadingResources = true;
+      _resourceError = null;
+    });
+    try {
+      final values = await Future.wait([
+        _directory.fetch(SchoolResourceKind.teacher),
+        _directory.fetch(SchoolResourceKind.room),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _teachers = values[0]
+            .where(
+              (item) => item.isActive || item.id == widget.schedule?.teacherId,
+            )
+            .toList();
+        _rooms = values[1]
+            .where(
+              (item) => item.isActive || item.id == widget.schedule?.roomId,
+            )
+            .toList();
+        if (!_teachers.any((item) => item.id == _teacherId)) _teacherId = null;
+        if (!_rooms.any((item) => item.id == _roomId)) _roomId = null;
+        _loadingResources = false;
+      });
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _resourceError = e.message;
+          _loadingResources = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _resourceError = 'Could not load teachers and rooms.';
+          _loadingResources = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _addResource(SchoolResourceKind kind) async {
+    final saved = await Navigator.of(context).push<SchoolResource>(
+      MaterialPageRoute(builder: (_) => SchoolResourceFormScreen(kind: kind)),
+    );
+    if (saved == null || !mounted) return;
+    await _loadResources();
+    if (!mounted || !saved.isActive) return;
+    setState(() {
+      if (kind == SchoolResourceKind.teacher &&
+          _teachers.any((item) => item.id == saved.id)) {
+        _teacherId = saved.id;
+      }
+      if (kind == SchoolResourceKind.room &&
+          _rooms.any((item) => item.id == saved.id)) {
+        _roomId = saved.id;
+        _capacityCtrl.text = '${saved.capacity}';
+      }
+    });
+  }
+
+  SchoolResource? get _selectedRoom {
+    for (final room in _rooms) {
+      if (room.id == _roomId) return room;
+    }
+    return null;
   }
 
   void _setShift(String shift) {
@@ -148,6 +201,7 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
   }
 
   Future<void> _save() async {
+    if (_saving || _loadingResources || _resourceError != null) return;
     final formOk = _formKey.currentState!.validate();
 
     final daysOk = _days.isNotEmpty;
@@ -175,8 +229,8 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
       await _service.save(
         id: widget.schedule?.id,
         courseId: widget.course.id,
-        teacher: _teacherName,
-        room: _roomCtrl.text.trim(),
+        teacherId: _teacherId!,
+        roomId: _roomId!,
         shift: _shift,
         days: [
           for (final d in _allDays)
@@ -238,82 +292,115 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
                       ErrorBanner(_error!),
                       const SizedBox(height: 16),
                     ],
-                    if (widget.teachers.isNotEmpty)
-                      DropdownButtonFormField<String>(
-                        initialValue: _teacherChoice,
+                    if (_loadingResources)
+                      const Padding(
+                        padding: EdgeInsets.all(20),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else if (_resourceError != null) ...[
+                      ErrorBanner(_resourceError!),
+                      TextButton(
+                        onPressed: _loadResources,
+                        child: const Text('Try again'),
+                      ),
+                    ] else ...[
+                      DropdownButtonFormField<int>(
+                        key: ValueKey('teacher-$_teacherId'),
+                        initialValue: _teacherId,
                         isExpanded: true,
                         decoration: const InputDecoration(
                           labelText: 'Teacher',
                           prefixIcon: Icon(Icons.person_outline),
                         ),
                         items: [
-                          for (final t in widget.teachers)
+                          for (final teacher in _teachers)
                             DropdownMenuItem(
-                              value: t,
-                              child: Text(t, overflow: TextOverflow.ellipsis),
+                              value: teacher.id,
+                              child: Text(
+                                '${teacher.name}${teacher.isActive ? '' : ' (inactive)'}',
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                          const DropdownMenuItem(
-                            value: _newTeacherKey,
-                            child: Text('+ Add new teacher…'),
-                          ),
                         ],
-                        onChanged: (v) => setState(() => _teacherChoice = v),
-                        validator: (v) => v == null ? 'Choose a teacher' : null,
+                        onChanged: _saving
+                            ? null
+                            : (id) => setState(() => _teacherId = id),
+                        validator: (id) =>
+                            id == null ? 'Choose a teacher' : null,
                       ),
-                    if (_teacherChoice == _newTeacherKey) ...[
-                      if (widget.teachers.isNotEmpty)
-                        const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _teacherCtrl,
-                        textInputAction: TextInputAction.next,
-                        textCapitalization: TextCapitalization.words,
-                        decoration: InputDecoration(
-                          labelText: widget.teachers.isEmpty
-                              ? 'Teacher name'
-                              : 'New teacher name',
-                          prefixIcon: const Icon(Icons.person_add_alt_outlined),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: _saving
+                              ? null
+                              : () => _addResource(SchoolResourceKind.teacher),
+                          child: const Text('Add teacher'),
                         ),
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Enter the teacher name'
-                            : null,
+                      ),
+                      const SizedBox(height: 8),
+                      DropdownButtonFormField<int>(
+                        key: ValueKey('room-$_roomId'),
+                        initialValue: _roomId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Room',
+                          prefixIcon: Icon(Icons.meeting_room_outlined),
+                        ),
+                        items: [
+                          for (final room in _rooms)
+                            DropdownMenuItem(
+                              value: room.id,
+                              child: Text(
+                                '${room.name} · ${room.capacity} seats${room.isActive ? '' : ' (inactive)'}',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: _saving
+                            ? null
+                            : (id) => setState(() {
+                                _roomId = id;
+                                final room = _selectedRoom;
+                                final capacity =
+                                    int.tryParse(_capacityCtrl.text) ?? 30;
+                                if (room != null && capacity > room.capacity!) {
+                                  _capacityCtrl.text = '${room.capacity}';
+                                }
+                              }),
+                        validator: (id) => id == null ? 'Choose a room' : null,
+                      ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: _saving
+                              ? null
+                              : () => _addResource(SchoolResourceKind.room),
+                          child: const Text('Add room'),
+                        ),
                       ),
                     ],
-                    const SizedBox(height: 16),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: TextFormField(
-                            controller: _roomCtrl,
-                            textInputAction: TextInputAction.next,
-                            textCapitalization: TextCapitalization.characters,
-                            decoration: const InputDecoration(
-                              labelText: 'Room',
-                              prefixIcon: Icon(Icons.meeting_room_outlined),
-                            ),
-                            validator: (v) => (v == null || v.trim().isEmpty)
-                                ? 'Enter a room'
-                                : null,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: TextFormField(
-                            controller: _capacityCtrl,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'Capacity',
-                              prefixIcon: Icon(Icons.event_seat_outlined),
-                            ),
-                            validator: (v) {
-                              final n = int.tryParse((v ?? '').trim());
-                              if (n == null) return 'Enter a number';
-                              if (n < 1 || n > 500) return '1 to 500';
-                              return null;
-                            },
-                          ),
-                        ),
-                      ],
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      controller: _capacityCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: 'Schedule capacity',
+                        prefixIcon: const Icon(Icons.event_seat_outlined),
+                        helperText: _selectedRoom == null
+                            ? null
+                            : 'Room limit: ${_selectedRoom!.capacity} seats',
+                      ),
+                      validator: (value) {
+                        final count = int.tryParse(value?.trim() ?? '');
+                        if (count == null || count < 1 || count > 500) {
+                          return 'Enter 1 to 500 seats';
+                        }
+                        if (_selectedRoom != null &&
+                            count > _selectedRoom!.capacity!) {
+                          return 'Room limit: ${_selectedRoom!.capacity} seats';
+                        }
+                        return null;
+                      },
                     ),
                     const SizedBox(height: 20),
                     Text('Shift', style: theme.textTheme.titleSmall),
@@ -398,7 +485,14 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
                       ),
                     const SizedBox(height: 24),
                     FilledButton(
-                      onPressed: _saving ? null : _save,
+                      onPressed:
+                          _saving ||
+                              _loadingResources ||
+                              _resourceError != null ||
+                              _teachers.isEmpty ||
+                              _rooms.isEmpty
+                          ? null
+                          : _save,
                       child: _saving
                           ? const SizedBox(
                               height: 20,
@@ -435,10 +529,15 @@ class _DayChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.primary : Colors.white,
-      elevation: selected ? 3 : 1,
-      shadowColor: AppColors.primary.withValues(alpha: 0.4),
-      borderRadius: BorderRadius.circular(14),
+      color: selected ? AppColors.selected : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(
+          color: selected
+              ? AppColors.primary.withValues(alpha: 0.25)
+              : AppColors.line,
+        ),
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
@@ -450,7 +549,7 @@ class _DayChip extends StatelessWidget {
             label,
             style: TextStyle(
               fontWeight: FontWeight.w700,
-              color: selected ? Colors.white : AppColors.ink,
+              color: selected ? AppColors.primary : AppColors.ink,
             ),
           ),
         ),

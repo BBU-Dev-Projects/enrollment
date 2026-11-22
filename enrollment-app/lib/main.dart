@@ -1,4 +1,5 @@
 import 'package:device_preview/device_preview.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -20,6 +21,9 @@ void main() => runApp(
       ChangeNotifierProvider(create: (_) => AdminEnrollmentsProvider()),
       ChangeNotifierProvider(create: (_) => ManageCoursesProvider()),
     ],
-    child: DevicePreview(builder: (context) => const EnrollmentApp()),
+    child: DevicePreview(
+      enabled: kIsWeb && kDebugMode,
+      builder: (context) => const EnrollmentApp(),
+    ),
   ),
 );

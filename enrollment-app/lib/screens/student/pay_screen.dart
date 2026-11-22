@@ -152,7 +152,7 @@ class _PayScreenState extends State<PayScreen> {
                     Text(
                       widget.enrollment.course?.title ?? 'Course',
                       style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -185,7 +185,8 @@ class _PayScreenState extends State<PayScreen> {
                       decoration: InputDecoration(
                         labelText: 'Amount (USD)',
                         prefixIcon: const Icon(Icons.attach_money),
-                        helperText: 'You can pay part now and the rest later',
+                        helperText: 'Partial payments are accepted.',
+                        helperMaxLines: 2,
                         suffix: TextButton(
                           onPressed: () =>
                               _amountCtrl.text = s.remaining.toStringAsFixed(2),
@@ -225,7 +226,7 @@ class _PayScreenState extends State<PayScreen> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.08),
+                        color: AppColors.surface,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Column(
@@ -284,7 +285,7 @@ class _PayScreenState extends State<PayScreen> {
 
   Widget _row(String label, String value, {bool bold = false}) {
     final style = TextStyle(
-      fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
+      fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
       fontSize: bold ? 16 : 14,
     );
     return Padding(
@@ -292,7 +293,8 @@ class _PayScreenState extends State<PayScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: style),
+          Expanded(child: Text(label, style: style)),
+          const SizedBox(width: 12),
           Text(value, style: style),
         ],
       ),
@@ -301,12 +303,12 @@ class _PayScreenState extends State<PayScreen> {
 
   Widget _receiptArea() {
     final placeholder = Container(
-      color: AppColors.sky.withValues(alpha: 0.12),
+      color: AppColors.surface,
       alignment: Alignment.center,
       child: const Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.receipt_long_outlined, size: 40, color: AppColors.sky),
+          Icon(Icons.receipt_long_outlined, size: 40, color: AppColors.muted),
           SizedBox(height: 6),
           Text('Attach your receipt', style: TextStyle(color: AppColors.muted)),
         ],
@@ -317,7 +319,7 @@ class _PayScreenState extends State<PayScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(12),
           child: InkWell(
             onTap: _saving ? null : _pickReceipt,
             child: SizedBox(

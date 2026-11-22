@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Api\Concerns\ApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ScheduleResource;
+use App\Models\Room;
 use App\Models\Schedule;
+use App\Models\Teacher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ScheduleManageController extends Controller
 {
@@ -28,73 +31,107 @@ class ScheduleManageController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => $schedules->map(fn ($s) => (new ScheduleResource($s))->resolve())->values(),
+            'data' => $schedules->map(fn ($s) => (new ScheduleResource($s))->resolve())->values(),
         ]);
     }
 
-    /** POST /api/admin/schedules  (JSON) */
     public function store(Request $request): JsonResponse
     {
-        $data = $request->validate([
-            'course_id'    => ['required', 'integer', 'exists:courses,id'],
-            'teacher_name' => ['required', 'string', 'max:100'],
-            'room_number'  => ['required', 'string', 'max:20'],
-            'shift'        => ['required', 'in:morning,afternoon,evening'],
-            'days'         => ['required', 'array', 'min:1', 'max:7'],
-            'days.*'       => ['in:Mon,Tue,Wed,Thu,Fri,Sat,Sun', 'distinct'],
-            'start_time'   => ['required', 'date_format:H:i'],
-            'end_time'     => ['required', 'date_format:H:i'],
-            'max_capacity' => ['required', 'integer', 'min:1', 'max:500'],
-        ]);
-
-        $this->assertTimesValid($data['start_time'], $data['end_time']);
-
-        $schedule = Schedule::create($data);
+        $data = $request->validate($this->rules());
+        $schedule = $this->saveSchedule($data);
 
         return response()->json([
             'success' => true,
             'message' => 'Schedule created.',
-            'data'    => $this->resource($schedule->id),
+            'data' => $this->resource($schedule->id),
         ], 201);
     }
 
-    /** POST|PUT|PATCH /api/admin/schedules/{id}  (JSON, send only changed fields) */
     public function update(Request $request, int $id): JsonResponse
     {
-        $schedule = Schedule::withSeatCount()->find($id);
-
-        if (! $schedule) {
-            $this->fail('Schedule not found.', 404);
-        }
-
-        $data = $request->validate([
-            'course_id'    => ['sometimes', 'required', 'integer', 'exists:courses,id'],
-            'teacher_name' => ['sometimes', 'required', 'string', 'max:100'],
-            'room_number'  => ['sometimes', 'required', 'string', 'max:20'],
-            'shift'        => ['sometimes', 'required', 'in:morning,afternoon,evening'],
-            'days'         => ['sometimes', 'required', 'array', 'min:1', 'max:7'],
-            'days.*'       => ['in:Mon,Tue,Wed,Thu,Fri,Sat,Sun', 'distinct'],
-            'start_time'   => ['sometimes', 'required', 'date_format:H:i'],
-            'end_time'     => ['sometimes', 'required', 'date_format:H:i'],
-            'max_capacity' => ['sometimes', 'required', 'integer', 'min:1', 'max:500'],
-        ]);
-
-        $this->assertTimesValid(
-            $data['start_time'] ?? substr($schedule->start_time, 0, 5),
-            $data['end_time'] ?? substr($schedule->end_time, 0, 5)
-        );
-
-        if (isset($data['max_capacity']) && $data['max_capacity'] < $schedule->seatsTaken()) {
-            $this->fail("Capacity cannot be lower than the {$schedule->seatsTaken()} seat(s) already taken.", 422);
-        }
-
-        $schedule->update($data);
+        Schedule::findOrFail($id);
+        $data = $request->validate($this->rules(updating: true));
+        $schedule = $this->saveSchedule($data, $id);
 
         return response()->json([
             'success' => true,
             'message' => 'Schedule updated.',
-            'data'    => $this->resource($schedule->id),
+            'data' => $this->resource($schedule->id),
         ]);
+    }
+
+    private function rules(bool $updating = false): array
+    {
+        $required = $updating ? 'sometimes' : 'required';
+
+        return [
+            'course_id' => [$required, 'required', 'integer', 'exists:courses,id'],
+            'teacher_id' => [$required, 'required', 'integer', 'exists:teachers,id'],
+            'room_id' => [$required, 'required', 'integer', 'exists:rooms,id'],
+            'shift' => [$required, 'required', 'in:morning,afternoon,evening'],
+            'days' => [$required, 'required', 'array', 'min:1', 'max:7'],
+            'days.*' => ['in:Mon,Tue,Wed,Thu,Fri,Sat,Sun', 'distinct'],
+            'start_time' => [$required, 'required', 'date_format:H:i'],
+            'end_time' => [$required, 'required', 'date_format:H:i'],
+            'max_capacity' => [$required, 'required', 'integer', 'min:1', 'max:500'],
+        ];
+    }
+
+    private function saveSchedule(array $data, ?int $id = null): Schedule
+    {
+        return DB::transaction(function () use ($data, $id) {
+            $schedule = $id === null ? new Schedule : Schedule::lockForUpdate()->findOrFail($id);
+            $values = array_merge($schedule->only([
+                'course_id', 'teacher_id', 'room_id', 'shift', 'days',
+                'start_time', 'end_time', 'max_capacity',
+            ]), $data);
+            if (empty($values['teacher_id']) || empty($values['room_id'])) {
+                $this->fail('Select a teacher and room before saving this schedule.', 422);
+            }
+
+            $teacher = Teacher::lockForUpdate()->findOrFail($values['teacher_id']);
+            $room = Room::lockForUpdate()->findOrFail($values['room_id']);
+            if ((! $teacher->is_active && $schedule->teacher_id !== $teacher->id)
+                || (! $room->is_active && $schedule->room_id !== $room->id)) {
+                $this->fail('Choose an active teacher and room.', 422);
+            }
+            $values['start_time'] = substr($values['start_time'], 0, 5);
+            $values['end_time'] = substr($values['end_time'], 0, 5);
+            $this->assertTimesValid($values['start_time'], $values['end_time']);
+            if ($values['max_capacity'] > $room->capacity) {
+                $this->fail("This room supports at most {$room->capacity} students.", 422);
+            }
+            if ($schedule->exists && $values['max_capacity'] < $schedule->seatsTaken()) {
+                $this->fail('Capacity cannot be lower than the seats already taken.', 422);
+            }
+            if ($schedule->exists && (int) $values['course_id'] !== $schedule->course_id && $schedule->enrollments()->exists()) {
+                $this->fail('A schedule with enrollment history cannot be moved to another course.', 409);
+            }
+
+            // Resource locks serialize competing bookings. Shared endpoints are allowed.
+            $overlaps = Schedule::query()
+                ->when($id !== null, fn ($query) => $query->where('id', '!=', $id))
+                ->where('start_time', '<', $values['end_time'])
+                ->where('end_time', '>', $values['start_time'])
+                ->where(function ($query) use ($values) {
+                    foreach ($values['days'] as $day) {
+                        $query->orWhereJsonContains('days', $day);
+                    }
+                });
+            if ((clone $overlaps)->where('teacher_id', $teacher->id)->lockForUpdate()->first(['id'])) {
+                $this->fail('This teacher already has a class at that time.', 409);
+            }
+            if ((clone $overlaps)->where('room_id', $room->id)->lockForUpdate()->first(['id'])) {
+                $this->fail('This room is already booked at that time.', 409);
+            }
+
+            $schedule->fill($values + [
+                'teacher_name' => $teacher->name,
+                'room_number' => $room->name,
+            ])->save();
+
+            return $schedule;
+        }, 3);
     }
 
     /**

@@ -33,7 +33,44 @@ class Enrollment {
   /// Same rules as the server: active enrollment, money still owed, and no
   /// payment already waiting for review.
   bool get canPay =>
-      canDrop && (paymentSummary?.remaining ?? 0) > 0 && !hasPendingPayment;
+      canDrop &&
+      (paymentSummary?.remaining ?? 0) > 0 &&
+      (paymentSummary?.pending ?? 0) == 0 &&
+      !hasPendingPayment;
+
+  String get nextStepTitle {
+    if (status == 'rejected') return 'Enrollment not approved';
+    if (status == 'dropped') return 'Enrollment cancelled';
+    if (hasPendingPayment || (paymentSummary?.pending ?? 0) > 0) {
+      return 'Payment under review';
+    }
+    if (canPay) return 'Payment needed';
+    if (status == 'approved') return 'Enrollment confirmed';
+    return 'Enrollment under review';
+  }
+
+  String get nextStepMessage {
+    if (status == 'rejected') {
+      return remarks?.trim().isNotEmpty == true
+          ? 'Check the staff note before trying again.'
+          : 'Choose another schedule or contact the school.';
+    }
+    if (status == 'dropped') {
+      return payments.isEmpty
+          ? 'You can choose another course or schedule.'
+          : 'Contact the school about any existing payments.';
+    }
+    if (hasPendingPayment || (paymentSummary?.pending ?? 0) > 0) {
+      return 'Staff will check your payment. No action is needed.';
+    }
+    if (canPay) {
+      return (paymentSummary?.verified ?? 0) > 0
+          ? 'You can pay the remaining balance.'
+          : 'Submit a payment for staff review.';
+    }
+    if (status == 'approved') return 'Your class details are shown above.';
+    return 'Staff will review your enrollment.';
+  }
 
   String get statusLabel =>
       status.isEmpty ? '' : status[0].toUpperCase() + status.substring(1);

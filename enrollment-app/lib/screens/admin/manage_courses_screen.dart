@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../widgets/empty_state.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
@@ -182,7 +184,7 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
             else if (items.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 48),
-                child: Center(child: Text('No courses found.')),
+                child: EmptyState(message: 'No courses found.'),
               )
             else
               for (final c in items) _card(context, c),
@@ -211,7 +213,7 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
                   url: c.thumbnailUrl,
                   width: 60,
                   height: 60,
-                  accent: AppColors.accentFor(c.id),
+                  accent: AppColors.muted,
                 ),
               ),
               const SizedBox(width: 12),
@@ -297,8 +299,8 @@ class _HiddenBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.muted.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(20),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
       ),
       child: const Text(
         'Hidden',

@@ -3,14 +3,19 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Schedule extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'course_id',
+        'teacher_id',
+        'room_id',
         'teacher_name',
         'room_number',
         'shift',
@@ -23,8 +28,11 @@ class Schedule extends Model
     protected function casts(): array
     {
         return [
-            'days'         => 'array',   // JSON column <-> PHP array
+            'days' => 'array',   // JSON column <-> PHP array
             'max_capacity' => 'integer',
+            'course_id' => 'integer',
+            'teacher_id' => 'integer',
+            'room_id' => 'integer',
         ];
     }
 
@@ -33,6 +41,16 @@ class Schedule extends Model
     public function course(): BelongsTo
     {
         return $this->belongsTo(Course::class);
+    }
+
+    public function teacher(): BelongsTo
+    {
+        return $this->belongsTo(Teacher::class);
+    }
+
+    public function room(): BelongsTo
+    {
+        return $this->belongsTo(Room::class);
     }
 
     public function enrollments(): HasMany

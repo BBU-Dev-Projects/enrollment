@@ -167,7 +167,7 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                       children: [
                         if (_bytes != null)
                           ClipRRect(
-                            borderRadius: BorderRadius.circular(22),
+                            borderRadius: BorderRadius.circular(12),
                             child: Image.memory(
                               _bytes!,
                               width: double.infinity,
@@ -182,8 +182,8 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                             width: double.infinity,
                             height: 160,
                             accent: widget.course == null
-                                ? AppColors.sky
-                                : AppColors.accentFor(widget.course!.id),
+                                ? AppColors.muted
+                                : AppColors.muted,
                           ),
                         Positioned(
                           right: 12,
@@ -217,6 +217,7 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
+                      isExpanded: true,
                       initialValue: _category,
                       decoration: const InputDecoration(
                         labelText: 'Category',
@@ -237,6 +238,7 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
+                      isExpanded: true,
                       initialValue: _level,
                       decoration: const InputDecoration(
                         labelText: 'Level',

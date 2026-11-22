@@ -20,18 +20,17 @@ class UserAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final trimmed = name.trim();
 
     final initials = Container(
-      color: scheme.primaryContainer,
+      color: const Color(0xFFF1F2F4),
       alignment: Alignment.center,
       child: Text(
         trimmed.isEmpty ? '?' : trimmed[0].toUpperCase(),
         style: TextStyle(
           fontSize: radius * 0.8,
           fontWeight: FontWeight.bold,
-          color: scheme.onPrimaryContainer,
+          color: const Color(0xFF535862),
         ),
       ),
     );

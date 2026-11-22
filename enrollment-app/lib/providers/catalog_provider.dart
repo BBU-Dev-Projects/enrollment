@@ -10,6 +10,7 @@ class CatalogProvider extends ChangeNotifier {
 
   List<Course> _courses = [];
   List<Announcement> _announcements = [];
+  List<String> _categories = [];
   String? _category; // null = all
   String _search = '';
   bool _loading = false;
@@ -18,11 +19,15 @@ class CatalogProvider extends ChangeNotifier {
 
   List<Course> get courses => _courses;
   List<Announcement> get announcements => _announcements;
+  List<String> get categories => List.unmodifiable(_categories);
   String? get category => _category;
   bool get isLoading => _loading;
   String? get error => _error;
 
-  Future<void> refresh() => Future.wait([_loadAnnouncements(), _loadCourses()]);
+  Future<void> refresh() => Future.wait([
+    _loadAnnouncements(),
+    _loadCourses(refreshCategories: true),
+  ]);
 
   Future<void> setCategory(String? category) {
     _category = category;
@@ -35,17 +40,29 @@ class CatalogProvider extends ChangeNotifier {
     return _loadCourses();
   }
 
-  Future<void> _loadCourses() async {
+  Future<void> _loadCourses({bool refreshCategories = false}) async {
     final id = ++_requestId;
     _loading = true;
     _error = null;
     notifyListeners();
 
     try {
-      final result = await _service.fetchCourses(
-        category: _category,
-        search: _search,
-      );
+      List<Course>? allCourses;
+      if (refreshCategories) {
+        allCourses = await _service.fetchCourses();
+        if (id != _requestId) return;
+        _categories =
+            allCourses
+                .map((course) => course.category)
+                .where((category) => category.isNotEmpty)
+                .toSet()
+                .toList()
+              ..sort();
+        if (!_categories.contains(_category)) _category = null;
+      }
+      final result = allCourses != null && _category == null && _search.isEmpty
+          ? allCourses
+          : await _service.fetchCourses(category: _category, search: _search);
       if (id != _requestId) return;
       _courses = result;
     } on ApiException catch (e) {

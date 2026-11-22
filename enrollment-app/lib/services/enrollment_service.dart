@@ -6,8 +6,12 @@ class EnrollmentService {
 
   /// Throws ApiException with the server's message when the schedule is full
   /// (409), the student is already enrolled in the course (409), and so on.
-  Future<void> enroll(int scheduleId) async {
-    await _api.post('/enrollments', body: {'schedule_id': scheduleId});
+  Future<Enrollment> enroll(int scheduleId) async {
+    final res = await _api.post(
+      '/enrollments',
+      body: {'schedule_id': scheduleId},
+    );
+    return Enrollment.fromJson(res['data'] as Map<String, dynamic>);
   }
 
   Future<List<Enrollment>> fetchMine() async {

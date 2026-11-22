@@ -128,7 +128,7 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
     final existing = widget.item?.imageUrl;
 
     final placeholder = Container(
-      color: AppColors.sky.withValues(alpha: 0.12),
+      color: AppColors.surface,
       alignment: Alignment.center,
       child: const Column(
         mainAxisSize: MainAxisSize.min,
@@ -136,7 +136,7 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
           Icon(
             Icons.add_photo_alternate_outlined,
             size: 40,
-            color: AppColors.sky,
+            color: AppColors.muted,
           ),
           SizedBox(height: 6),
           Text(
@@ -165,7 +165,7 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(12),
           child: InkWell(
             onTap: _saving ? null : _pickImage,
             child: SizedBox(height: 180, child: content),

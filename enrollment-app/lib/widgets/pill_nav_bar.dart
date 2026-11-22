@@ -14,7 +14,7 @@ class PillNavItem {
   });
 }
 
-/// Floating bottom bar. The selected item grows into a blue pill with its label.
+/// Compact floating navigation with neutral outlines and one active accent.
 class PillNavBar extends StatelessWidget {
   final int index;
   final List<PillNavItem> items;
@@ -28,68 +28,71 @@ class PillNavBar extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      child: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(32),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.18),
-              blurRadius: 20,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [for (var i = 0; i < items.length; i++) _item(i)],
-        ),
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    minimum: const EdgeInsets.fromLTRB(24, 6, 24, 8),
+    child: Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(36),
+        border: Border.all(color: AppColors.line),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.ink.withValues(alpha: 0.035),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
-    );
-  }
-
-  Widget _item(int i) {
-    final item = items[i];
-    final selected = i == index;
-
-    return InkWell(
-      customBorder: const StadiumBorder(),
-      onTap: () => onSelected(i),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
-        padding: EdgeInsets.symmetric(
-          horizontal: selected ? 18 : 12,
-          vertical: 10,
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(32),
+          border: Border.all(color: AppColors.line.withValues(alpha: 0.5)),
         ),
-        decoration: ShapeDecoration(
-          color: selected ? AppColors.primary : Colors.transparent,
-          shape: const StadiumBorder(),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              selected ? item.selectedIcon : item.icon,
-              color: selected ? Colors.white : AppColors.muted,
-            ),
-            if (selected) ...[
-              const SizedBox(width: 6),
-              Text(
-                item.label,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
+        child: MediaQuery.removePadding(
+          context: context,
+          removeBottom: true,
+          child: NavigationBarTheme(
+            data: NavigationBarTheme.of(context).copyWith(
+              indicatorColor: Colors.transparent,
+              labelTextStyle: WidgetStateProperty.all(
+                const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.ink,
                 ),
               ),
-            ],
-          ],
+              iconTheme: WidgetStateProperty.resolveWith(
+                (states) => IconThemeData(
+                  size: 22,
+                  color: states.contains(WidgetState.selected)
+                      ? AppColors.ink
+                      : AppColors.muted,
+                ),
+              ),
+            ),
+            child: NavigationBar(
+              height: 56,
+              animationDuration: const Duration(milliseconds: 240),
+              backgroundColor: Colors.transparent,
+              labelBehavior:
+                  NavigationDestinationLabelBehavior.onlyShowSelected,
+              selectedIndex: index,
+              onDestinationSelected: onSelected,
+              destinations: [
+                for (final item in items)
+                  NavigationDestination(
+                    icon: Icon(item.icon),
+                    selectedIcon: Icon(item.selectedIcon),
+                    label: item.label,
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }

@@ -128,7 +128,7 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
                                 child: Text(
                                   money(_p.amount),
                                   style: theme.textTheme.headlineSmall
-                                      ?.copyWith(fontWeight: FontWeight.w800),
+                                      ?.copyWith(fontWeight: FontWeight.w700),
                                 ),
                               ),
                               Container(
@@ -138,7 +138,7 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
                                 ),
                                 decoration: BoxDecoration(
                                   color: status.color.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(20),
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -217,15 +217,15 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
         height: 120,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: AppColors.mint.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(20),
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
         ),
         child: const Text('Cash payment, no receipt image'),
       );
     }
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: () => showReceiptViewer(context, url),
         child: Container(

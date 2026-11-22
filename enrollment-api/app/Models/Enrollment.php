@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Enrollment extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'student_id',
         'course_id',
@@ -59,15 +62,15 @@ class Enrollment extends Model
      */
     public function paymentSummary(): array
     {
-        $fee      = (float) ($this->course->fee ?? 0);
+        $fee = (float) ($this->course->fee ?? 0);
         $verified = (float) $this->payments->where('status', 'verified')->sum('amount');
-        $pending  = (float) $this->payments->where('status', 'pending')->sum('amount');
+        $pending = (float) $this->payments->where('status', 'pending')->sum('amount');
 
         return [
-            'fee'           => round($fee, 2),
-            'verified'      => round($verified, 2),
-            'pending'       => round($pending, 2),
-            'remaining'     => max(0, round($fee - $verified - $pending, 2)),
+            'fee' => round($fee, 2),
+            'verified' => round($verified, 2),
+            'pending' => round($pending, 2),
+            'remaining' => max(0, round($fee - $verified - $pending, 2)),
             'is_fully_paid' => $fee > 0 && $verified >= $fee,
         ];
     }

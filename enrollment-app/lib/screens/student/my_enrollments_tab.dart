@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../widgets/empty_state.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
@@ -12,7 +14,9 @@ import 'pay_screen.dart';
 import 'payment_history_screen.dart';
 
 class MyEnrollmentsTab extends StatefulWidget {
-  const MyEnrollmentsTab({super.key});
+  final VoidCallback? onBrowseCourses;
+
+  const MyEnrollmentsTab({super.key, this.onBrowseCourses});
 
   @override
   State<MyEnrollmentsTab> createState() => _MyEnrollmentsTabState();
@@ -132,16 +136,24 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
               child: Center(child: CircularProgressIndicator()),
             )
           else if (items.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 48),
-              child: Center(
-                child: Text(
-                  provider.items.isEmpty
-                      ? 'You have not enrolled in any course yet.'
+            Column(
+              children: [
+                EmptyState(
+                  message: provider.items.isEmpty
+                      ? 'No enrollments yet.'
                       : 'No enrollments with this status.',
-                  textAlign: TextAlign.center,
                 ),
-              ),
+                if (provider.items.isEmpty && widget.onBrowseCourses != null)
+                  TextButton(
+                    onPressed: widget.onBrowseCourses,
+                    child: const Text('Browse courses'),
+                  )
+                else if (_filter != null)
+                  TextButton(
+                    onPressed: () => setState(() => _filter = null),
+                    child: const Text('Show all enrollments'),
+                  ),
+              ],
             )
           else
             for (final e in items) _card(context, e),
@@ -153,7 +165,7 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
   Widget _card(BuildContext context, Enrollment e) {
     final theme = Theme.of(context);
     final s = e.schedule;
-    final accent = AppColors.accentFor(e.course?.id ?? e.id);
+    final accent = AppColors.muted;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
@@ -169,14 +181,14 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: accent,
+                    color: AppColors.surface,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Icon(
                     (e.course?.isEnglish ?? false)
                         ? Icons.translate
                         : Icons.computer,
-                    color: Colors.white,
+                    color: accent,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -220,6 +232,36 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
                 ],
               ),
             ],
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    e.nextStepTitle,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    e.nextStepMessage,
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 13,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
             if (e.enrolledDate != null) ...[
               const SizedBox(height: 8),
               Text(
@@ -235,7 +277,7 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text('Note: ${e.remarks}'),
@@ -262,13 +304,13 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
                       FilledButton.icon(
                         onPressed: () => _pay(e),
                         icon: const Icon(Icons.payments_rounded),
-                        label: const Text('Pay'),
+                        label: const Text('Make payment'),
                       ),
                     if (e.canDrop)
                       TextButton.icon(
                         onPressed: () => _drop(e),
                         icon: const Icon(Icons.cancel_outlined),
-                        label: const Text('Drop'),
+                        label: const Text('Cancel enrollment'),
                         style: TextButton.styleFrom(
                           foregroundColor: theme.colorScheme.error,
                         ),
@@ -298,37 +340,27 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.08),
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(
-                  done ? Icons.verified_rounded : Icons.payments_outlined,
-                  size: 18,
-                  color: color,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    done
-                        ? 'Fully paid'
-                        : 'Paid ${money(p.verified)} of ${money(p.fee)}',
-                    style: TextStyle(fontWeight: FontWeight.w700, color: color),
-                  ),
-                ),
-                if (!done)
-                  Text(
-                    'Balance ${money(p.remaining + p.pending)}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.muted,
-                    ),
-                  ),
-              ],
+            Text(
+              done
+                  ? 'Fully paid'
+                  : 'Paid ${money(p.verified)} of ${money(p.fee)}',
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
+            if (!done) ...[
+              const SizedBox(height: 4),
+              Text(
+                'Balance ${money(p.remaining + p.pending)}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppColors.muted,
+                ),
+              ),
+            ],
             const SizedBox(height: 8),
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
@@ -344,7 +376,7 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
               Text(
                 '${money(p.pending)} waiting for staff to confirm',
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: AppColors.sun,
+                  color: AppColors.muted,
                   fontWeight: FontWeight.w600,
                 ),
               ),

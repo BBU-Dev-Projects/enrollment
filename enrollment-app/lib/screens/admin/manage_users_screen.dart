@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../../widgets/empty_state.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_exception.dart';
@@ -244,7 +246,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
       return const [
         Padding(
           padding: EdgeInsets.symmetric(vertical: 48),
-          child: Center(child: Text('No users match your search.')),
+          child: EmptyState(message: 'No users match your search.'),
         ),
       ];
     }
@@ -332,7 +334,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: style.color.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
                             style.label,
@@ -403,7 +405,7 @@ class _Avatar extends StatelessWidget {
         initial,
         style: TextStyle(
           color: color,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           fontSize: 18,
         ),
       ),

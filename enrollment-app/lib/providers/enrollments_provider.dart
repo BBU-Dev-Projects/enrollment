@@ -10,6 +10,7 @@ class EnrollmentsProvider extends ChangeNotifier {
   List<Enrollment> _items = [];
   bool _loading = false;
   String? _error;
+  int _requestId = 0;
 
   List<Enrollment> get items => _items;
   bool get isLoading => _loading;
@@ -18,16 +19,21 @@ class EnrollmentsProvider extends ChangeNotifier {
   /// [reset] clears the old list first, so a different user never sees
   /// the previous user's enrollments while loading.
   Future<void> load({bool reset = false}) async {
+    final requestId = ++_requestId;
     if (reset) _items = [];
     _loading = true;
     _error = null;
     notifyListeners();
 
     try {
-      _items = await _service.fetchMine();
+      final items = await _service.fetchMine();
+      if (requestId != _requestId) return;
+      _items = items;
     } on ApiException catch (e) {
+      if (requestId != _requestId) return;
       _error = e.message;
     } catch (_) {
+      if (requestId != _requestId) return;
       _error = 'Could not load your enrollments.';
     }
 

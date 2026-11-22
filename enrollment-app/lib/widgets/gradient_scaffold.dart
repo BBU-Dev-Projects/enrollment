@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'gradient_background.dart';
 
-/// A Scaffold on top of the soft blue gradient, so pushed screens match the
+/// A Scaffold with the shared plain background, so pushed screens match the
 /// shell screens.
 class GradientScaffold extends StatelessWidget {
   final PreferredSizeWidget? appBar;

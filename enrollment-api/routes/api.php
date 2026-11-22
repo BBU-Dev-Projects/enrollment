@@ -5,7 +5,9 @@ use App\Http\Controllers\Api\Admin\CourseManageController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\EnrollmentReviewController;
 use App\Http\Controllers\Api\Admin\PaymentReviewController;
+use App\Http\Controllers\Api\Admin\RoomManageController;
 use App\Http\Controllers\Api\Admin\ScheduleManageController;
+use App\Http\Controllers\Api\Admin\TeacherManageController;
 use App\Http\Controllers\Api\Admin\UserManageController;
 use App\Http\Controllers\Api\AnnouncementController;
 use App\Http\Controllers\Api\AuthController;
@@ -96,6 +98,11 @@ Route::middleware(['auth:sanctum', 'role:admin,staff'])
         Route::match(['put', 'patch', 'post'], '/courses/{id}', [CourseManageController::class, 'update'])
             ->name('courses.update');
 
+        Route::apiResource('teachers', TeacherManageController::class)
+            ->only(['index', 'store', 'update', 'destroy'])->parameters(['teachers' => 'id']);
+        Route::apiResource('rooms', RoomManageController::class)
+            ->only(['index', 'store', 'update', 'destroy'])->parameters(['rooms' => 'id']);
+
         // Schedules
         Route::apiResource('schedules', ScheduleManageController::class)
             ->only(['index', 'store', 'destroy'])
@@ -110,7 +117,7 @@ Route::middleware(['auth:sanctum', 'role:admin,staff'])
         Route::match(['put', 'patch', 'post'], '/announcements/{id}', [AnnouncementManageController::class, 'update'])
             ->name('announcements.update');
     });
-    // admin
+// admin
 Route::middleware(['auth:sanctum', 'role:admin'])
     ->prefix('admin')
     ->name('admin.')

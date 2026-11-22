@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../../widgets/empty_state.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
@@ -156,7 +158,7 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
           else if (provider.items.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 48),
-              child: Center(child: Text('No enrollments found.')),
+              child: EmptyState(message: 'No enrollments found.'),
             )
           else ...[
             for (final e in provider.items) _card(context, e),
@@ -182,7 +184,7 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
   Widget _card(BuildContext context, Enrollment e) {
     final theme = Theme.of(context);
     final s = e.schedule;
-    final accent = AppColors.accentFor(e.course?.id ?? e.id);
+    final accent = AppColors.muted;
     final canApprove = e.status == 'pending';
     final canReject = e.status == 'pending' || e.status == 'approved';
 
@@ -234,7 +236,7 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.10),
+                color: AppColors.surface,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Row(
@@ -243,14 +245,14 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: accent,
+                      color: AppColors.line,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
                       (e.course?.isEnglish ?? false)
                           ? Icons.translate
                           : Icons.computer,
-                      color: Colors.white,
+                      color: accent,
                       size: 20,
                     ),
                   ),
@@ -311,7 +313,7 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text('Note: ${e.remarks}'),

@@ -9,8 +9,10 @@ import '../../providers/enrollments_provider.dart';
 import '../../services/course_service.dart';
 import '../../services/enrollment_service.dart';
 import '../../widgets/course_thumb.dart';
+import '../../widgets/course_card.dart' show Tag;
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
+import 'pay_screen.dart';
 
 class CourseDetailScreen extends StatefulWidget {
   /// The summary from the list; the full course (with schedules) is loaded here.
@@ -48,7 +50,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
           '${course.title}\n'
           '${schedule.shiftLabel} · ${schedule.daysText}\n'
           '${schedule.timeText}\n\n'
-          'Staff will review your request.',
+          '${course.fee > 0 ? 'Submit a payment next. ' : ''}Staff will review your request.',
         ),
         actions: [
           TextButton(
@@ -70,13 +72,40 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     setState(() => _enrollingId = schedule.id);
 
     try {
-      await _enrollments.enroll(schedule.id);
-      myEnrollments.load(); // keep the Enrollments tab up to date
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Enrollment submitted. Waiting for staff approval.'),
+      final enrollment = await _enrollments.enroll(schedule.id);
+      await myEnrollments.load();
+      if (!mounted) return;
+      setState(() => _enrollingId = null);
+      final payNow = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Enrollment submitted'),
+          content: Text(enrollment.nextStepMessage),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('View enrollments'),
+            ),
+            if (enrollment.canPay)
+              FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: const Text('Pay now'),
+              ),
+          ],
         ),
       );
+      if (!mounted) return;
+      if (payNow == true && enrollment.canPay) {
+        await Navigator.of(context).push<bool>(
+          MaterialPageRoute(builder: (_) => PayScreen(enrollment: enrollment)),
+        );
+        if (!mounted) return;
+        await myEnrollments.load();
+        if (!mounted) return;
+      }
+      Navigator.of(context).pop(true);
+      return;
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     } catch (_) {
@@ -138,12 +167,11 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
 
   Widget _buildContent(BuildContext context, Course course) {
     final theme = Theme.of(context);
-    final accent = AppColors.accentFor(course.id);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
-        _hero(context, course, accent),
+        _hero(context, course),
         const SizedBox(height: 24),
         Text(
           'About this course',
@@ -165,7 +193,11 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
           ),
         ),
         const SizedBox(height: 24),
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 8,
           children: [
             Text(
               'Choose a schedule',
@@ -173,7 +205,6 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const Spacer(),
             Text(
               '${course.schedules.length} available',
               style: theme.textTheme.bodySmall?.copyWith(
@@ -194,115 +225,50 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     );
   }
 
-  Widget _hero(BuildContext context, Course course, Color accent) {
+  Widget _hero(BuildContext context, Course course) {
     final theme = Theme.of(context);
 
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: accent,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: accent.withValues(alpha: 0.35),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          const Positioned(
-            right: -40,
-            top: -40,
-            child: DecorBubble(size: 170, opacity: 0.14),
-          ),
-          const Positioned(
-            left: -30,
-            bottom: -50,
-            child: DecorBubble(size: 130, opacity: 0.10),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (course.thumbnailUrl != null) ...[
+              CourseThumb(
+                category: course.category,
+                url: course.thumbnailUrl,
+                width: double.infinity,
+                height: 160,
+              ),
+              const SizedBox(height: 20),
+            ],
+            Text(course.title, style: theme.textTheme.headlineSmall),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                if (course.thumbnailUrl != null) ...[
-                  CourseThumb(
-                    category: course.category,
-                    url: course.thumbnailUrl,
-                    width: double.infinity,
-                    height: 150,
-                    accent: accent,
-                  ),
-                  const SizedBox(height: 16),
-                ],
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        course.title,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.22),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Icon(
-                        course.isEnglish ? Icons.translate : Icons.computer,
-                        color: Colors.white,
-                        size: 28,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    _HeroTag(course.isEnglish ? 'English' : 'Computer'),
-                    _HeroTag(course.level),
-                    _HeroTag(course.durationText),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      course.feeText,
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 5),
-                      child: Text(
-                        'per course',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ],
+                Tag(course.isEnglish ? 'English' : 'Computer'),
+                Tag(course.level),
+                Tag(course.durationText),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
+              children: [
+                Text(course.feeText, style: theme.textTheme.headlineSmall),
+                const Text(
+                  'per course',
+                  style: TextStyle(color: AppColors.muted, fontSize: 13),
                 ),
               ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -313,8 +279,8 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     final enrolling = _enrollingId == s.id;
 
     final (shiftIcon, shiftColor) = switch (s.shift) {
-      'morning' => (Icons.wb_sunny_rounded, AppColors.sun),
-      'afternoon' => (Icons.wb_twilight_rounded, AppColors.violet),
+      'morning' => (Icons.wb_sunny_rounded, AppColors.muted),
+      'afternoon' => (Icons.wb_twilight_rounded, AppColors.muted),
       _ => (Icons.nights_stay_rounded, AppColors.primary),
     };
 
@@ -324,7 +290,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     final seatColor = s.isFull
         ? scheme.error
         : ratio >= 0.8
-        ? AppColors.sun
+        ? AppColors.muted
         : scheme.tertiary;
 
     return Card(
@@ -377,7 +343,10 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
               ],
             ),
             const SizedBox(height: 14),
-            Row(
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 12,
+              runSpacing: 6,
               children: [
                 Text(
                   s.isFull ? 'Full' : '${s.seatsAvailable} seats left',
@@ -386,7 +355,6 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                     color: seatColor,
                   ),
                 ),
-                const Spacer(),
                 Text(
                   '${s.seatsTaken}/${s.maxCapacity} taken',
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -435,31 +403,6 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         const SizedBox(width: 6),
         Text(text, style: Theme.of(context).textTheme.bodySmall),
       ],
-    );
-  }
-}
-
-class _HeroTag extends StatelessWidget {
-  final String text;
-
-  const _HeroTag(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.22),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
     );
   }
 }

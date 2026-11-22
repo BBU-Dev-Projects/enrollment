@@ -112,6 +112,13 @@ class ApiClient {
   Future<Map<String, dynamic>> delete(String path) =>
       _handle(http.delete(_uri(path), headers: _headers()));
 
+  Future<Map<String, dynamic>> put(
+    String path, {
+    required Map<String, dynamic> body,
+  }) => _handle(
+    http.put(_uri(path), headers: _headers(json: true), body: jsonEncode(body)),
+  );
+
   Future<Map<String, dynamic>> _handle(Future<http.Response> request) async {
     // Remember whether this request was sent with a token. A 401 from the
     // login screen ("Invalid email or password") must NOT trigger a logout.
