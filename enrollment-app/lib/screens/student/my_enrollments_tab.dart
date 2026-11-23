@@ -97,66 +97,83 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
 
     return RefreshIndicator(
       onRefresh: () => context.read<EnrollmentsProvider>().load(),
-      child: ListView(
+      child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+            sliver: SliverList.list(
               children: [
-                for (final f in _filters)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 10),
-                    child: CategoryChip(
-                      label: f.$1,
-                      icon: f.$3,
-                      color: f.$2 == null
-                          ? AppColors.primary
-                          : StatusBadge.colorFor(f.$2!),
-                      selected: _filter == f.$2,
-                      onTap: () => setState(() => _filter = f.$2),
-                    ),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    children: [
+                      for (final f in _filters)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 10),
+                          child: CategoryChip(
+                            label: f.$1,
+                            icon: f.$3,
+                            color: f.$2 == null
+                                ? AppColors.primary
+                                : StatusBadge.colorFor(f.$2!),
+                            selected: _filter == f.$2,
+                            onTap: () => setState(() => _filter = f.$2),
+                          ),
+                        ),
+                    ],
                   ),
+                ),
+                const SizedBox(height: 8),
               ],
             ),
           ),
-          const SizedBox(height: 8),
-          if (provider.error != null) ...[
-            ErrorBanner(provider.error!),
-            TextButton.icon(
-              onPressed: () => context.read<EnrollmentsProvider>().load(),
-              icon: const Icon(Icons.refresh),
-              label: const Text('Try again'),
-            ),
-          ] else if (provider.isLoading && provider.items.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 48),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (items.isEmpty)
-            Column(
-              children: [
-                EmptyState(
+          if (provider.error == null && !provider.isLoading && items.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                child: EmptyState(
                   message: provider.items.isEmpty
                       ? 'No enrollments yet.'
                       : 'No enrollments with this status.',
+                  icon: Icons.assignment_outlined,
+                  description: provider.items.isEmpty
+                      ? 'Find a course and choose a schedule to get started.'
+                      : 'Choose another status to see your enrollments.',
+                  actionLabel: provider.items.isEmpty
+                      ? 'Browse courses'
+                      : 'Show all enrollments',
+                  onAction: provider.items.isEmpty
+                      ? widget.onBrowseCourses
+                      : () => setState(() => _filter = null),
                 ),
-                if (provider.items.isEmpty && widget.onBrowseCourses != null)
-                  TextButton(
-                    onPressed: widget.onBrowseCourses,
-                    child: const Text('Browse courses'),
-                  )
-                else if (_filter != null)
-                  TextButton(
-                    onPressed: () => setState(() => _filter = null),
-                    child: const Text('Show all enrollments'),
-                  ),
-              ],
+              ),
             )
           else
-            for (final e in items) _card(context, e),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+              sliver: SliverList.list(
+                children: [
+                  if (provider.error != null) ...[
+                    ErrorBanner(provider.error!),
+                    TextButton.icon(
+                      onPressed: () =>
+                          context.read<EnrollmentsProvider>().load(),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Try again'),
+                    ),
+                  ] else if (provider.isLoading && provider.items.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 48),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else
+                    for (final e in items) _card(context, e),
+                ],
+              ),
+            ),
         ],
       ),
     );

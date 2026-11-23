@@ -46,119 +46,171 @@ class ProfileTab extends StatelessWidget {
         ? ''
         : user.role[0].toUpperCase() + user.role.substring(1);
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-      children: [
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Row(
-              children: [
-                UserAvatar(
-                  name: user.name,
-                  url: user.profileImageUrl,
-                  radius: 30,
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(user.name, style: theme.textTheme.titleLarge),
-                      const SizedBox(height: 4),
-                      Text(
-                        role,
-                        style: const TextStyle(color: AppColors.muted),
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                border: Border.all(color: AppColors.line),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                children: [
+                  UserAvatar(
+                    name: user.name,
+                    url: user.profileImageUrl,
+                    radius: 32,
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    user.name,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (role.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
                       ),
-                    ],
-                  ),
-                ),
-              ],
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        border: Border.all(color: AppColors.line),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(role, style: theme.textTheme.bodySmall),
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
-        ),
-        const SizedBox(height: 28),
-        Text(
-          'Account details',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          margin: EdgeInsets.zero,
-          child: Column(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.email_outlined),
-                title: const Text(
-                  'Email',
-                  style: TextStyle(fontSize: 12, color: AppColors.muted),
-                ),
-                subtitle: Text(
-                  user.email,
-                  style: const TextStyle(fontSize: 14, color: AppColors.ink),
-                ),
+            const SizedBox(height: 24),
+            Text(
+              'Account details',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
               ),
-              const Divider(indent: 56, endIndent: 16),
-              ListTile(
-                leading: const Icon(Icons.phone_outlined),
-                title: const Text(
-                  'Phone',
-                  style: TextStyle(fontSize: 12, color: AppColors.muted),
-                ),
-                subtitle: Text(
-                  user.phone?.isNotEmpty == true ? user.phone! : 'Not set',
-                  style: const TextStyle(fontSize: 14, color: AppColors.ink),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 28),
-        Text(
-          'Settings',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          margin: EdgeInsets.zero,
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.edit_outlined),
-                title: const Text('Edit profile'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const EditProfileScreen()),
-                ),
-              ),
-              const Divider(indent: 56, endIndent: 16),
-              ListTile(
-                leading: const Icon(Icons.lock_outline),
-                title: const Text('Change password'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const ChangePasswordScreen(),
+            ),
+            const SizedBox(height: 10),
+            Card(
+              margin: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  _detail(Icons.email_outlined, 'Email address', user.email),
+                  const Divider(height: 1, indent: 56, endIndent: 16),
+                  _detail(
+                    Icons.phone_outlined,
+                    'Phone number',
+                    user.phone?.isNotEmpty == true
+                        ? user.phone!
+                        : 'Not added yet',
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'Account settings',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Card(
+              margin: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 4,
+                    ),
+                    leading: const Icon(Icons.edit_outlined),
+                    title: const Text(
+                      'Edit profile',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    subtitle: const Text(
+                      'Update your name, photo and phone',
+                      style: TextStyle(fontSize: 12, color: AppColors.muted),
+                    ),
+                    trailing: const Icon(Icons.chevron_right, size: 20),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const EditProfileScreen(),
+                      ),
+                    ),
+                  ),
+                  const Divider(height: 1, indent: 56, endIndent: 16),
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 4,
+                    ),
+                    leading: const Icon(Icons.lock_outline),
+                    title: const Text(
+                      'Change password',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    subtitle: const Text(
+                      'Keep your account secure',
+                      style: TextStyle(fontSize: 12, color: AppColors.muted),
+                    ),
+                    trailing: const Icon(Icons.chevron_right, size: 20),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const ChangePasswordScreen(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            OutlinedButton.icon(
+              onPressed: () => _confirmLogout(context),
+              icon: const Icon(Icons.logout, size: 18),
+              label: const Text('Log out'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.ink,
+                side: const BorderSide(color: AppColors.line),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 20),
-        TextButton.icon(
-          onPressed: () => _confirmLogout(context),
-          icon: const Icon(Icons.logout, size: 20),
-          label: const Text('Log out'),
-          style: TextButton.styleFrom(foregroundColor: AppColors.error),
-        ),
-      ],
+      ),
     );
   }
+
+  Widget _detail(IconData icon, String label, String value) => ListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+    leading: Icon(icon),
+    title: Text(
+      label,
+      style: const TextStyle(fontSize: 12, color: AppColors.muted),
+    ),
+    subtitle: Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Text(
+        value,
+        style: const TextStyle(fontSize: 14, color: AppColors.ink),
+      ),
+    ),
+  );
 }

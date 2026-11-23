@@ -31,6 +31,7 @@ import 'package:enrollment_sys_app/screens/student/course_detail_screen.dart';
 import 'package:enrollment_sys_app/screens/student/pay_screen.dart';
 import 'package:enrollment_sys_app/screens/student/payment_history_screen.dart';
 import 'package:enrollment_sys_app/screens/student/student_home_screen.dart';
+import 'package:enrollment_sys_app/widgets/empty_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -193,6 +194,36 @@ Widget _app(Widget screen, {String role = 'admin'}) => MultiProvider(
 );
 
 void main() {
+  for (final width in [320.0, 430.0]) {
+    testWidgets('empty catalog and browse action fit a $width point phone', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          _app(const StudentHomeScreen(), role: 'student'),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('No courses found.'), findsOneWidget);
+        expect(
+          tester.getCenter(find.byType(EmptyState)).dx,
+          closeTo(width / 2, 1),
+        );
+        expect(find.text('Computer'), findsNothing);
+        await tester.tap(find.byType(NavigationDestination).at(1));
+        await tester.pumpAndSettle();
+        expect(find.text('No enrollments yet.'), findsOneWidget);
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Browse courses'));
+        await tester.pumpAndSettle();
+        expect(find.text('No courses found.'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }, () => MockClient((request) async => _response(request, empty: true)));
+    });
+  }
+
   final course = Course.fromJson(_courseJson);
   final enrollment = Enrollment.fromJson(_enrollmentJson);
   for (final width in [320.0, 430.0]) {

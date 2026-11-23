@@ -98,8 +98,8 @@ void main() {
         ),
       ),
     );
-    final logout = find.widgetWithText(TextButton, 'Log out');
-    await tester.ensureVisible(logout);
+    final logout = find.widgetWithText(OutlinedButton, 'Log out');
+    await tester.scrollUntilVisible(logout, 200);
     await tester.tap(logout);
     await tester.pumpAndSettle();
     expect(find.text('Log out?'), findsOneWidget);

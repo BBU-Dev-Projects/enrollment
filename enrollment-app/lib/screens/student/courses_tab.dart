@@ -80,178 +80,224 @@ class _CoursesTabState extends State<CoursesTab> {
 
     return RefreshIndicator(
       onRefresh: () => context.read<CatalogProvider>().refresh(),
-      child: ListView(
+      child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-        children: [
-          // ---- Greeting ----
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+            sliver: SliverList.list(
+              children: [
+                // ---- Greeting ----
+                Row(
                   children: [
-                    Text(
-                      timeGreeting(DateTime.now()),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.muted,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            timeGreeting(DateTime.now()),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.muted,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            user.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.4,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      user.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.4,
+                    const SizedBox(width: 16),
+                    IconButton(
+                      tooltip: 'Open profile',
+                      onPressed: widget.onOpenProfile,
+                      padding: const EdgeInsets.all(4),
+                      icon: UserAvatar(
+                        name: user.name,
+                        url: user.profileImageUrl,
+                        radius: 20,
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 16),
-              IconButton(
-                tooltip: 'Open profile',
-                onPressed: widget.onOpenProfile,
-                padding: const EdgeInsets.all(4),
-                icon: UserAvatar(
-                  name: user.name,
-                  url: user.profileImageUrl,
-                  radius: 20,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
+                const SizedBox(height: 20),
 
-          // ---- Search ----
-          TextField(
-            controller: _searchCtrl,
-            onChanged: _onSearchChanged,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              hintText: 'Search courses',
-              prefixIcon: const Icon(Icons.search, color: AppColors.muted),
-              suffixIcon: _searchCtrl.text.isEmpty
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Icons.clear),
-                      onPressed: () {
-                        _searchCtrl.clear();
-                        _debounce?.cancel();
-                        context.read<CatalogProvider>().setSearch('');
-                        setState(() {});
-                      },
+                // ---- Search ----
+                TextField(
+                  controller: _searchCtrl,
+                  onChanged: _onSearchChanged,
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: 'Search courses',
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      color: AppColors.muted,
                     ),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Categories come from the available courses.
-          if (catalog.categories.isNotEmpty)
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                CategoryChip(
-                  label: 'All',
-                  icon: Icons.apps_rounded,
-                  selected: catalog.category == null,
-                  onTap: () =>
-                      context.read<CatalogProvider>().setCategory(null),
-                ),
-                for (final category in catalog.categories)
-                  CategoryChip(
-                    label: category[0].toUpperCase() + category.substring(1),
-                    icon: category == 'computer'
-                        ? Icons.computer_outlined
-                        : category == 'english'
-                        ? Icons.translate
-                        : Icons.school_outlined,
-                    selected: catalog.category == category,
-                    onTap: () =>
-                        context.read<CatalogProvider>().setCategory(category),
+                    suffixIcon: _searchCtrl.text.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              _searchCtrl.clear();
+                              _debounce?.cancel();
+                              context.read<CatalogProvider>().setSearch('');
+                              setState(() {});
+                            },
+                          ),
                   ),
+                ),
+                const SizedBox(height: 16),
+
+                // Categories come from the available courses.
+                if (catalog.categories.isNotEmpty)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      CategoryChip(
+                        label: 'All',
+                        icon: Icons.apps_rounded,
+                        selected: catalog.category == null,
+                        onTap: () =>
+                            context.read<CatalogProvider>().setCategory(null),
+                      ),
+                      for (final category in catalog.categories)
+                        CategoryChip(
+                          label:
+                              category[0].toUpperCase() + category.substring(1),
+                          icon: category == 'computer'
+                              ? Icons.computer_outlined
+                              : category == 'english'
+                              ? Icons.translate
+                              : Icons.school_outlined,
+                          selected: catalog.category == category,
+                          onTap: () => context
+                              .read<CatalogProvider>()
+                              .setCategory(category),
+                        ),
+                    ],
+                  ),
+
+                // ---- Announcements ----
+                if (catalog.announcements.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  Text(
+                    'Announcements',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 132,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      clipBehavior: Clip.none,
+                      itemCount: catalog.announcements.length,
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(width: 12),
+                      itemBuilder: (context, i) =>
+                          _announcementCard(context, catalog.announcements[i]),
+                    ),
+                  ),
+                ],
+
+                // ---- Courses ----
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    Text(
+                      'Courses',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (!catalog.isLoading && catalog.courses.isNotEmpty)
+                      Text(
+                        '${catalog.courses.length} available',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.muted,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
               ],
             ),
-
-          // ---- Announcements ----
-          if (catalog.announcements.isNotEmpty) ...[
-            const SizedBox(height: 24),
-            Text(
-              'Announcements',
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 132,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                itemCount: catalog.announcements.length,
-                separatorBuilder: (context, index) => const SizedBox(width: 12),
-                itemBuilder: (context, i) =>
-                    _announcementCard(context, catalog.announcements[i]),
-              ),
-            ),
-          ],
-
-          // ---- Courses ----
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              Text(
-                'Courses',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const Spacer(),
-              if (!catalog.isLoading && catalog.courses.isNotEmpty)
-                Text(
-                  '${catalog.courses.length} available',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.muted,
-                  ),
-                ),
-            ],
           ),
-          const SizedBox(height: 12),
-          if (catalog.error != null) ...[
-            ErrorBanner(catalog.error!),
-            TextButton.icon(
-              onPressed: () => context.read<CatalogProvider>().refresh(),
-              icon: const Icon(Icons.refresh),
-              label: const Text('Try again'),
-            ),
-          ] else if (catalog.isLoading && catalog.courses.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 48),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (catalog.courses.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 48),
-              child: EmptyState(message: 'No courses found.'),
+          if (catalog.error == null &&
+              !catalog.isLoading &&
+              catalog.courses.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                child: EmptyState(
+                  message: 'No courses found.',
+                  icon: Icons.school_outlined,
+                  description:
+                      _searchCtrl.text.isNotEmpty || catalog.category != null
+                      ? 'Try another search or clear your filters.'
+                      : 'New courses will appear here when they are available.',
+                  actionLabel: 'Clear filters',
+                  onAction:
+                      _searchCtrl.text.isNotEmpty || catalog.category != null
+                      ? () async {
+                          _searchCtrl.clear();
+                          _debounce?.cancel();
+                          final provider = context.read<CatalogProvider>();
+                          await provider.setSearch('');
+                          await provider.setCategory(null);
+                        }
+                      : null,
+                ),
+              ),
             )
           else
-            for (final course in catalog.courses)
-              CourseCard(
-                course: course,
-                onTap: () async {
-                  final enrolled = await Navigator.of(context).push<bool>(
-                    MaterialPageRoute(
-                      builder: (_) => CourseDetailScreen(course: course),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+              sliver: SliverList.list(
+                children: [
+                  if (catalog.error != null) ...[
+                    ErrorBanner(catalog.error!),
+                    TextButton.icon(
+                      onPressed: () =>
+                          context.read<CatalogProvider>().refresh(),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Try again'),
                     ),
-                  );
-                  if (enrolled == true && mounted) {
-                    widget.onOpenEnrollments?.call();
-                  }
-                },
+                  ] else if (catalog.isLoading && catalog.courses.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 48),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else
+                    for (final course in catalog.courses)
+                      CourseCard(
+                        course: course,
+                        onTap: () async {
+                          final enrolled = await Navigator.of(context)
+                              .push<bool>(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      CourseDetailScreen(course: course),
+                                ),
+                              );
+                          if (enrolled == true && mounted) {
+                            widget.onOpenEnrollments?.call();
+                          }
+                        },
+                      ),
+                ],
               ),
+            ),
         ],
       ),
     );
