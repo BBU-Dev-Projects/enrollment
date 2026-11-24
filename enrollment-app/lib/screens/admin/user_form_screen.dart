@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../widgets/app_toast.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_exception.dart';
@@ -6,9 +9,10 @@ import '../../core/role_style.dart';
 import '../../models/user.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/user_manage_service.dart';
-import '../../widgets/category_chip.dart';
+import '../../widgets/app_dropdown_field.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
+import '../../widgets/profile_photo_field.dart';
 
 class UserFormScreen extends StatefulWidget {
   /// null = create a new user, otherwise edit this user.
@@ -27,10 +31,14 @@ class _UserFormScreenState extends State<UserFormScreen> {
   late final TextEditingController _emailCtrl;
   late final TextEditingController _phoneCtrl;
   final _passCtrl = TextEditingController();
+  final _confirmPassCtrl = TextEditingController();
+  final _currentPassCtrl = TextEditingController();
 
   late String _role;
   bool _showPassword = false;
   bool _saving = false;
+  XFile? _photo;
+  bool _removePhoto = false;
   String? _error;
 
   bool get _isEdit => widget.user != null;
@@ -51,12 +59,16 @@ class _UserFormScreenState extends State<UserFormScreen> {
     _emailCtrl.dispose();
     _phoneCtrl.dispose();
     _passCtrl.dispose();
+    _confirmPassCtrl.dispose();
+    _currentPassCtrl.dispose();
     super.dispose();
   }
 
   /// You cannot change your own role (the server refuses it too).
   bool get _roleLocked =>
-      _isEdit && context.read<AuthProvider>().user?.id == widget.user!.id;
+      _isEdit &&
+      (widget.user!.isAdmin ||
+          context.read<AuthProvider>().user?.id == widget.user!.id);
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
@@ -64,6 +76,7 @@ class _UserFormScreenState extends State<UserFormScreen> {
     FocusScope.of(context).unfocus();
 
     final navigator = Navigator.of(context);
+    final auth = context.read<AuthProvider>();
     final messenger = ScaffoldMessenger.of(context);
 
     setState(() {
@@ -72,29 +85,37 @@ class _UserFormScreenState extends State<UserFormScreen> {
     });
 
     try {
+      final User saved;
       if (_isEdit) {
-        await _service.update(
+        saved = await _service.update(
           id: widget.user!.id,
+          removeImage: _removePhoto,
+          currentPassword: _currentPassCtrl.text,
           name: _nameCtrl.text.trim(),
           email: _emailCtrl.text.trim(),
           phone: _phoneCtrl.text.trim(),
           role: _role,
+          image: _photo,
           password: _passCtrl.text,
+          passwordConfirmation: _confirmPassCtrl.text,
         );
       } else {
-        await _service.create(
+        saved = await _service.create(
           name: _nameCtrl.text.trim(),
           email: _emailCtrl.text.trim(),
           phone: _phoneCtrl.text.trim(),
           password: _passCtrl.text,
+          passwordConfirmation: _confirmPassCtrl.text,
           role: _role,
+          image: _photo,
         );
       }
 
+      await auth.applyUserUpdate(saved);
       if (!mounted) return;
       navigator.pop(true);
       messenger.showSnackBar(
-        SnackBar(content: Text(_isEdit ? 'User updated.' : 'User created.')),
+        AppToast(_isEdit ? 'User updated.' : 'User created.'),
       );
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -113,13 +134,13 @@ class _UserFormScreenState extends State<UserFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final locked = _roleLocked;
 
     return GradientScaffold(
       appBar: AppBar(title: Text(_isEdit ? 'Edit user' : 'New user')),
       body: SafeArea(
-        child: Center(
+        child: Align(
+          alignment: Alignment.topCenter,
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             child: ConstrainedBox(
@@ -130,52 +151,58 @@ class _UserFormScreenState extends State<UserFormScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    ProfilePhotoField(
+                      name: _nameCtrl.text,
+                      url: widget.user?.profileImageUrl,
+                      enabled: !_saving,
+                      onChanged: (image, remove) => setState(() {
+                        _photo = image;
+                        _removePhoto = remove;
+                      }),
+                    ),
+                    const SizedBox(height: 24),
+
                     if (_error != null) ...[
                       ErrorBanner(_error!),
                       const SizedBox(height: 16),
                     ],
-                    Text('Role', style: theme.textTheme.titleSmall),
-                    const SizedBox(height: 8),
-                    Opacity(
-                      opacity: locked ? 0.5 : 1,
-                      child: Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
-                        children: [
-                          for (final r in const ['student', 'staff', 'admin'])
-                            CategoryChip(
-                              label: roleStyle(r).label,
-                              icon: roleStyle(r).icon,
-                              color: roleStyle(r).color,
-                              selected: _role == r,
-                              onTap: locked
-                                  ? () {}
-                                  : () => setState(() => _role = r),
-                            ),
-                        ],
+                    AppDropdownField<String>(
+                      initialValue: _role,
+                      decoration: InputDecoration(
+                        labelText: 'Role',
+                        prefixIcon: Icon(roleStyle(_role).icon),
+                        helperText: locked
+                            ? 'This account’s role cannot be changed.'
+                            : null,
                       ),
+                      items: [
+                        for (final role in const ['student', 'staff', 'admin'])
+                          DropdownMenuItem(
+                            value: role,
+                            child: Text(roleStyle(role).label),
+                          ),
+                      ],
+                      onChanged: locked || _saving
+                          ? null
+                          : (role) {
+                              if (role != null) setState(() => _role = role);
+                            },
                     ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8, bottom: 16),
-                      child: Text(
-                        locked
-                            ? 'You cannot change your own role.'
-                            : switch (_role) {
-                                'admin' =>
-                                  'Admins have full access, including managing users.',
-                                'staff' =>
-                                  'Staff review enrollments and manage courses and announcements.',
-                                _ => 'Students can browse courses and enroll.',
-                              },
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ),
+                    const SizedBox(height: 20),
+                    Text(switch (_role) {
+                      'admin' => 'Full access. Admin role is protected.',
+                      'staff' => 'Manage classes, enrollments, and payments.',
+                      _ => 'Enroll in courses and make payments.',
+                    }, style: Theme.of(context).textTheme.bodySmall),
+                    const SizedBox(height: 20),
                     TextFormField(
                       controller: _nameCtrl,
+                      onChanged: (_) => setState(() {}),
                       textInputAction: TextInputAction.next,
                       textCapitalization: TextCapitalization.words,
                       decoration: const InputDecoration(
                         labelText: 'Full name',
+                        hintText: 'Enter your full name',
                         prefixIcon: Icon(Icons.person_outline),
                       ),
                       validator: (v) => (v == null || v.trim().isEmpty)
@@ -189,6 +216,7 @@ class _UserFormScreenState extends State<UserFormScreen> {
                       textInputAction: TextInputAction.next,
                       decoration: const InputDecoration(
                         labelText: 'Email',
+                        hintText: 'Enter your Gmail address',
                         prefixIcon: Icon(Icons.mail_outline),
                       ),
                       validator: (v) {
@@ -208,23 +236,41 @@ class _UserFormScreenState extends State<UserFormScreen> {
                       maxLength: 20,
                       decoration: const InputDecoration(
                         labelText: 'Phone (optional)',
+                        hintText: 'Enter a phone number',
                         prefixIcon: Icon(Icons.phone_outlined),
                         counterText: '',
                       ),
                     ),
                     const SizedBox(height: 16),
+                    if (_isEdit) ...[
+                      TextFormField(
+                        controller: _currentPassCtrl,
+                        obscureText: !_showPassword,
+                        textInputAction: TextInputAction.next,
+                        decoration: const InputDecoration(
+                          labelText: 'Current password',
+                          hintText: 'Enter the current password',
+                          prefixIcon: Icon(Icons.lock_outline),
+                          helperText: 'Required only for a password change.',
+                        ),
+                        validator: (value) =>
+                            _passCtrl.text.isNotEmpty && (value ?? '').isEmpty
+                            ? 'Enter the current password'
+                            : null,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                     TextFormField(
                       controller: _passCtrl,
                       obscureText: !_showPassword,
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted: (_) => _saving ? null : _save(),
+                      textInputAction: TextInputAction.next,
                       decoration: InputDecoration(
-                        labelText: _isEdit
-                            ? 'New password (optional)'
-                            : 'Password',
+                        labelText: _isEdit ? 'New password' : 'Password',
+                        hintText: _isEdit
+                            ? 'Enter a new password'
+                            : 'Enter a password',
                         helperText: _isEdit
-                            ? 'Leave empty to keep the current password. '
-                                  'A new one signs the user out everywhere.'
+                            ? 'Leave blank to keep the current password.'
                             : 'At least 6 characters',
                         helperMaxLines: 2,
                         prefixIcon: const Icon(Icons.lock_outline),
@@ -245,6 +291,35 @@ class _UserFormScreenState extends State<UserFormScreen> {
                         return null;
                       },
                     ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _confirmPassCtrl,
+                      obscureText: !_showPassword,
+                      textInputAction: TextInputAction.done,
+                      onFieldSubmitted: (_) => _saving ? null : _save(),
+                      decoration: InputDecoration(
+                        labelText: _isEdit
+                            ? 'Confirm new password'
+                            : 'Confirm password',
+                        hintText: _isEdit
+                            ? 'Re-enter the new password'
+                            : 'Re-enter the password',
+                        prefixIcon: const Icon(Icons.lock_outline),
+                      ),
+                      validator: (value) {
+                        if (_isEdit &&
+                            _passCtrl.text.isEmpty &&
+                            (value ?? '').isEmpty) {
+                          return null;
+                        }
+                        if ((value ?? '').isEmpty) {
+                          return 'Confirm the password';
+                        }
+                        return value != _passCtrl.text
+                            ? 'Passwords do not match'
+                            : null;
+                      },
+                    ),
                     const SizedBox(height: 24),
                     FilledButton(
                       onPressed: _saving ? null : _save,
@@ -257,7 +332,7 @@ class _UserFormScreenState extends State<UserFormScreen> {
                                 color: Colors.white,
                               ),
                             )
-                          : Text(_isEdit ? 'Save changes' : 'Create user'),
+                          : Text(_isEdit ? 'Save' : 'Create'),
                     ),
                   ],
                 ),

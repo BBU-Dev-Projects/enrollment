@@ -1,24 +1,16 @@
 import 'package:flutter/material.dart';
 
+import 'receipt_image.dart';
+
 /// Opens a receipt image full-size. Pinch or scroll to zoom.
-void showReceiptViewer(BuildContext context, String url) {
+void showReceiptViewer(BuildContext context, int paymentId) {
   showDialog<void>(
     context: context,
     builder: (ctx) => Dialog(
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          InteractiveViewer(
-            child: Image.network(
-              url,
-              fit: BoxFit.contain,
-              webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-              errorBuilder: (_, _, _) => const Padding(
-                padding: EdgeInsets.all(32),
-                child: Text('Could not load the receipt image.'),
-              ),
-            ),
-          ),
+          InteractiveViewer(child: ReceiptImage(paymentId: paymentId)),
           Positioned(
             top: 4,
             right: 4,

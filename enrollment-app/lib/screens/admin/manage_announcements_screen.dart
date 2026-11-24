@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/app_toast.dart';
+
+import '../../widgets/confirmation_dialog.dart';
+
 import '../../widgets/empty_state.dart';
+import '../../widgets/list_page_view.dart';
 
 import '../../core/api_exception.dart';
 import '../../core/app_colors.dart';
@@ -71,41 +76,27 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
     try {
       await _service.setActive(a.id, !a.isActive);
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            a.isActive ? 'Announcement hidden.' : 'Announcement is visible.',
-          ),
+        AppToast(
+          a.isActive ? 'Announcement hidden.' : 'Announcement is public.',
         ),
       );
       _load();
     } on ApiException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      messenger.showSnackBar(AppToast(e.message, isError: true));
     } catch (_) {
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Something went wrong. Please try again.'),
-        ),
+        AppToast('Something went wrong. Please try again.', isError: true),
       );
     }
   }
 
   Future<void> _delete(ManagedAnnouncement a) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete announcement?'),
-        content: Text('"${a.title}" will be removed for good.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmationDialog(
+      context,
+      title: 'Delete announcement?',
+      message: 'Remove “${a.title}”? This cannot be undone.',
+      confirmLabel: 'Delete',
+      destructive: true,
     );
 
     if (confirmed != true || !mounted) return;
@@ -113,17 +104,13 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await _service.delete(a.id);
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Announcement deleted.')),
-      );
+      messenger.showSnackBar(AppToast('Announcement deleted.'));
       _load();
     } on ApiException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      messenger.showSnackBar(AppToast(e.message, isError: true));
     } catch (_) {
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Something went wrong. Please try again.'),
-        ),
+        AppToast('Something went wrong. Please try again.', isError: true),
       );
     }
   }
@@ -133,15 +120,21 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
     return GradientScaffold(
       appBar: AppBar(title: const Text('Announcements')),
       floatingActionButton: FloatingActionButton.extended(
+        tooltip: 'New announcement',
         onPressed: () => _openForm(),
         icon: const Icon(Icons.add),
-        label: const Text('New announcement'),
+        label: const Text('New'),
       ),
       body: RefreshIndicator(
         onRefresh: _load,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
+        child: ListPageView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
+          emptyState: _error == null && !_loading && _items.isEmpty
+              ? const EmptyState(
+                  message: 'No announcements yet',
+                  description: 'Create an announcement to share an update.',
+                )
+              : null,
           children: [
             if (_error != null) ...[
               ErrorBanner(_error!),
@@ -155,13 +148,27 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
                 padding: EdgeInsets.symmetric(vertical: 48),
                 child: Center(child: CircularProgressIndicator()),
               )
-            else if (_items.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 48),
-                child: EmptyState(message: 'No announcements yet.'),
-              )
             else
-              for (final a in _items) _card(context, a),
+              for (final isPublic in const [true, false]) ...[
+                if (_items.any((item) => item.isActive == isPublic)) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12, bottom: 12),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        isPublic ? 'Public' : 'Hidden',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  for (final item in _items.where(
+                    (item) => item.isActive == isPublic,
+                  ))
+                    _card(context, item),
+                ],
+              ],
           ],
         ),
       ),
@@ -170,9 +177,6 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
 
   Widget _card(BuildContext context, ManagedAnnouncement a) {
     final theme = Theme.of(context);
-    final badgeColor = a.isActive
-        ? theme.colorScheme.tertiary
-        : AppColors.muted;
 
     return Opacity(
       opacity: a.isActive ? 1 : 0.65,
@@ -210,34 +214,11 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: badgeColor.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              a.isActive ? 'Visible' : 'Hidden',
-                              style: TextStyle(
-                                color: badgeColor,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            a.dateText,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: AppColors.muted,
-                            ),
-                          ),
-                        ],
+                      Text(
+                        a.dateText,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.muted,
+                        ),
                       ),
                     ],
                   ),
@@ -257,9 +238,15 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
                     const PopupMenuItem(value: 'edit', child: Text('Edit')),
                     PopupMenuItem(
                       value: 'toggle',
-                      child: Text(a.isActive ? 'Hide' : 'Show'),
+                      child: Text(a.isActive ? 'Hide' : 'Make public'),
                     ),
-                    const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                    const PopupMenuItem(
+                      value: 'delete',
+                      child: Text(
+                        'Delete',
+                        style: TextStyle(color: AppColors.error),
+                      ),
+                    ),
                   ],
                 ),
               ],

@@ -2,7 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../widgets/app_toast.dart';
+
+import '../../widgets/confirmation_dialog.dart';
+
 import '../../widgets/empty_state.dart';
+import '../../widgets/list_page_view.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_exception.dart';
@@ -14,10 +19,13 @@ import '../../services/user_manage_service.dart';
 import '../../widgets/category_chip.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
+import '../../widgets/user_avatar.dart';
 import 'user_form_screen.dart';
 
 class ManageUsersScreen extends StatefulWidget {
-  const ManageUsersScreen({super.key});
+  final String? initialRole;
+
+  const ManageUsersScreen({super.key, this.initialRole});
 
   @override
   State<ManageUsersScreen> createState() => _ManageUsersScreenState();
@@ -31,7 +39,6 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
   String _search = '';
   int _page = 1;
   int _lastPage = 1;
-  int _total = 0;
 
   bool _loading = true;
   bool _loadingMore = false;
@@ -43,6 +50,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
   @override
   void initState() {
     super.initState();
+    _role = widget.initialRole;
     _load();
   }
 
@@ -77,7 +85,6 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
         _items = reset ? res.items : [..._items, ...res.items];
         _page = target;
         _lastPage = res.lastPage;
-        _total = res.total;
         _loading = false;
         _loadingMore = false;
       });
@@ -121,22 +128,12 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
   }
 
   Future<void> _delete(User u) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete this user?'),
-        content: Text('${u.name} (${u.email}) will be removed for good.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmationDialog(
+      context,
+      title: 'Delete user?',
+      message: 'Remove ${u.name}? This cannot be undone.',
+      confirmLabel: 'Delete',
+      destructive: true,
     );
 
     if (confirmed != true || !mounted) return;
@@ -145,16 +142,14 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
 
     try {
       await _service.delete(u.id);
-      messenger.showSnackBar(const SnackBar(content: Text('User deleted.')));
+      messenger.showSnackBar(AppToast('User deleted.'));
       _load();
     } on ApiException catch (e) {
       // e.g. 409: this user has enrollment history
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      messenger.showSnackBar(AppToast(e.message, isError: true));
     } catch (_) {
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Something went wrong. Please try again.'),
-        ),
+        AppToast('Something went wrong. Please try again.', isError: true),
       );
     }
   }
@@ -164,9 +159,10 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
     return GradientScaffold(
       appBar: AppBar(title: const Text('Users')),
       floatingActionButton: FloatingActionButton.extended(
+        tooltip: 'New user',
         onPressed: () => _openForm(),
-        icon: const Icon(Icons.person_add_alt_1),
-        label: const Text('New user'),
+        icon: const Icon(Icons.add),
+        label: const Text('New'),
       ),
       body: Column(
         children: [
@@ -209,9 +205,18 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
           Expanded(
             child: RefreshIndicator(
               onRefresh: _load,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
+              child: ListPageView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
+                emptyState: _error == null && !_loading && _items.isEmpty
+                    ? EmptyState(
+                        message: _search.isEmpty && _role == null
+                            ? 'No users yet'
+                            : 'No users found',
+                        description: _search.isEmpty && _role == null
+                            ? 'Create a user to get started.'
+                            : 'Try another role or search.',
+                      )
+                    : null,
                 children: _listChildren(context),
               ),
             ),
@@ -242,26 +247,28 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
       ];
     }
 
-    if (_items.isEmpty) {
-      return const [
-        Padding(
-          padding: EdgeInsets.symmetric(vertical: 48),
-          child: EmptyState(message: 'No users match your search.'),
-        ),
-      ];
-    }
-
     return [
-      Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Text(
-          '$_total ${_total == 1 ? 'user' : 'users'}',
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: AppColors.muted),
-        ),
-      ),
-      for (final u in _items) _tile(context, u),
+      if (_role == null)
+        for (final role in const ['admin', 'staff', 'student']) ...[
+          if (_items.any((user) => user.role == role)) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 12, bottom: 12),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  roleStyle(role).label,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+            for (final user in _items.where((user) => user.role == role))
+              _tile(context, user),
+          ],
+        ]
+      else
+        for (final user in _items) _tile(context, user),
       if (_page < _lastPage)
         Padding(
           padding: const EdgeInsets.only(top: 4),
@@ -282,7 +289,6 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
 
   Widget _tile(BuildContext context, User u) {
     final theme = Theme.of(context);
-    final style = roleStyle(u.role);
     final hasPhone = u.phone?.isNotEmpty == true;
     final isSelf = context.read<AuthProvider>().user?.id == u.id;
 
@@ -295,7 +301,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
           padding: const EdgeInsets.fromLTRB(14, 14, 4, 14),
           child: Row(
             children: [
-              _Avatar(user: u, color: style.color),
+              UserAvatar(name: u.name, url: u.profileImageUrl, radius: 24),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -324,39 +330,6 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                           color: AppColors.muted,
                         ),
                       ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: style.color.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            style.label,
-                            style: TextStyle(
-                              color: style.color,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                        if (isSelf) ...[
-                          const SizedBox(width: 8),
-                          Text(
-                            'You',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: AppColors.muted,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
                   ],
                 ),
               ),
@@ -371,60 +344,20 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                 },
                 itemBuilder: (_) => [
                   const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                  // you cannot delete your own account
-                  if (!isSelf)
-                    const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                  // Admin accounts and your own account cannot be deleted.
+                  if (!isSelf && !u.isAdmin)
+                    const PopupMenuItem(
+                      value: 'delete',
+                      child: Text(
+                        'Delete',
+                        style: TextStyle(color: AppColors.error),
+                      ),
+                    ),
                 ],
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _Avatar extends StatelessWidget {
-  final User user;
-  final Color color;
-
-  const _Avatar({required this.user, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    final initial = user.name.trim().isEmpty
-        ? '?'
-        : user.name.trim()[0].toUpperCase();
-
-    final fallback = Container(
-      width: 48,
-      height: 48,
-      alignment: Alignment.center,
-      color: color.withValues(alpha: 0.18),
-      child: Text(
-        initial,
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.w700,
-          fontSize: 18,
-        ),
-      ),
-    );
-
-    final url = user.profileImageUrl;
-
-    return ClipOval(
-      child: SizedBox(
-        width: 48,
-        height: 48,
-        child: (url == null || url.isEmpty)
-            ? fallback
-            : Image.network(
-                url,
-                fit: BoxFit.cover,
-                webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-                errorBuilder: (_, _, _) => fallback,
-              ),
       ),
     );
   }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/app_colors.dart';
+
 /// Asks for a short text. Returns the text (empty if optional and left blank),
 /// or null if the user cancelled.
 Future<String?> showNoteDialog(
@@ -8,6 +10,7 @@ Future<String?> showNoteDialog(
   required String label,
   required String confirmLabel,
   bool required = false,
+  bool destructive = false,
 }) {
   return showDialog<String>(
     context: context,
@@ -16,6 +19,7 @@ Future<String?> showNoteDialog(
       label: label,
       confirmLabel: confirmLabel,
       required: required,
+      destructive: destructive,
     ),
   );
 }
@@ -25,12 +29,14 @@ class _NoteDialog extends StatefulWidget {
   final String label;
   final String confirmLabel;
   final bool required;
+  final bool destructive;
 
   const _NoteDialog({
     required this.title,
     required this.label,
     required this.confirmLabel,
     required this.required,
+    required this.destructive,
   });
 
   @override
@@ -50,7 +56,7 @@ class _NoteDialogState extends State<_NoteDialog> {
   void _confirm() {
     final text = _ctrl.text.trim();
     if (widget.required && text.isEmpty) {
-      setState(() => _error = 'Please enter a reason');
+      setState(() => _error = 'Enter a reason');
       return;
     }
     Navigator.of(context).pop(text);
@@ -59,6 +65,7 @@ class _NoteDialogState extends State<_NoteDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: Text(widget.title),
       content: TextField(
         controller: _ctrl,
@@ -67,16 +74,35 @@ class _NoteDialogState extends State<_NoteDialog> {
         maxLength: 500,
         decoration: InputDecoration(
           labelText: widget.label,
+          hintText: widget.required ? 'Enter a reason' : 'Add a note',
           errorText: _error,
           border: const OutlineInputBorder(),
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Cancel'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: FilledButton(
+                onPressed: _confirm,
+                style: widget.destructive
+                    ? FilledButton.styleFrom(
+                        backgroundColor: AppColors.error,
+                        foregroundColor: Colors.white,
+                      )
+                    : null,
+                child: Text(widget.confirmLabel),
+              ),
+            ),
+          ],
         ),
-        FilledButton(onPressed: _confirm, child: Text(widget.confirmLabel)),
       ],
     );
   }

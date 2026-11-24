@@ -13,6 +13,11 @@ class Schedule {
   final int seatsTaken;
   final int seatsAvailable;
   final bool isFull;
+  final String? startDate;
+  final String? endDate;
+  final bool isActive;
+  final String? status;
+  final bool? canEnroll;
 
   const Schedule({
     required this.id,
@@ -29,6 +34,11 @@ class Schedule {
     required this.seatsTaken,
     required this.seatsAvailable,
     required this.isFull,
+    this.startDate,
+    this.endDate,
+    this.isActive = true,
+    this.status,
+    this.canEnroll,
   });
 
   String get shiftLabel =>
@@ -37,6 +47,21 @@ class Schedule {
   String get daysText => days.join(' · ');
 
   String get timeText => '$startTime – $endTime';
+
+  String get dateText => startDate == null || endDate == null
+      ? 'Dates not set'
+      : '$startDate – $endDate';
+
+  String get statusLabel => switch (status) {
+    'closed' => 'Closed',
+    'needs_dates' => 'Needs dates',
+    'completed' => 'Completed',
+    'ongoing' => 'In progress',
+    'upcoming' => 'Upcoming',
+    _ => isActive ? 'Open' : 'Closed',
+  };
+
+  bool get isEnrollable => canEnroll ?? (isActive && !isFull);
 
   factory Schedule.fromJson(Map<String, dynamic> json) => Schedule(
     id: json['id'] as int,
@@ -53,5 +78,10 @@ class Schedule {
     seatsTaken: (json['seats_taken'] as num?)?.toInt() ?? 0,
     seatsAvailable: (json['seats_available'] as num?)?.toInt() ?? 0,
     isFull: (json['is_full'] as bool?) ?? false,
+    startDate: json['start_date'] as String?,
+    endDate: json['end_date'] as String?,
+    isActive: (json['is_active'] as bool?) ?? true,
+    status: json['status'] as String?,
+    canEnroll: json['can_enroll'] as bool?,
   );
 }

@@ -22,6 +22,7 @@ class AnnouncementManageService {
     required String content,
     required bool isActive,
     XFile? image,
+    bool removeImage = false,
   }) async {
     final bytes = image == null ? null : await image.readAsBytes();
 
@@ -31,6 +32,7 @@ class AnnouncementManageService {
         'title': title,
         'content': content,
         'is_active': isActive ? '1' : '0',
+        if (removeImage && image == null) 'remove_image': '1',
       },
       fileField: image == null ? null : 'image',
       fileBytes: bytes,

@@ -77,13 +77,17 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: AppColors.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
-          vertical: 16,
+          vertical: 14,
         ),
         prefixIconColor: AppColors.muted,
         suffixIconColor: AppColors.muted,
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        labelStyle: const TextStyle(color: AppColors.muted, fontSize: 14),
+        floatingLabelStyle: const TextStyle(color: AppColors.ink, fontSize: 14),
+        helperStyle: const TextStyle(color: AppColors.muted, fontSize: 12),
         hintStyle: const TextStyle(color: AppColors.muted, fontSize: 14),
         border: border(AppColors.line),
         enabledBorder: border(AppColors.line),
@@ -94,7 +98,7 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(64, 50),
+          minimumSize: const Size(64, 48),
           padding: const EdgeInsets.symmetric(horizontal: 20),
           shape: shape,
           textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
@@ -103,7 +107,7 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.ink,
-          minimumSize: const Size(64, 50),
+          minimumSize: const Size(64, 48),
           padding: const EdgeInsets.symmetric(horizontal: 20),
           side: const BorderSide(color: AppColors.line),
           shape: shape,
@@ -112,6 +116,7 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
+          foregroundColor: AppColors.muted,
           textStyle: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
@@ -161,7 +166,7 @@ class AppTheme {
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: AppColors.primary,
+        backgroundColor: AppColors.ink,
         foregroundColor: Colors.white,
         elevation: 0,
         shape: shape,
@@ -179,7 +184,28 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        constraints: const BoxConstraints(maxWidth: 360),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        titleTextStyle: const TextStyle(
+          color: AppColors.ink,
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+        ),
+        contentTextStyle: const TextStyle(
+          color: AppColors.muted,
+          fontSize: 14,
+          height: 1.5,
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 3,
+        shape: shape.copyWith(side: const BorderSide(color: AppColors.line)),
+        textStyle: const TextStyle(color: AppColors.ink, fontSize: 14),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: Colors.white,

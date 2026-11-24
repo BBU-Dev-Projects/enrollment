@@ -12,11 +12,11 @@ class AnnouncementController extends Controller
     /** GET /api/announcements  (active only, newest first) */
     public function index(): JsonResponse
     {
-        $items = Announcement::active()->latest()->get();
+        $items = Announcement::active()->latest('id')->get();
 
         return response()->json([
             'success' => true,
-            'data'    => $items->map(fn ($a) => (new AnnouncementResource($a))->resolve())->values(),
+            'data' => $items->map(fn ($a) => (new AnnouncementResource($a))->resolve())->values(),
         ]);
     }
 
@@ -27,7 +27,7 @@ class AnnouncementController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => (new AnnouncementResource($item))->resolve(),
+            'data' => (new AnnouncementResource($item))->resolve(),
         ]);
     }
 }

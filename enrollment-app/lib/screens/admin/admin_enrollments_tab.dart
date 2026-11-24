@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../widgets/app_toast.dart';
+
 import '../../widgets/empty_state.dart';
+import '../../widgets/enrollment_illustration.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
@@ -26,11 +29,11 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
   Timer? _debounce;
 
   static const _filters = <(String, String?, IconData)>[
+    ('All', null, Icons.apps_rounded),
     ('Pending', 'pending', Icons.hourglass_top),
     ('Approved', 'approved', Icons.check_circle_outline),
     ('Rejected', 'rejected', Icons.cancel_outlined),
     ('Dropped', 'dropped', Icons.remove_circle_outline),
-    ('All', null, Icons.apps_rounded),
   ];
 
   @override
@@ -54,7 +57,7 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
     final note = await showNoteDialog(
       context,
       title: 'Approve enrollment',
-      label: 'Note to student (optional)',
+      label: 'Note (optional)',
       confirmLabel: 'Approve',
     );
     if (note == null || !mounted) return;
@@ -66,7 +69,7 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
     );
 
     messenger.showSnackBar(
-      SnackBar(content: Text(error ?? 'Enrollment approved.')),
+      AppToast(error ?? 'Enrollment approved.', isError: error != null),
     );
   }
 
@@ -74,9 +77,10 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
     final reason = await showNoteDialog(
       context,
       title: 'Reject enrollment',
-      label: 'Reason (shown to the student)',
+      label: 'Reason for student',
       confirmLabel: 'Reject',
       required: true,
+      destructive: true,
     );
     if (reason == null || !mounted) return;
 
@@ -87,7 +91,7 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
     );
 
     messenger.showSnackBar(
-      SnackBar(content: Text(error ?? 'Enrollment rejected.')),
+      AppToast(error ?? 'Enrollment rejected.', isError: error != null),
     );
   }
 
@@ -97,85 +101,120 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
 
     return RefreshIndicator(
       onRefresh: () => context.read<AdminEnrollmentsProvider>().load(),
-      child: ListView(
+      child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        children: [
-          TextField(
-            controller: _searchCtrl,
-            onChanged: _onSearchChanged,
-            decoration: InputDecoration(
-              hintText: 'Search student name or email',
-              prefixIcon: const Icon(Icons.search, color: AppColors.muted),
-              suffixIcon: _searchCtrl.text.isEmpty
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Icons.clear),
-                      onPressed: () {
-                        _searchCtrl.clear();
-                        _debounce?.cancel();
-                        context.read<AdminEnrollmentsProvider>().setSearch('');
-                        setState(() {});
-                      },
-                    ),
-            ),
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Row(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+            sliver: SliverList.list(
               children: [
-                for (final f in _filters)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 10),
-                    child: CategoryChip(
-                      label: f.$1,
-                      icon: f.$3,
-                      color: f.$2 == null
-                          ? AppColors.primary
-                          : StatusBadge.colorFor(f.$2!),
-                      selected: provider.status == f.$2,
-                      onTap: () => context
-                          .read<AdminEnrollmentsProvider>()
-                          .setStatus(f.$2),
+                TextField(
+                  controller: _searchCtrl,
+                  onChanged: _onSearchChanged,
+                  decoration: InputDecoration(
+                    hintText: 'Search student name or email',
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      color: AppColors.muted,
                     ),
+                    suffixIcon: _searchCtrl.text.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              _searchCtrl.clear();
+                              _debounce?.cancel();
+                              context
+                                  .read<AdminEnrollmentsProvider>()
+                                  .setSearch('');
+                              setState(() {});
+                            },
+                          ),
                   ),
+                ),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Row(
+                    children: [
+                      for (final f in _filters)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 10),
+                          child: CategoryChip(
+                            label: f.$1,
+                            icon: f.$3,
+                            color: f.$2 == null
+                                ? AppColors.primary
+                                : StatusBadge.colorFor(f.$2!),
+                            selected: provider.status == f.$2,
+                            onTap: () => context
+                                .read<AdminEnrollmentsProvider>()
+                                .setStatus(f.$2),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
-          if (provider.error != null) ...[
-            ErrorBanner(provider.error!),
-            TextButton.icon(
-              onPressed: () => context.read<AdminEnrollmentsProvider>().load(),
-              icon: const Icon(Icons.refresh),
-              label: const Text('Try again'),
-            ),
-          ] else if (provider.isLoading && provider.items.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 48),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (provider.items.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 48),
-              child: EmptyState(message: 'No enrollments found.'),
-            )
-          else ...[
-            for (final e in provider.items) _card(context, e),
-            if (provider.hasMore)
-              Center(
-                child: provider.isLoadingMore
-                    ? const Padding(
-                        padding: EdgeInsets.all(12),
-                        child: CircularProgressIndicator(),
-                      )
-                    : TextButton(
-                        onPressed: () =>
-                            context.read<AdminEnrollmentsProvider>().loadMore(),
-                        child: const Text('Load more'),
-                      ),
+          if (provider.error == null &&
+              !provider.isLoading &&
+              provider.items.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                child: EmptyState(
+                  illustration: const EnrollmentIllustration(),
+                  message: provider.status == null && _searchCtrl.text.isEmpty
+                      ? 'No enrollments yet'
+                      : 'No enrollments found',
+                  description:
+                      provider.status == null && _searchCtrl.text.isEmpty
+                      ? 'Student enrollment requests will appear here.'
+                      : 'Try another status or search.',
+                ),
               ),
-          ],
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+              sliver: SliverList.list(
+                children: [
+                  if (provider.error != null) ...[
+                    ErrorBanner(provider.error!),
+                    TextButton.icon(
+                      onPressed: () =>
+                          context.read<AdminEnrollmentsProvider>().load(),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Try again'),
+                    ),
+                  ] else if (provider.isLoading && provider.items.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 48),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else ...[
+                    for (final e in provider.items) _card(context, e),
+                    if (provider.hasMore)
+                      Center(
+                        child: provider.isLoadingMore
+                            ? const Padding(
+                                padding: EdgeInsets.all(12),
+                                child: CircularProgressIndicator(),
+                              )
+                            : TextButton(
+                                onPressed: () => context
+                                    .read<AdminEnrollmentsProvider>()
+                                    .loadMore(),
+                                child: const Text('Load more'),
+                              ),
+                      ),
+                  ],
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -185,7 +224,8 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
     final theme = Theme.of(context);
     final s = e.schedule;
     final accent = AppColors.muted;
-    final canApprove = e.status == 'pending';
+    final canApprove =
+        e.status == 'pending' && (e.paymentSummary?.isFullyPaid ?? false);
     final canReject = e.status == 'pending' || e.status == 'approved';
 
     return Card(
@@ -227,7 +267,8 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                StatusBadge(status: e.status, label: e.statusLabel),
+                if (context.read<AdminEnrollmentsProvider>().status == null)
+                  StatusBadge(status: e.status, label: e.statusLabel),
               ],
             ),
             const SizedBox(height: 12),

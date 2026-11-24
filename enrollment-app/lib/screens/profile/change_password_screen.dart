@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../widgets/app_toast.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
@@ -50,9 +52,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
     if (error == null) {
       navigator.pop();
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Password changed.')),
-      );
+      messenger.showSnackBar(AppToast('Password changed.'));
     } else {
       setState(() {
         _saving = false;
@@ -64,6 +64,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   InputDecoration _decoration(String label, {bool toggle = false}) {
     return InputDecoration(
       labelText: label,
+      hintText: label == 'Confirm new password'
+          ? 'Re-enter your new password'
+          : 'Enter your ${label.toLowerCase()}',
       prefixIcon: const Icon(Icons.lock_outline),
       border: const OutlineInputBorder(),
       suffixIcon: toggle
@@ -80,7 +83,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     return GradientScaffold(
       appBar: AppBar(title: const Text('Change password')),
       body: SafeArea(
-        child: Center(
+        child: Align(
+          alignment: Alignment.topCenter,
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(

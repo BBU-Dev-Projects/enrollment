@@ -40,13 +40,15 @@ class CourseCard extends StatelessWidget {
                       children: [
                         Text(
                           course.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          course.isEnglish ? 'English' : 'Computer',
+                          course.categoryLabel,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: AppColors.muted,
                           ),
@@ -59,15 +61,18 @@ class CourseCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  Tag(course.level),
-                  Tag(course.durationText),
+              Text(
+                [
+                  course.level,
+                  course.durationText,
                   if (count != null)
-                    Tag('$count ${count == 1 ? 'schedule' : 'schedules'}'),
-                ],
+                    count == 0
+                        ? 'No schedules yet'
+                        : '$count ${count == 1 ? 'schedule' : 'schedules'}',
+                ].join(' · '),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppColors.muted,
+                ),
               ),
               const SizedBox(height: 16),
               const Divider(),

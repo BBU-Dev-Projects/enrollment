@@ -1,15 +1,24 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+
+import '../../widgets/app_toast.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
 import '../../models/course.dart';
+import '../../models/course_category.dart';
+import '../../providers/auth_provider.dart';
+import '../../services/category_service.dart';
+import '../../core/api_exception.dart';
 import '../../providers/manage_courses_provider.dart';
 import '../../widgets/course_thumb.dart';
 import '../../widgets/error_banner.dart';
+import '../../widgets/app_dropdown_field.dart';
 import '../../widgets/gradient_scaffold.dart';
+import 'category_form_screen.dart';
+import 'manage_schedules_screen.dart';
 
 class CourseFormScreen extends StatefulWidget {
   /// null = create a new course, otherwise edit this one.
@@ -36,9 +45,11 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
   late final TextEditingController _feeCtrl;
   late final TextEditingController _durationCtrl;
 
-  late String _category;
+  String? _category;
+  List<CourseCategory> _categories = [];
+  bool _loadingCategories = true;
+  String? _categoryError;
   late String _level;
-  late bool _active;
   XFile? _picked;
   Uint8List? _bytes;
   bool _saving = false;
@@ -62,9 +73,43 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
     _durationCtrl = TextEditingController(
       text: c == null ? '' : c.durationMonths.toString(),
     );
-    _category = c?.category.isNotEmpty == true ? c!.category : 'computer';
+    _category = c?.category;
     _level = c?.level.isNotEmpty == true ? c!.level : 'Beginner';
-    _active = c?.isActive ?? true;
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories({String? selected}) async {
+    setState(() {
+      _loadingCategories = true;
+      _categoryError = null;
+    });
+    try {
+      final categories = await CategoryService().fetch();
+      if (!mounted) return;
+      setState(() {
+        _categories = categories;
+        final value = selected ?? _category;
+        _category = categories.any((item) => item.slug == value) ? value : null;
+        _loadingCategories = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loadingCategories = false;
+        _categoryError = error is ApiException
+            ? error.message
+            : 'Could not load categories.';
+      });
+    }
+  }
+
+  Future<void> _newCategory() async {
+    final category = await Navigator.of(context).push<CourseCategory>(
+      MaterialPageRoute(builder: (_) => const CategoryFormScreen()),
+    );
+    if (category != null && mounted) {
+      await _loadCategories(selected: category.slug);
+    }
   }
 
   @override
@@ -103,7 +148,11 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
     }
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool setUpClass = false}) async {
+    if (_saving) return;
+    if (_loadingCategories || _categoryError != null || _categories.isEmpty) {
+      return;
+    }
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
 
@@ -115,31 +164,40 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
       _error = null;
     });
 
-    final error = await context.read<ManageCoursesProvider>().save(
+    final result = await context.read<ManageCoursesProvider>().save(
       id: widget.course?.id,
       title: _titleCtrl.text.trim(),
       description: _descCtrl.text.trim(),
-      category: _category,
+      category: _category!,
       level: _level,
       fee: _feeCtrl.text.trim(),
       durationMonths: _durationCtrl.text.trim(),
-      isActive: _active,
+      isActive: widget.course?.isActive ?? false,
       image: _picked,
     );
 
     if (!mounted) return;
 
-    if (error == null) {
-      navigator.pop();
+    if (result.error == null && result.course != null) {
+      if (_isEdit && !setUpClass) {
+        navigator.pop(true);
+      } else {
+        navigator.pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => ManageSchedulesScreen(
+              course: result.course!,
+              setUpFirstClass: true,
+            ),
+          ),
+        );
+      }
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(_isEdit ? 'Course updated.' : 'Course created.'),
-        ),
+        AppToast(_isEdit ? 'Course updated.' : 'Course created.'),
       );
     } else {
       setState(() {
         _saving = false;
-        _error = error;
+        _error = result.error;
       });
     }
   }
@@ -152,7 +210,8 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
     return GradientScaffold(
       appBar: AppBar(title: Text(_isEdit ? 'Edit course' : 'New course')),
       body: SafeArea(
-        child: Center(
+        child: Align(
+          alignment: Alignment.topCenter,
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             child: ConstrainedBox(
@@ -177,7 +236,7 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                           )
                         else
                           CourseThumb(
-                            category: _category,
+                            category: _category ?? '',
                             url: widget.course?.thumbnailUrl,
                             width: double.infinity,
                             height: 160,
@@ -209,6 +268,7 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                       textCapitalization: TextCapitalization.words,
                       decoration: const InputDecoration(
                         labelText: 'Course title',
+                        hintText: 'Enter the course title',
                         prefixIcon: Icon(Icons.title),
                       ),
                       validator: (v) => (v == null || v.trim().isEmpty)
@@ -216,29 +276,67 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                           : null,
                     ),
                     const SizedBox(height: 16),
-                    DropdownButtonFormField<String>(
-                      isExpanded: true,
-                      initialValue: _category,
-                      decoration: const InputDecoration(
-                        labelText: 'Category',
-                        prefixIcon: Icon(Icons.category_outlined),
-                      ),
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'computer',
-                          child: Text('Computer'),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (_loadingCategories)
+                                const LinearProgressIndicator()
+                              else if (_categoryError != null) ...[
+                                ErrorBanner(_categoryError!),
+                                TextButton(
+                                  onPressed: _loadCategories,
+                                  child: const Text('Retry categories'),
+                                ),
+                              ] else if (_categories.isEmpty)
+                                const Text('No categories yet.')
+                              else
+                                AppDropdownField<String>(
+                                  key: ValueKey(_category),
+                                  initialValue: _category,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Category',
+                                    prefixIcon: Icon(Icons.category_outlined),
+                                  ),
+                                  items: [
+                                    for (final category in _categories)
+                                      DropdownMenuItem(
+                                        value: category.slug,
+                                        child: Text(category.name),
+                                      ),
+                                  ],
+                                  validator: (value) => value == null
+                                      ? 'Select a category'
+                                      : null,
+                                  onChanged: _saving
+                                      ? null
+                                      : (value) =>
+                                            setState(() => _category = value),
+                                ),
+                            ],
+                          ),
                         ),
-                        DropdownMenuItem(
-                          value: 'english',
-                          child: Text('English'),
-                        ),
+                        if (context.read<AuthProvider>().user?.isAdmin ==
+                            true) ...[
+                          const SizedBox(width: 8),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: IconButton.filledTonal(
+                              tooltip: 'Add category',
+                              onPressed: _saving || _loadingCategories
+                                  ? null
+                                  : _newCategory,
+                              icon: const Icon(Icons.add),
+                            ),
+                          ),
+                        ],
                       ],
-                      onChanged: (v) =>
-                          setState(() => _category = v ?? _category),
                     ),
                     const SizedBox(height: 16),
-                    DropdownButtonFormField<String>(
-                      isExpanded: true,
+                    AppDropdownField<String>(
                       initialValue: _level,
                       decoration: const InputDecoration(
                         labelText: 'Level',
@@ -263,6 +361,7 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                             textInputAction: TextInputAction.next,
                             decoration: const InputDecoration(
                               labelText: 'Fee (USD)',
+                              hintText: 'e.g. 100.00',
                               prefixIcon: Icon(Icons.attach_money),
                             ),
                             validator: (v) {
@@ -280,7 +379,8 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                             keyboardType: TextInputType.number,
                             textInputAction: TextInputAction.next,
                             decoration: const InputDecoration(
-                              labelText: 'Months',
+                              labelText: 'Duration (months)',
+                              hintText: 'e.g. 3',
                               prefixIcon: Icon(Icons.schedule),
                             ),
                             validator: (v) {
@@ -294,6 +394,36 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                       ],
                     ),
                     const SizedBox(height: 16),
+                    if (_isEdit) ...[
+                      Card(
+                        margin: EdgeInsets.zero,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                'Teacher & class dates',
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                              const SizedBox(height: 12),
+                              OutlinedButton.icon(
+                                onPressed:
+                                    _saving ||
+                                        _loadingCategories ||
+                                        _categoryError != null ||
+                                        _categories.isEmpty
+                                    ? null
+                                    : () => _save(setUpClass: true),
+                                icon: const Icon(Icons.event_outlined),
+                                label: const Text('Save and set up class'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                     TextFormField(
                       controller: _descCtrl,
                       minLines: 3,
@@ -302,29 +432,19 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                       textCapitalization: TextCapitalization.sentences,
                       decoration: const InputDecoration(
                         labelText: 'Description',
+                        hintText: 'Enter a course description',
                         alignLabelWithHint: true,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Card(
-                      margin: EdgeInsets.zero,
-                      child: SwitchListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                        ),
-                        title: const Text('Visible to students'),
-                        subtitle: const Text(
-                          'Hidden courses cannot be enrolled in',
-                        ),
-                        value: _active,
-                        onChanged: _saving
-                            ? null
-                            : (v) => setState(() => _active = v),
                       ),
                     ),
                     const SizedBox(height: 24),
                     FilledButton(
-                      onPressed: _saving ? null : _save,
+                      onPressed:
+                          _saving ||
+                              _loadingCategories ||
+                              _categoryError != null ||
+                              _categories.isEmpty
+                          ? null
+                          : () => _save(),
                       child: _saving
                           ? const SizedBox(
                               height: 20,
@@ -334,7 +454,7 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                                 color: Colors.white,
                               ),
                             )
-                          : Text(_isEdit ? 'Save changes' : 'Create course'),
+                          : Text(_isEdit ? 'Save' : 'Next'),
                     ),
                   ],
                 ),

@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/app_toast.dart';
+
+import '../../widgets/confirmation_dialog.dart';
+
 import '../../widgets/empty_state.dart';
+import '../../widgets/enrollment_illustration.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
@@ -42,25 +47,13 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
   }
 
   Future<void> _drop(Enrollment e) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Drop this course?'),
-        content: Text(
-          'You will leave "${e.course?.title ?? 'this course'}" '
-          'and give up your seat.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Keep'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Drop'),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmationDialog(
+      context,
+      title: 'Drop course?',
+      message:
+          'Leave ${e.course?.title ?? 'this course'} and release your seat?',
+      confirmLabel: 'Drop',
+      destructive: true,
     );
 
     if (confirmed != true || !mounted) return;
@@ -69,7 +62,7 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
     final error = await context.read<EnrollmentsProvider>().drop(e.id);
 
     messenger.showSnackBar(
-      SnackBar(content: Text(error ?? 'Enrollment dropped.')),
+      AppToast(error ?? 'Enrollment dropped.', isError: error != null),
     );
   }
 
@@ -82,10 +75,11 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
     }
   }
 
-  void _history(Enrollment e) {
-    Navigator.of(context).push(
+  Future<void> _history(Enrollment e) async {
+    await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => PaymentHistoryScreen(enrollment: e)),
     );
+    if (mounted) context.read<EnrollmentsProvider>().load();
   }
 
   @override
@@ -100,35 +94,36 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-            sliver: SliverList.list(
-              children: [
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    children: [
-                      for (final f in _filters)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 10),
-                          child: CategoryChip(
-                            label: f.$1,
-                            icon: f.$3,
-                            color: f.$2 == null
-                                ? AppColors.primary
-                                : StatusBadge.colorFor(f.$2!),
-                            selected: _filter == f.$2,
-                            onTap: () => setState(() => _filter = f.$2),
+          if (provider.items.isNotEmpty)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+              sliver: SliverList.list(
+                children: [
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Row(
+                      children: [
+                        for (final f in _filters)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 10),
+                            child: CategoryChip(
+                              label: f.$1,
+                              icon: f.$3,
+                              color: f.$2 == null
+                                  ? AppColors.primary
+                                  : StatusBadge.colorFor(f.$2!),
+                              selected: _filter == f.$2,
+                              onTap: () => setState(() => _filter = f.$2),
+                            ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-              ],
+                  const SizedBox(height: 8),
+                ],
+              ),
             ),
-          ),
           if (provider.error == null && !provider.isLoading && items.isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,
@@ -138,15 +133,17 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
                   message: provider.items.isEmpty
                       ? 'No enrollments yet.'
                       : 'No enrollments with this status.',
-                  icon: Icons.assignment_outlined,
+                  illustration: provider.items.isEmpty
+                      ? const EnrollmentIllustration()
+                      : null,
                   description: provider.items.isEmpty
-                      ? 'Find a course and choose a schedule to get started.'
-                      : 'Choose another status to see your enrollments.',
+                      ? 'Find your first course.'
+                      : 'Try another status.',
                   actionLabel: provider.items.isEmpty
-                      ? 'Browse courses'
+                      ? null
                       : 'Show all enrollments',
                   onAction: provider.items.isEmpty
-                      ? widget.onBrowseCourses
+                      ? null
                       : () => setState(() => _filter = null),
                 ),
               ),
@@ -230,7 +227,8 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                StatusBadge(status: e.status, label: e.statusLabel),
+                if (_filter == null)
+                  StatusBadge(status: e.status, label: e.statusLabel),
               ],
             ),
             if (s != null) ...[

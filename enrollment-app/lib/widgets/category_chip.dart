@@ -7,7 +7,7 @@ class CategoryChip extends StatelessWidget {
   final IconData icon;
   final Color color;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   const CategoryChip({
     super.key,
@@ -33,6 +33,6 @@ class CategoryChip extends StatelessWidget {
       color: selected ? Colors.white : AppColors.ink,
       fontWeight: FontWeight.w500,
     ),
-    onSelected: (_) => onTap(),
+    onSelected: onTap == null ? null : (_) => onTap!(),
   );
 }

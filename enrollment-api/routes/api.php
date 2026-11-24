@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Admin\AnnouncementManageController;
+use App\Http\Controllers\Api\Admin\CategoryManageController;
 use App\Http\Controllers\Api\Admin\CourseManageController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\EnrollmentReviewController;
@@ -14,6 +15,8 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\PaymentReceiptController;
+use App\Http\Controllers\Api\PayWayController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ScheduleController;
 use Illuminate\Support\Facades\Route;
@@ -22,6 +25,8 @@ use Illuminate\Support\Facades\Route;
 Route::pattern('id', '[0-9]+');
 
 Route::get('/ping', fn () => response()->json(['message' => 'API is running']));
+Route::post('/payway/callback', [PayWayController::class, 'callback'])->middleware('throttle:120,1')->name('payway.callback');
+Route::get('/categories', [CategoryManageController::class, 'index'])->name('categories.index');
 // Auth
 Route::prefix('auth')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
@@ -57,6 +62,13 @@ Route::middleware('auth:sanctum')->group(function () {
         ->name('enrollments.drop');
 
     // Payments (student's own)
+    Route::get('/payments/options', [PayWayController::class, 'options']);
+    Route::post('/payments/payway', [PayWayController::class, 'store'])->middleware('throttle:20,1');
+    Route::get('/payments/{id}/payway/session', [PayWayController::class, 'session']);
+    Route::post('/payments/{id}/payway/check', [PayWayController::class, 'check'])->middleware('throttle:30,1');
+    Route::post('/payments/{id}/payway/cancel', [PayWayController::class, 'cancel'])->middleware('throttle:10,1');
+    Route::get('/payments/{id}/receipt', [PaymentReceiptController::class, 'show'])
+        ->name('payments.receipt');
     Route::apiResource('payments', PaymentController::class)
         ->only(['index', 'store', 'show'])
         ->parameters(['payments' => 'id']);
@@ -99,7 +111,9 @@ Route::middleware(['auth:sanctum', 'role:admin,staff'])
             ->name('courses.update');
 
         Route::apiResource('teachers', TeacherManageController::class)
-            ->only(['index', 'store', 'update', 'destroy'])->parameters(['teachers' => 'id']);
+            ->only(['index', 'store', 'destroy'])->parameters(['teachers' => 'id']);
+        Route::match(['put', 'patch', 'post'], '/teachers/{id}', [TeacherManageController::class, 'update'])
+            ->name('teachers.update');
         Route::apiResource('rooms', RoomManageController::class)
             ->only(['index', 'store', 'update', 'destroy'])->parameters(['rooms' => 'id']);
 
@@ -122,6 +136,9 @@ Route::middleware(['auth:sanctum', 'role:admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+        Route::apiResource('categories', CategoryManageController::class)
+            ->only(['index', 'store', 'update', 'destroy'])
+            ->parameters(['categories' => 'id']);
         Route::apiResource('users', UserManageController::class)
             ->only(['index', 'store', 'destroy'])
             ->parameters(['users' => 'id']);

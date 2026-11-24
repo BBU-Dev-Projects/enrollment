@@ -22,6 +22,11 @@ class ScheduleResource extends JsonResource
             'days' => $this->days,                       // ["Mon","Wed","Fri"]
             'start_time' => substr($this->start_time, 0, 5),   // "07:30"
             'end_time' => substr($this->end_time, 0, 5),
+            'start_date' => $this->start_date?->toDateString(),
+            'end_date' => $this->end_date?->toDateString(),
+            'is_active' => $this->is_active,
+            'status' => $this->lifecycleStatus(),
+            'can_enroll' => $this->acceptsEnrollment() && ! $this->isFull(),
             'max_capacity' => $this->max_capacity,
             'seats_taken' => $this->seatsTaken(),
             'seats_available' => $this->seatsAvailable(),

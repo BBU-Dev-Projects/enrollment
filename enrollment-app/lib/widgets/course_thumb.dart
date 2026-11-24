@@ -29,7 +29,11 @@ class CourseThumb extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Icon(
-        category == 'english' ? Icons.translate : Icons.computer_outlined,
+        category == 'english'
+            ? Icons.translate
+            : category == 'computer'
+            ? Icons.computer_outlined
+            : Icons.school_outlined,
         size: (height * 0.4).clamp(22, 48),
         color: AppColors.muted,
       ),

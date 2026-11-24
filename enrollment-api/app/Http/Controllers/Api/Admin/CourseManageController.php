@@ -18,7 +18,7 @@ class CourseManageController extends Controller
     public function index(Request $request): JsonResponse
     {
         $request->validate([
-            'category'  => ['nullable', 'in:computer,english'],
+            'category' => ['nullable', 'exists:categories,slug'],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
@@ -31,7 +31,7 @@ class CourseManageController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => $courses->map(fn ($c) => (new CourseResource($c))->resolve())->values(),
+            'data' => $courses->map(fn ($c) => (new CourseResource($c))->resolve())->values(),
         ]);
     }
 
@@ -41,17 +41,21 @@ class CourseManageController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'title'           => ['required', 'string', 'max:150'],
-            'description'     => ['nullable', 'string', 'max:5000'],
-            'category'        => ['required', 'in:computer,english'],
-            'level'           => ['required', 'string', 'max:50'],
-            'fee'             => ['required', 'numeric', 'min:0', 'max:99999'],
+            'title' => ['required', 'string', 'max:150'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'category' => ['required', 'exists:categories,slug'],
+            'level' => ['required', 'string', 'max:50'],
+            'fee' => ['required', 'numeric', 'min:0', 'max:99999'],
             'duration_months' => ['required', 'integer', 'min:1', 'max:60'],
             'thumbnail_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-            'is_active'       => ['nullable', 'boolean'],
+            'is_active' => ['nullable', 'boolean'],
         ]);
 
         unset($data['thumbnail_image']);
+        $data['is_active'] ??= false;
+        if ($data['is_active']) {
+            $this->fail('Create the course as a draft, add a schedule, then publish it.', 422);
+        }
 
         if ($request->hasFile('thumbnail_image')) {
             $data['thumbnail_image'] = $request->file('thumbnail_image')->store('thumbnails', 'public');
@@ -62,7 +66,7 @@ class CourseManageController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Course created.',
-            'data'    => (new CourseResource($course))->resolve(),
+            'data' => (new CourseResource($course))->resolve(),
         ], 201);
     }
 
@@ -80,17 +84,20 @@ class CourseManageController extends Controller
         }
 
         $data = $request->validate([
-            'title'           => ['sometimes', 'required', 'string', 'max:150'],
-            'description'     => ['sometimes', 'nullable', 'string', 'max:5000'],
-            'category'        => ['sometimes', 'required', 'in:computer,english'],
-            'level'           => ['sometimes', 'required', 'string', 'max:50'],
-            'fee'             => ['sometimes', 'required', 'numeric', 'min:0', 'max:99999'],
+            'title' => ['sometimes', 'required', 'string', 'max:150'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'category' => ['sometimes', 'required', 'exists:categories,slug'],
+            'level' => ['sometimes', 'required', 'string', 'max:50'],
+            'fee' => ['sometimes', 'required', 'numeric', 'min:0', 'max:99999'],
             'duration_months' => ['sometimes', 'required', 'integer', 'min:1', 'max:60'],
             'thumbnail_image' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-            'is_active'       => ['sometimes', 'required', 'boolean'],
+            'is_active' => ['sometimes', 'required', 'boolean'],
         ]);
 
         unset($data['thumbnail_image']);
+        if (! $course->is_active && ($data['is_active'] ?? false) && ! Course::whereKey($course->id)->readyForEnrollment()->exists()) {
+            $this->fail('Add an open schedule with a teacher, room, and class dates before publishing.', 422);
+        }
 
         if ($request->hasFile('thumbnail_image')) {
             if ($course->thumbnail_image) {
@@ -104,7 +111,7 @@ class CourseManageController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Course updated.',
-            'data'    => (new CourseResource($course->fresh()))->resolve(),
+            'data' => (new CourseResource($course->fresh()))->resolve(),
         ]);
     }
 
@@ -127,7 +134,7 @@ class CourseManageController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'This course has enrollments, so it was hidden instead of deleted.',
-                'hidden'  => true,
+                'hidden' => true,
             ]);
         }
 
@@ -140,7 +147,7 @@ class CourseManageController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Course deleted.',
-            'hidden'  => false,
+            'hidden' => false,
         ]);
     }
 }

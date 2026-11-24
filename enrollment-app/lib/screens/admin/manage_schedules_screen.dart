@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/app_toast.dart';
+
+import '../../widgets/confirmation_dialog.dart';
+
 import '../../widgets/empty_state.dart';
+import '../../widgets/list_page_view.dart';
 
 import '../../core/api_exception.dart';
 import '../../core/app_colors.dart';
@@ -11,11 +16,20 @@ import '../../services/schedule_manage_service.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
 import 'schedule_form_screen.dart';
+import '../../services/course_manage_service.dart';
+import '../../providers/manage_courses_provider.dart';
+import 'package:provider/provider.dart';
+import '../../widgets/course_card.dart' show Tag;
 
 class ManageSchedulesScreen extends StatefulWidget {
   final Course course;
+  final bool setUpFirstClass;
 
-  const ManageSchedulesScreen({super.key, required this.course});
+  const ManageSchedulesScreen({
+    super.key,
+    required this.course,
+    this.setUpFirstClass = false,
+  });
 
   @override
   State<ManageSchedulesScreen> createState() => _ManageSchedulesScreenState();
@@ -27,11 +41,51 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
   List<Schedule> _items = [];
   bool _loading = true;
   String? _error;
+  late bool _published;
+  bool _publishing = false;
+  bool _initialSetupPending = false;
+
+  bool get _hasReadyClass => _items.any(
+    (item) =>
+        item.isActive &&
+        item.teacherId != null &&
+        item.roomId != null &&
+        item.startDate != null &&
+        item.endDate != null &&
+        (item.status == 'upcoming' || item.status == 'ongoing'),
+  );
 
   @override
   void initState() {
     super.initState();
+    _published = widget.course.isActive;
+    _initialSetupPending = widget.setUpFirstClass;
     _load();
+  }
+
+  Future<void> _togglePublished() async {
+    setState(() => _publishing = true);
+    try {
+      await CourseManageService().setActive(widget.course.id, !_published);
+      if (!mounted) return;
+      setState(() => _published = !_published);
+      context.read<ManageCoursesProvider>().load();
+      ScaffoldMessenger.of(context).showSnackBar(
+        AppToast(_published ? 'Course published.' : 'Course saved as draft.'),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        AppToast(
+          error is ApiException
+              ? error.message
+              : 'Could not update publication.',
+          isError: true,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _publishing = false);
+    }
   }
 
   Future<void> _load() async {
@@ -47,6 +101,10 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
         _items = result;
         _loading = false;
       });
+      if (_initialSetupPending) {
+        _initialSetupPending = false;
+        if (_items.isEmpty) await _openForm();
+      }
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -65,33 +123,23 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
   Future<void> _openForm([Schedule? schedule]) async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) =>
-            ScheduleFormScreen(course: widget.course, schedule: schedule),
+        builder: (_) => ScheduleFormScreen(
+          course: widget.course,
+          schedule: schedule,
+          isCoursePublished: _published,
+        ),
       ),
     );
     if (saved == true && mounted) _load();
   }
 
   Future<void> _delete(Schedule s) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete this schedule?'),
-        content: Text(
-          '${s.shiftLabel} · ${s.daysText} · ${s.timeText} '
-          'will be removed. This cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmationDialog(
+      context,
+      title: 'Delete schedule?',
+      message: '${s.shiftLabel} · ${s.daysText}\nThis cannot be undone.',
+      confirmLabel: 'Delete',
+      destructive: true,
     );
 
     if (confirmed != true || !mounted) return;
@@ -100,18 +148,14 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
 
     try {
       await _service.delete(s.id);
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Schedule deleted.')),
-      );
+      messenger.showSnackBar(AppToast('Schedule deleted.'));
       _load();
     } on ApiException catch (e) {
       // e.g. 409: this schedule has enrollment history
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      messenger.showSnackBar(AppToast(e.message, isError: true));
     } catch (_) {
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Something went wrong. Please try again.'),
-        ),
+        AppToast('Something went wrong. Please try again.', isError: true),
       );
     }
   }
@@ -123,16 +167,16 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
     return GradientScaffold(
       appBar: AppBar(title: const Text('Schedules')),
       floatingActionButton: FloatingActionButton.extended(
+        tooltip: 'New schedule',
         onPressed: () => _openForm(),
         icon: const Icon(Icons.add),
-        label: const Text('New schedule'),
+        label: const Text('New'),
       ),
       body: RefreshIndicator(
         onRefresh: _load,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
+        child: ListPageView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
-          children: [
+          header: [
             Text(
               widget.course.title,
               style: theme.textTheme.titleLarge?.copyWith(
@@ -141,12 +185,43 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Classes students can choose when they enroll',
+              _published
+                  ? (_hasReadyClass
+                        ? 'Published · Open to students.'
+                        : 'Add an open class to appear to students.')
+                  : 'Draft · Add a class, then publish when ready.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: AppColors.muted,
               ),
             ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed:
+                  _publishing ||
+                      _loading ||
+                      _error != null ||
+                      (!_published && !_hasReadyClass)
+                  ? null
+                  : _togglePublished,
+              icon: Icon(
+                _published
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+              ),
+              label: Text(
+                _published ? 'Move course to draft' : 'Publish course',
+              ),
+            ),
             const SizedBox(height: 16),
+          ],
+          emptyState: _error == null && !_loading && _items.isEmpty
+              ? EmptyState(
+                  message: 'No schedules yet',
+                  description:
+                      'Tap New to assign a teacher, room, class dates, and weekly timetable.',
+                )
+              : null,
+          children: [
             if (_error != null) ...[
               ErrorBanner(_error!),
               TextButton.icon(
@@ -158,11 +233,6 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 48),
                 child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_items.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 48),
-                child: EmptyState(message: 'No schedules yet.'),
               )
             else
               for (final s in _items) _card(context, s),
@@ -236,7 +306,13 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
                     },
                     itemBuilder: (_) => const [
                       PopupMenuItem(value: 'edit', child: Text('Edit')),
-                      PopupMenuItem(value: 'delete', child: Text('Delete')),
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: Text(
+                          'Delete',
+                          style: TextStyle(color: AppColors.error),
+                        ),
+                      ),
                     ],
                   ),
                 ],
@@ -250,6 +326,7 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
                       spacing: 16,
                       runSpacing: 6,
                       children: [
+                        Tag(s.statusLabel),
                         _info(context, Icons.person_outline, s.teacherName),
                         _info(
                           context,
@@ -259,25 +336,26 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      spacing: 12,
-                      runSpacing: 6,
-                      children: [
-                        Text(
-                          s.isFull ? 'Full' : '${s.seatsAvailable} seats left',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: seatColor,
-                          ),
-                        ),
-                        Text(
-                          '${s.seatsTaken}/${s.maxCapacity} taken',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: AppColors.muted,
-                          ),
-                        ),
-                      ],
+                    Text(
+                      s.dateText,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.muted,
+                      ),
+                    ),
+                    if (s.status == 'needs_dates')
+                      const Text(
+                        'Edit this class to set dates before accepting enrollments.',
+                        style: TextStyle(color: AppColors.muted, fontSize: 12),
+                      ),
+                    const SizedBox(height: 12),
+                    Text(
+                      s.isFull
+                          ? 'Full · ${s.maxCapacity} seats'
+                          : '${s.seatsAvailable} of ${s.maxCapacity} seats available',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: seatColor,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     ClipRRect(
@@ -305,7 +383,13 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
       children: [
         Icon(icon, size: 16, color: AppColors.muted),
         const SizedBox(width: 6),
-        Text(text, style: Theme.of(context).textTheme.bodySmall),
+        Flexible(
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.bodySmall,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
       ],
     );
   }

@@ -15,13 +15,22 @@ class Payment extends Model
         'status',
         'verified_by',
         'paid_at',
+        'gateway_transaction_id',
+        'gateway_status',
+        'gateway_reference',
+        'gateway_checkout_url',
+        'gateway_deeplink',
+        'gateway_checked_at',
+        'checkout_expires_at',
     ];
 
     protected function casts(): array
     {
         return [
-            'amount'  => 'decimal:2',
+            'amount' => 'decimal:2',
             'paid_at' => 'datetime',
+            'gateway_checked_at' => 'datetime',
+            'checkout_expires_at' => 'datetime',
         ];
     }
 

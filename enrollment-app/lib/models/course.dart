@@ -4,7 +4,8 @@ class Course {
   final int id;
   final String title;
   final String description;
-  final String category; // computer | english
+  final String category;
+  final String? categoryName;
   final String level;
   final double fee;
   final int durationMonths;
@@ -18,6 +19,7 @@ class Course {
     required this.title,
     required this.description,
     required this.category,
+    this.categoryName,
     required this.level,
     required this.fee,
     required this.durationMonths,
@@ -28,6 +30,12 @@ class Course {
   });
 
   bool get isEnglish => category == 'english';
+
+  String get categoryLabel =>
+      categoryName ??
+      (category.isEmpty
+          ? ''
+          : category[0].toUpperCase() + category.substring(1));
 
   String get feeText => fee % 1 == 0
       ? '\$${fee.toStringAsFixed(0)}'
@@ -48,6 +56,7 @@ class Course {
     title: json['title'] as String,
     description: (json['description'] ?? '') as String,
     category: (json['category'] ?? '') as String,
+    categoryName: json['category_name'] as String?,
     level: (json['level'] ?? '') as String,
     fee: (json['fee'] as num?)?.toDouble() ?? 0,
     durationMonths: (json['duration_months'] as num?)?.toInt() ?? 0,

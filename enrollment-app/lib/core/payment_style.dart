@@ -30,6 +30,11 @@ const _badColor = AppColors.error;
 ({IconData icon, Color color, String label}) paymentMethodStyle(
   String method,
 ) => switch (method) {
+  'aba_payway' => (
+    icon: Icons.account_balance_rounded,
+    color: AppColors.muted,
+    label: 'ABA PayWay',
+  ),
   'aba' => (
     icon: Icons.account_balance_rounded,
     color: AppColors.muted,

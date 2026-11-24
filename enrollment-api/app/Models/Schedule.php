@@ -12,6 +12,8 @@ class Schedule extends Model
 {
     use HasFactory;
 
+    protected $attributes = ['is_active' => true];
+
     protected $fillable = [
         'course_id',
         'teacher_id',
@@ -23,6 +25,9 @@ class Schedule extends Model
         'start_time',
         'end_time',
         'max_capacity',
+        'start_date',
+        'end_date',
+        'is_active',
     ];
 
     protected function casts(): array
@@ -33,6 +38,9 @@ class Schedule extends Model
             'course_id' => 'integer',
             'teacher_id' => 'integer',
             'room_id' => 'integer',
+            'start_date' => 'date',
+            'end_date' => 'date',
+            'is_active' => 'boolean',
         ];
     }
 
@@ -71,6 +79,15 @@ class Schedule extends Model
         ]);
     }
 
+    public function scopeOpenForEnrollment(Builder $query): Builder
+    {
+        return $query->where('is_active', true)
+            ->whereNotNull('start_date')->whereNotNull('end_date')
+            ->whereDate('end_date', '>=', today())
+            ->whereColumn('start_date', '<=', 'end_date')
+            ->whereHas('teacher')->whereHas('room');
+    }
+
     // ---- Helpers ----
 
     public function seatsTaken(): int
@@ -93,5 +110,25 @@ class Schedule extends Model
     public function isFull(): bool
     {
         return $this->seatsAvailable() === 0;
+    }
+
+    public function lifecycleStatus(): string
+    {
+        if (! $this->is_active) {
+            return 'closed';
+        }
+        if (! $this->start_date || ! $this->end_date) {
+            return 'needs_dates';
+        }
+        if ($this->end_date->lt(today())) {
+            return 'completed';
+        }
+
+        return $this->start_date->gt(today()) ? 'upcoming' : 'ongoing';
+    }
+
+    public function acceptsEnrollment(): bool
+    {
+        return in_array($this->lifecycleStatus(), ['upcoming', 'ongoing'], true);
     }
 }

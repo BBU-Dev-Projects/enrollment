@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../widgets/error_banner.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/auth_layout.dart';
 import '../../widgets/auth_field.dart';
 
@@ -46,6 +47,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     FocusScope.of(context).unfocus();
 
     final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     final ok = await context.read<AuthProvider>().register(
       name: _nameCtrl.text.trim(),
       email: _emailCtrl.text.trim(),
@@ -54,7 +56,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     // Registered users are signed in right away. Close this screen so the
     // AuthGate underneath (now showing the home screen) becomes visible.
-    if (ok && mounted) navigator.pop();
+    if (ok && mounted) {
+      navigator.pop();
+      messenger.showSnackBar(AppToast('Account created.'));
+    }
   }
 
   @override
@@ -84,7 +89,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   textInputAction: TextInputAction.next,
                   textCapitalization: TextCapitalization.words,
                   decoration: const InputDecoration(
-                    hintText: 'Enter your name',
+                    hintText: 'Enter your full name',
                     prefixIcon: Icon(Icons.person_outline),
                   ),
                   validator: (v) => (v == null || v.trim().isEmpty)
@@ -103,7 +108,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
-                    hintText: 'Enter your email',
+                    hintText: 'Enter your Gmail address',
                     prefixIcon: Icon(Icons.email_outlined),
                   ),
                   validator: (v) {

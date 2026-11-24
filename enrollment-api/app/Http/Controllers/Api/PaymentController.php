@@ -9,7 +9,6 @@ use App\Models\Payment;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
@@ -36,7 +35,7 @@ class PaymentController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => $payments->map(fn ($p) => (new PaymentResource($p))->resolve())->values(),
+            'data' => $payments->map(fn ($p) => (new PaymentResource($p))->resolve())->values(),
         ]);
     }
 
@@ -55,7 +54,7 @@ class PaymentController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => (new PaymentResource($payment))->resolve(),
+            'data' => (new PaymentResource($payment))->resolve(),
         ]);
     }
 
@@ -65,20 +64,23 @@ class PaymentController extends Controller
      * Fields:
      *   enrollment_id   required
      *   amount          required, USD, must not exceed the remaining balance
-     *   payment_method  required: aba | acleda | wing | cash
-     *   receipt_image   required for aba/acleda/wing (jpg, png, webp, max 5 MB); optional for cash
-     *   paid_at         optional date/time of the transfer (defaults to now)
+     *   payment_method  required: cash (ABA PayWay uses its own checkout endpoint)
+     *   receipt_image   optional supporting cash receipt (jpg, png, webp, max 5 MB)
+     *   paid_at         set by staff when cash is received
      */
     public function store(Request $request): JsonResponse
     {
         $user = $request->user();
 
+        if ($user->role !== 'student') {
+            $this->fail('Only students can submit a payment.', 403);
+        }
+
         $data = $request->validate([
-            'enrollment_id'  => ['required', 'integer'],
-            'amount'         => ['required', 'numeric', 'gt:0', 'max:99999'],
-            'payment_method' => ['required', Rule::in(['aba', 'acleda', 'wing', 'cash'])],
-            'receipt_image'  => ['required_unless:payment_method,cash', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-            'paid_at'        => ['nullable', 'date'],
+            'enrollment_id' => ['required', 'integer'],
+            'amount' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:99999'],
+            'payment_method' => ['required', Rule::in(['cash'])],
+            'receipt_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
         $payment = DB::transaction(function () use ($request, $user, $data) {
@@ -103,7 +105,7 @@ class PaymentController extends Controller
             $remaining = round((float) $enrollment->course->fee - $committed, 2);
 
             if ($remaining <= 0) {
-                $this->fail('This enrollment is already fully paid.', 409);
+                $this->fail('This balance is already paid or reserved by an existing payment.', 409);
             }
 
             if ($enrollment->payments()->where('status', 'pending')->exists()) {
@@ -113,20 +115,20 @@ class PaymentController extends Controller
             $amount = round((float) $data['amount'], 2);
 
             if ($amount > $remaining) {
-                $this->fail('Amount exceeds the remaining balance of $' . number_format($remaining, 2) . '.', 422);
+                $this->fail('Amount exceeds the remaining balance of $'.number_format($remaining, 2).'.', 422);
             }
 
             $path = $request->hasFile('receipt_image')
-                ? $request->file('receipt_image')->store('receipts', 'public')
+                ? $request->file('receipt_image')->store('receipts', 'local')
                 : null;
 
             return Payment::create([
-                'enrollment_id'  => $enrollment->id,
-                'amount'         => $amount,
+                'enrollment_id' => $enrollment->id,
+                'amount' => $amount,
                 'payment_method' => $data['payment_method'],
-                'receipt_image'  => $path,
-                'status'         => 'pending',
-                'paid_at'        => isset($data['paid_at']) ? Carbon::parse($data['paid_at']) : now(),
+                'receipt_image' => $path,
+                'status' => 'pending',
+                'paid_at' => null,
             ]);
         });
 
@@ -134,8 +136,8 @@ class PaymentController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Receipt uploaded. Waiting for admin review.',
-            'data'    => (new PaymentResource($payment))->resolve(),
+            'message' => 'Cash payment recorded. Staff will confirm after receiving the cash.',
+            'data' => (new PaymentResource($payment))->resolve(),
         ], 201);
     }
 

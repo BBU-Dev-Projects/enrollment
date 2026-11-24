@@ -99,7 +99,8 @@ void main() {
       ),
     );
     final logout = find.widgetWithText(OutlinedButton, 'Log out');
-    await tester.scrollUntilVisible(logout, 200);
+    await tester.ensureVisible(logout);
+    await tester.pumpAndSettle();
     await tester.tap(logout);
     await tester.pumpAndSettle();
     expect(find.text('Log out?'), findsOneWidget);
@@ -109,6 +110,8 @@ void main() {
     expect(auth.user, isNotNull);
     expect(auth.logoutCalls, 0);
 
+    await tester.ensureVisible(logout);
+    await tester.pumpAndSettle();
     await tester.tap(logout);
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Log out'));

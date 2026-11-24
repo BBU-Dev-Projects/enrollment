@@ -8,12 +8,14 @@ class Payment {
   final int id;
   final int enrollmentId;
   final double amount;
-  final String method; // aba | acleda | wing | cash
+  final String method; // cash | aba_payway (legacy transfers remain in history)
   final String status; // pending | verified | rejected
   final String? receiptUrl;
   final String? verifierName;
   final String? paidAt;
   final String? createdAt;
+  final String? gatewayTransactionId;
+  final String? gatewayStatus;
 
   /// Only sent on the staff endpoints (the enrollment's student and course).
   final String? studentName;
@@ -30,6 +32,8 @@ class Payment {
     this.verifierName,
     this.paidAt,
     this.createdAt,
+    this.gatewayTransactionId,
+    this.gatewayStatus,
     this.studentName,
     this.studentEmail,
     this.courseTitle,
@@ -63,6 +67,8 @@ class Payment {
       verifierName: json['verifier_name'] as String?,
       paidAt: json['paid_at'] as String?,
       createdAt: json['created_at'] as String?,
+      gatewayTransactionId: json['gateway_transaction_id'] as String?,
+      gatewayStatus: json['gateway_status'] as String?,
       studentName: studentName,
       studentEmail: studentEmail,
       courseTitle: courseTitle,

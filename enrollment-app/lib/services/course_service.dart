@@ -1,6 +1,7 @@
 import '../core/api_client.dart';
 import '../models/announcement.dart';
 import '../models/course.dart';
+import 'announcement_service.dart';
 
 class CourseService {
   final ApiClient _api = ApiClient.instance;
@@ -23,9 +24,6 @@ class CourseService {
   }
 
   Future<List<Announcement>> fetchAnnouncements() async {
-    final res = await _api.get('/announcements');
-    return (res['data'] as List)
-        .map((e) => Announcement.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return AnnouncementService().fetch();
   }
 }

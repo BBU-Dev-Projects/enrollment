@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -97,6 +98,29 @@ class ApiClient {
     String path, {
     Map<String, dynamic>? query,
   }) => _handle(http.get(_uri(path, query), headers: _headers()));
+
+  /// Downloads a private payment receipt using the current session.
+  Future<Uint8List> getReceipt(int paymentId) async {
+    final hadToken = hasToken;
+    http.Response response;
+    try {
+      response = await http
+          .get(_uri('/payments/$paymentId/receipt'), headers: _headers())
+          .timeout(const Duration(seconds: 20));
+    } on TimeoutException {
+      throw ApiException('The server took too long to respond.');
+    } catch (_) {
+      throw ApiException('Could not load the receipt image.');
+    }
+    if (response.statusCode == 401 && hadToken) onUnauthorized?.call();
+    if (response.statusCode != 200) {
+      throw ApiException(
+        'Could not load the receipt image.',
+        statusCode: response.statusCode,
+      );
+    }
+    return response.bodyBytes;
+  }
 
   Future<Map<String, dynamic>> post(
     String path, {

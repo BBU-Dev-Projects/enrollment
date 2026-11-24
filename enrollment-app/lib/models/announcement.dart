@@ -13,6 +13,12 @@ class Announcement {
     this.createdAt,
   });
 
+  String get dateText => createdAt == null
+      ? ''
+      : createdAt!.length >= 10
+      ? createdAt!.substring(0, 10)
+      : createdAt!;
+
   factory Announcement.fromJson(Map<String, dynamic> json) => Announcement(
     id: json['id'] as int,
     title: json['title'] as String,

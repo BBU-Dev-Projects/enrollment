@@ -8,6 +8,6 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Demo data and default accounts are intentionally not seeded.
+        $this->call(DemoUserSeeder::class);
     }
 }

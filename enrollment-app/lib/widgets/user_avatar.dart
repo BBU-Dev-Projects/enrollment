@@ -22,13 +22,24 @@ class UserAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final trimmed = name.trim();
 
+    final words = trimmed
+        .split(RegExp(r'\s+'))
+        .where((word) => word.isNotEmpty)
+        .toList();
+    final letters = words.isEmpty
+        ? '?'
+        : [
+            words.first,
+            if (words.length > 1) words.last,
+          ].map((word) => word.characters.first.toUpperCase()).join();
+
     final initials = Container(
       color: const Color(0xFFF1F2F4),
       alignment: Alignment.center,
       child: Text(
-        trimmed.isEmpty ? '?' : trimmed[0].toUpperCase(),
+        letters,
         style: TextStyle(
-          fontSize: radius * 0.8,
+          fontSize: radius * 0.65,
           fontWeight: FontWeight.bold,
           color: const Color(0xFF535862),
         ),
@@ -37,8 +48,12 @@ class UserAvatar extends StatelessWidget {
 
     Widget child = initials;
     if (bytes != null) {
-      child = Image.memory(bytes!, fit: BoxFit.cover);
-    } else if (url != null) {
+      child = Image.memory(
+        bytes!,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => initials,
+      );
+    } else if (url?.trim().isNotEmpty == true) {
       child = Image.network(
         url!,
         fit: BoxFit.cover,

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../widgets/app_toast.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_exception.dart';
@@ -11,6 +13,7 @@ import '../../services/enrollment_service.dart';
 import '../../widgets/course_thumb.dart';
 import '../../widgets/course_card.dart' show Tag;
 import '../../widgets/error_banner.dart';
+import '../../widgets/empty_state.dart';
 import '../../widgets/gradient_scaffold.dart';
 import 'pay_screen.dart';
 
@@ -50,7 +53,9 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
           '${course.title}\n'
           '${schedule.shiftLabel} · ${schedule.daysText}\n'
           '${schedule.timeText}\n\n'
-          '${course.fee > 0 ? 'Submit a payment next. ' : ''}Staff will review your request.',
+          '${schedule.dateText}\n'
+          'Teacher: ${schedule.teacherName} · Room ${schedule.roomNumber}\n\n'
+          '${course.fee > 0 ? '${course.feeText} · Choose Cash or ABA PayWay next.' : 'Free · Staff will review your request.'}',
         ),
         actions: [
           TextButton(
@@ -59,7 +64,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Enroll'),
+            child: Text(course.fee > 0 ? 'Continue to payment' : 'Enroll'),
           ),
         ],
       ),
@@ -76,43 +81,37 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
       await myEnrollments.load();
       if (!mounted) return;
       setState(() => _enrollingId = null);
-      final payNow = await showDialog<bool>(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Enrollment submitted'),
-          content: Text(enrollment.nextStepMessage),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('View enrollments'),
-            ),
-            if (enrollment.canPay)
-              FilledButton(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                child: const Text('Pay now'),
-              ),
-          ],
-        ),
-      );
-      if (!mounted) return;
-      if (payNow == true && enrollment.canPay) {
+      messenger.showSnackBar(AppToast('Enrollment submitted.'));
+      if (enrollment.canPay) {
         await Navigator.of(context).push<bool>(
           MaterialPageRoute(builder: (_) => PayScreen(enrollment: enrollment)),
         );
         if (!mounted) return;
         await myEnrollments.load();
         if (!mounted) return;
+      } else {
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(enrollment.nextStepTitle),
+            content: Text(enrollment.nextStepMessage),
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('View enrollments'),
+              ),
+            ],
+          ),
+        );
+        if (!mounted) return;
       }
       Navigator.of(context).pop(true);
       return;
     } on ApiException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      messenger.showSnackBar(AppToast(e.message, isError: true));
     } catch (_) {
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Something went wrong. Please try again.'),
-        ),
+        AppToast('Something went wrong. Please try again.', isError: true),
       );
     }
 
@@ -167,11 +166,22 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
 
   Widget _buildContent(BuildContext context, Course course) {
     final theme = Theme.of(context);
+    final enrolled = context.watch<EnrollmentsProvider>().items.any(
+      (item) => item.course?.id == course.id && item.canDrop,
+    );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
         _hero(context, course),
+        if (enrolled) ...[
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(context).pop(true),
+            icon: const Icon(Icons.assignment_outlined),
+            label: const Text('View my enrollment'),
+          ),
+        ],
         const SizedBox(height: 24),
         Text(
           'About this course',
@@ -206,7 +216,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
               ),
             ),
             Text(
-              '${course.schedules.length} available',
+              '${course.schedules.where((schedule) => schedule.isEnrollable).length} open',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: AppColors.muted,
               ),
@@ -215,9 +225,12 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         ),
         const SizedBox(height: 12),
         if (course.schedules.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Text('No schedules are open for this course yet.'),
+          EmptyState(
+            icon: Icons.event_busy_outlined,
+            message: 'No open classes',
+            description: 'Choose another course or check back later.',
+            actionLabel: 'Back to courses',
+            onAction: () => Navigator.of(context).maybePop(),
           )
         else
           for (final s in course.schedules) _scheduleCard(context, course, s),
@@ -246,14 +259,11 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
             ],
             Text(course.title, style: theme.textTheme.headlineSmall),
             const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                Tag(course.isEnglish ? 'English' : 'Computer'),
-                Tag(course.level),
-                Tag(course.durationText),
-              ],
+            Text(
+              '${course.categoryLabel} · ${course.level} · ${course.durationText}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.muted,
+              ),
             ),
             const SizedBox(height: 20),
             Wrap(
@@ -277,6 +287,9 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final enrolling = _enrollingId == s.id;
+    final enrolled = context.read<EnrollmentsProvider>().items.any(
+      (item) => item.course?.id == course.id && item.canDrop,
+    );
 
     final (shiftIcon, shiftColor) = switch (s.shift) {
       'morning' => (Icons.wb_sunny_rounded, AppColors.muted),
@@ -338,30 +351,24 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
               spacing: 16,
               runSpacing: 6,
               children: [
+                Tag(s.statusLabel),
                 _info(Icons.person_outline, s.teacherName),
                 _info(Icons.meeting_room_outlined, 'Room ${s.roomNumber}'),
               ],
             ),
             const SizedBox(height: 14),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              spacing: 12,
-              runSpacing: 6,
-              children: [
-                Text(
-                  s.isFull ? 'Full' : '${s.seatsAvailable} seats left',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: seatColor,
-                  ),
-                ),
-                Text(
-                  '${s.seatsTaken}/${s.maxCapacity} taken',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.muted,
-                  ),
-                ),
-              ],
+            Text(
+              s.dateText,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.muted,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              s.isFull
+                  ? 'Full · ${s.maxCapacity} seats'
+                  : '${s.seatsAvailable} of ${s.maxCapacity} seats available',
+              style: TextStyle(fontWeight: FontWeight.w600, color: seatColor),
             ),
             const SizedBox(height: 6),
             ClipRRect(
@@ -375,7 +382,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
             ),
             const SizedBox(height: 14),
             FilledButton(
-              onPressed: (s.isFull || _enrollingId != null)
+              onPressed: (enrolled || !s.isEnrollable || _enrollingId != null)
                   ? null
                   : () => _enroll(course, s),
               child: enrolling
@@ -387,7 +394,15 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                         color: Colors.white,
                       ),
                     )
-                  : Text(s.isFull ? 'Full' : 'Enroll now'),
+                  : Text(
+                      enrolled
+                          ? 'Already enrolled'
+                          : s.isFull
+                          ? 'Full'
+                          : s.isEnrollable
+                          ? (course.fee > 0 ? 'Enroll & pay' : 'Enroll now')
+                          : s.statusLabel,
+                    ),
             ),
           ],
         ),
@@ -401,7 +416,13 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
       children: [
         Icon(icon, size: 16, color: AppColors.muted),
         const SizedBox(width: 6),
-        Text(text, style: Theme.of(context).textTheme.bodySmall),
+        Flexible(
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.bodySmall,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
       ],
     );
   }

@@ -1,7 +1,6 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
+
+import '../../widgets/app_toast.dart';
 
 import '../../core/api_exception.dart';
 import '../../core/app_colors.dart';
@@ -12,6 +11,7 @@ import '../../services/payment_service.dart';
 import '../../widgets/category_chip.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
+import 'payway_checkout_screen.dart';
 
 class PayScreen extends StatefulWidget {
   final Enrollment enrollment;
@@ -23,22 +23,15 @@ class PayScreen extends StatefulWidget {
 }
 
 class _PayScreenState extends State<PayScreen> {
-  static const _methods = ['aba', 'acleda', 'wing', 'cash'];
-  static const _maxImageBytes = 5 * 1024 * 1024; // matches the server's 5 MB
-
-  /// Put the school's real account details here (shown to the student).
-  /// Leave a value empty to hide it. Example: 'aba': 'ABA 000 123 456 (CC Language School)'
-  static const _accountInfo = <String, String>{
-    'aba': 'ABA 000 123 456 (CC Language School)',
-  };
+  static const _methods = ['cash', 'aba_payway'];
 
   final _service = PaymentService();
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _amountCtrl;
 
-  String _method = 'aba';
-  XFile? _receipt;
-  Uint8List? _receiptBytes;
+  String _method = 'cash';
+  bool _loadingOptions = true;
+  bool _paywayAvailable = false;
 
   String? _error;
   bool _saving = false;
@@ -52,6 +45,24 @@ class _PayScreenState extends State<PayScreen> {
     _amountCtrl = TextEditingController(
       text: _summary.remaining.toStringAsFixed(2),
     );
+    _loadOptions();
+  }
+
+  Future<void> _loadOptions() async {
+    try {
+      final available = await _service.payWayAvailable();
+      if (!mounted) return;
+      setState(() {
+        _paywayAvailable = available;
+        _loadingOptions = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loadingOptions = false;
+        _paywayAvailable = false;
+      });
+    }
   }
 
   @override
@@ -60,38 +71,8 @@ class _PayScreenState extends State<PayScreen> {
     super.dispose();
   }
 
-  Future<void> _pickReceipt() async {
-    final file = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 1800,
-      imageQuality: 85,
-    );
-    if (file == null || !mounted) return;
-
-    final bytes = await file.readAsBytes();
-    if (!mounted) return;
-
-    if (bytes.length > _maxImageBytes) {
-      setState(
-        () => _error = 'That image is larger than 5 MB. Pick a smaller one.',
-      );
-      return;
-    }
-
-    setState(() {
-      _error = null;
-      _receipt = file;
-      _receiptBytes = bytes;
-    });
-  }
-
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-
-    if (!_isCash && _receipt == null) {
-      setState(() => _error = 'Please attach a screenshot of your receipt.');
-      return;
-    }
+    if (_saving || !_formKey.currentState!.validate()) return;
 
     FocusScope.of(context).unfocus();
 
@@ -104,16 +85,29 @@ class _PayScreenState extends State<PayScreen> {
     });
 
     try {
+      if (!_isCash) {
+        final session = await _service.startPayWay(
+          enrollmentId: widget.enrollment.id,
+          amount: double.parse(_amountCtrl.text.trim()),
+        );
+        if (!mounted) return;
+        await navigator.push(
+          MaterialPageRoute(
+            builder: (_) => PayWayCheckoutScreen(session: session),
+          ),
+        );
+        if (mounted) navigator.pop(true);
+        return;
+      }
       final message = await _service.submit(
         enrollmentId: widget.enrollment.id,
         amount: double.parse(_amountCtrl.text.trim()),
         method: _method,
-        receipt: _isCash ? null : _receipt,
       );
 
       if (!mounted) return;
       navigator.pop(true);
-      messenger.showSnackBar(SnackBar(content: Text(message)));
+      messenger.showSnackBar(AppToast(message));
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -133,12 +127,12 @@ class _PayScreenState extends State<PayScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final s = _summary;
-    final account = _accountInfo[_method] ?? '';
 
     return GradientScaffold(
       appBar: AppBar(title: const Text('Make a payment')),
       body: SafeArea(
-        child: Center(
+        child: Align(
+          alignment: Alignment.topCenter,
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             child: ConstrainedBox(
@@ -184,6 +178,7 @@ class _PayScreenState extends State<PayScreen> {
                       ),
                       decoration: InputDecoration(
                         labelText: 'Amount (USD)',
+                        hintText: 'Enter payment amount',
                         prefixIcon: const Icon(Icons.attach_money),
                         helperText: 'Partial payments are accepted.',
                         helperMaxLines: 2,
@@ -215,14 +210,29 @@ class _PayScreenState extends State<PayScreen> {
                             icon: paymentMethodStyle(m).icon,
                             color: paymentMethodStyle(m).color,
                             selected: _method == m,
-                            onTap: () => setState(() {
-                              _method = m;
-                              _error = null;
-                            }),
+                            onTap:
+                                _saving ||
+                                    (m == 'aba_payway' && !_paywayAvailable)
+                                ? null
+                                : () => setState(() {
+                                    _method = m;
+                                    _error = null;
+                                  }),
                           ),
                       ],
                     ),
                     const SizedBox(height: 12),
+                    if (_loadingOptions) const LinearProgressIndicator(),
+                    if (!_loadingOptions && !_paywayAvailable) ...[
+                      const Text(
+                        'ABA PayWay is not available yet. You can pay cash at the school office.',
+                        style: TextStyle(color: AppColors.muted),
+                      ),
+                      TextButton(
+                        onPressed: _loadOptions,
+                        child: const Text('Check online availability'),
+                      ),
+                    ],
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
@@ -234,29 +244,12 @@ class _PayScreenState extends State<PayScreen> {
                         children: [
                           Text(
                             _isCash
-                                ? 'Pay at the school office. Staff will confirm '
-                                      'your payment once they receive the cash.'
-                                : 'Transfer the amount with '
-                                      '${paymentMethodStyle(_method).label}, then attach '
-                                      'a screenshot of the receipt. Staff will check it '
-                                      'and confirm your payment.',
+                                ? 'Pay at the school office. Staff will confirm when received.'
+                                : 'Payment is confirmed after ABA verifies your transaction.',
                           ),
-                          if (account.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            SelectableText(
-                              account,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
                         ],
                       ),
                     ),
-                    if (!_isCash) ...[
-                      const SizedBox(height: 16),
-                      _receiptArea(),
-                    ],
                     const SizedBox(height: 24),
                     FilledButton(
                       onPressed: _saving ? null : _submit,
@@ -270,7 +263,9 @@ class _PayScreenState extends State<PayScreen> {
                               ),
                             )
                           : Text(
-                              _isCash ? 'Submit cash payment' : 'Send receipt',
+                              _isCash
+                                  ? 'Pay at school'
+                                  : 'Continue to ABA PayWay',
                             ),
                     ),
                   ],
@@ -298,49 +293,6 @@ class _PayScreenState extends State<PayScreen> {
           Text(value, style: style),
         ],
       ),
-    );
-  }
-
-  Widget _receiptArea() {
-    final placeholder = Container(
-      color: AppColors.surface,
-      alignment: Alignment.center,
-      child: const Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.receipt_long_outlined, size: 40, color: AppColors.muted),
-          SizedBox(height: 6),
-          Text('Attach your receipt', style: TextStyle(color: AppColors.muted)),
-        ],
-      ),
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: InkWell(
-            onTap: _saving ? null : _pickReceipt,
-            child: SizedBox(
-              height: 200,
-              child: _receiptBytes == null
-                  ? placeholder
-                  : Image.memory(_receiptBytes!, fit: BoxFit.cover),
-            ),
-          ),
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: _saving ? null : _pickReceipt,
-            icon: const Icon(Icons.image_outlined),
-            label: Text(
-              _receiptBytes == null ? 'Choose image' : 'Change image',
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

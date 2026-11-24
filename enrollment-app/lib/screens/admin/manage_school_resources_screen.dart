@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/app_toast.dart';
+
+import '../../widgets/confirmation_dialog.dart';
+
 import '../../core/api_exception.dart';
 import '../../core/app_colors.dart';
 import '../../models/school_resource.dart';
 import '../../services/school_resource_service.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/list_page_view.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
+import '../../widgets/user_avatar.dart';
 import 'school_resource_form_screen.dart';
 
 class ManageSchoolResourcesScreen extends StatefulWidget {
@@ -79,39 +85,32 @@ class _ManageSchoolResourcesScreenState
   }
 
   Future<void> _delete(SchoolResource item) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Delete ${widget.kind.label.toLowerCase()}?'),
-        content: Text(
-          'Remove ${item.name}? Assigned schedules must be removed first.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmationDialog(
+      context,
+      title: 'Delete ${widget.kind.label.toLowerCase()}?',
+      message: 'Remove ${item.name}? Remove assigned schedules first.',
+      confirmLabel: 'Delete',
+      destructive: true,
     );
+
     if (confirmed != true || !mounted) return;
     try {
       await _service.delete(widget.kind, item.id);
-      if (mounted) _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(AppToast('${widget.kind.label} deleted.'));
+      _load();
     } on ApiException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(e.message)));
+        ).showSnackBar(AppToast(e.message, isError: true));
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not delete. Please try again.')),
+          AppToast('Could not delete. Please try again.', isError: true),
         );
       }
     }
@@ -130,16 +129,16 @@ class _ManageSchoolResourcesScreenState
     return GradientScaffold(
       appBar: AppBar(title: Text(widget.kind.plural)),
       floatingActionButton: FloatingActionButton.extended(
+        tooltip: 'New ${widget.kind.label.toLowerCase()}',
         onPressed: () => _edit(),
         icon: const Icon(Icons.add),
-        label: Text('New ${widget.kind.label.toLowerCase()}'),
+        label: const Text('New'),
       ),
       body: RefreshIndicator(
         onRefresh: _load,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
+        child: ListPageView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
-          children: [
+          header: [
             TextField(
               controller: _search,
               onChanged: (_) => setState(() {}),
@@ -156,6 +155,18 @@ class _ManageSchoolResourcesScreenState
               ),
             ),
             const SizedBox(height: 20),
+          ],
+          emptyState: _error == null && !_loading && items.isEmpty
+              ? EmptyState(
+                  message: query.isEmpty
+                      ? 'No ${widget.kind.path} yet'
+                      : 'No matches found',
+                  description: query.isEmpty
+                      ? 'Create a ${widget.kind.label.toLowerCase()} to get started.'
+                      : 'Try another search.',
+                )
+              : null,
+          children: [
             if (_error != null) ...[
               ErrorBanner(_error!),
               TextButton(onPressed: _load, child: const Text('Try again')),
@@ -164,12 +175,6 @@ class _ManageSchoolResourcesScreenState
                 padding: EdgeInsets.all(32),
                 child: Center(child: CircularProgressIndicator()),
               )
-            else if (items.isEmpty)
-              EmptyState(
-                message: query.isEmpty
-                    ? 'No ${widget.kind.path} yet.'
-                    : 'No matches found.',
-              )
             else
               for (final item in items)
                 Card(
@@ -177,11 +182,13 @@ class _ManageSchoolResourcesScreenState
                   clipBehavior: Clip.antiAlias,
                   child: ListTile(
                     contentPadding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
-                    leading: Icon(
-                      widget.kind == SchoolResourceKind.teacher
-                          ? Icons.person_outline
-                          : Icons.meeting_room_outlined,
-                    ),
+                    leading: widget.kind == SchoolResourceKind.teacher
+                        ? UserAvatar(
+                            name: item.name,
+                            url: item.profileImageUrl,
+                            radius: 24,
+                          )
+                        : const Icon(Icons.meeting_room_outlined),
                     title: Text(
                       item.name,
                       style: const TextStyle(fontWeight: FontWeight.w600),
@@ -214,7 +221,13 @@ class _ManageSchoolResourcesScreenState
                           value == 'edit' ? _edit(item) : _delete(item),
                       itemBuilder: (_) => const [
                         PopupMenuItem(value: 'edit', child: Text('Edit')),
-                        PopupMenuItem(value: 'delete', child: Text('Delete')),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Text(
+                            'Delete',
+                            style: TextStyle(color: AppColors.error),
+                          ),
+                        ),
                       ],
                     ),
                   ),

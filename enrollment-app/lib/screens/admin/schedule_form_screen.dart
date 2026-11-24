@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/app_toast.dart';
+
 import '../../core/api_exception.dart';
 import '../../core/app_colors.dart';
 import '../../core/shift_style.dart';
@@ -9,17 +11,25 @@ import '../../models/school_resource.dart';
 import '../../services/school_resource_service.dart';
 import 'school_resource_form_screen.dart';
 import '../../services/schedule_manage_service.dart';
-import '../../widgets/category_chip.dart';
 import '../../widgets/error_banner.dart';
+import '../../widgets/app_dropdown_field.dart';
 import '../../widgets/gradient_scaffold.dart';
+import '../../widgets/form_section_heading.dart';
+import '../../widgets/switch_card.dart';
 
 class ScheduleFormScreen extends StatefulWidget {
   final Course course;
+  final bool? isCoursePublished;
 
   /// null = create a new schedule, otherwise edit this one.
   final Schedule? schedule;
 
-  const ScheduleFormScreen({super.key, required this.course, this.schedule});
+  const ScheduleFormScreen({
+    super.key,
+    required this.course,
+    this.schedule,
+    this.isCoursePublished,
+  });
 
   @override
   State<ScheduleFormScreen> createState() => _ScheduleFormScreenState();
@@ -49,6 +59,7 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
 
   final _service = ScheduleManageService();
   final _formKey = GlobalKey<FormState>();
+  final _daysMenu = MenuController();
   late final TextEditingController _capacityCtrl;
 
   late String _shift;
@@ -56,6 +67,9 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
   late TimeOfDay _start;
   late TimeOfDay _end;
   bool _timesTouched = false;
+  DateTime? _startDate;
+  DateTime? _endDate;
+  bool _active = true;
 
   String? _daysError;
   String? _timeError;
@@ -92,8 +106,145 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
     _start = s == null ? defaults.$1 : _parse(s.startTime, defaults.$1);
     _end = s == null ? defaults.$2 : _parse(s.endTime, defaults.$2);
     _timesTouched = s != null;
+    _startDate = s == null
+        ? DateUtils.dateOnly(DateTime.now())
+        : DateTime.tryParse(s.startDate ?? '');
+    _endDate = s == null
+        ? _suggestEnd(_startDate!)
+        : DateTime.tryParse(s.endDate ?? '');
+    _active = s?.isActive ?? true;
     _loadResources();
   }
+
+  DateTime _suggestEnd(DateTime start) {
+    final target = DateTime(
+      start.year,
+      start.month + widget.course.durationMonths,
+      1,
+    );
+    final lastDay = DateTime(target.year, target.month + 1, 0).day;
+    return DateTime(
+      target.year,
+      target.month,
+      start.day > lastDay ? lastDay : start.day,
+    );
+  }
+
+  String _dateText(DateTime value) =>
+      '${value.year}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
+
+  Future<void> _pickDateRange() async {
+    final hasRange =
+        _startDate != null &&
+        _endDate != null &&
+        !_endDate!.isBefore(_startDate!);
+    final picked = await showDateRangePicker(
+      context: context,
+      initialDateRange: hasRange
+          ? DateTimeRange(start: _startDate!, end: _endDate!)
+          : null,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100, 12, 31),
+      helpText: 'Class dates',
+      saveText: 'Done',
+      confirmText: 'Done',
+      builder: (context, child) => DatePickerTheme(
+        data: DatePickerTheme.of(context).copyWith(
+          headerHeadlineStyle: Theme.of(context).textTheme.titleLarge,
+          rangePickerHeaderHeadlineStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
+            fontSize: MediaQuery.sizeOf(context).width < 360 ? 14 : 18,
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _startDate = picked.start;
+      _endDate = picked.end;
+    });
+  }
+
+  Widget _dateRangeField() {
+    final hasRange = _startDate != null && _endDate != null;
+    return TextFormField(
+      key: ValueKey('dates-$_startDate-$_endDate'),
+      initialValue: hasRange
+          ? '${_dateText(_startDate!)} – ${_dateText(_endDate!)}'
+          : '',
+      readOnly: true,
+      enabled: !_saving,
+      onTap: _pickDateRange,
+      decoration: const InputDecoration(
+        labelText: 'Date range',
+        hintText: 'Select start and end dates',
+        prefixIcon: Icon(Icons.date_range_outlined),
+      ),
+      validator: (_) {
+        if (!hasRange) return 'Select start and end dates';
+        if (_endDate!.isBefore(_startDate!)) {
+          return 'Must follow start date';
+        }
+        return null;
+      },
+    );
+  }
+
+  Widget _daysDropdown() => LayoutBuilder(
+    builder: (context, constraints) => MenuAnchor(
+      controller: _daysMenu,
+      consumeOutsideTap: true,
+      style: MenuStyle(
+        minimumSize: WidgetStatePropertyAll(Size(constraints.maxWidth, 0)),
+        maximumSize: WidgetStatePropertyAll(Size(constraints.maxWidth, 320)),
+      ),
+      menuChildren: [
+        for (final day in _allDays)
+          CheckboxMenuButton(
+            value: _days.contains(day),
+            closeOnActivate: false,
+            onChanged: _saving
+                ? null
+                : (selected) => setState(() {
+                    _daysError = null;
+                    if (selected == true) {
+                      _days.add(day);
+                    } else {
+                      _days.remove(day);
+                    }
+                  }),
+            child: Text(day),
+          ),
+      ],
+      builder: (context, controller, child) => InkWell(
+        key: const ValueKey('schedule-days'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: _saving
+            ? null
+            : () => controller.isOpen ? controller.close() : controller.open(),
+        child: InputDecorator(
+          decoration: InputDecoration(
+            labelText: 'Days',
+            floatingLabelBehavior: FloatingLabelBehavior.always,
+            prefixIcon: const Icon(Icons.calendar_view_week_outlined),
+            suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded),
+            enabled: !_saving,
+            errorText: _daysError,
+          ),
+          child: Text(
+            _days.isEmpty
+                ? 'Select days'
+                : _allDays.where(_days.contains).join(', '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: _days.isEmpty
+                ? const TextStyle(color: AppColors.muted)
+                : null,
+          ),
+        ),
+      ),
+    ),
+  );
 
   @override
   void dispose() {
@@ -239,14 +390,15 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
         start: _fmt(_start),
         end: _fmt(_end),
         capacity: int.parse(_capacityCtrl.text.trim()),
+        startDate: _dateText(_startDate!),
+        endDate: _dateText(_endDate!),
+        isActive: _active,
       );
 
       if (!mounted) return;
       navigator.pop(true);
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(_isEdit ? 'Schedule updated.' : 'Schedule created.'),
-        ),
+        AppToast(_isEdit ? 'Schedule updated.' : 'Schedule created.'),
       );
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -270,7 +422,8 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
     return GradientScaffold(
       appBar: AppBar(title: Text(_isEdit ? 'Edit schedule' : 'New schedule')),
       body: SafeArea(
-        child: Center(
+        child: Align(
+          alignment: Alignment.topCenter,
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             child: ConstrainedBox(
@@ -281,13 +434,7 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      widget.course.title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
+                    const FormSectionHeading(title: 'Teacher and room'),
                     if (_error != null) ...[
                       ErrorBanner(_error!),
                       const SizedBox(height: 16),
@@ -304,10 +451,9 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
                         child: const Text('Try again'),
                       ),
                     ] else ...[
-                      DropdownButtonFormField<int>(
+                      AppDropdownField<int>(
                         key: ValueKey('teacher-$_teacherId'),
                         initialValue: _teacherId,
-                        isExpanded: true,
                         decoration: const InputDecoration(
                           labelText: 'Teacher',
                           prefixIcon: Icon(Icons.person_outline),
@@ -338,10 +484,9 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      DropdownButtonFormField<int>(
+                      AppDropdownField<int>(
                         key: ValueKey('room-$_roomId'),
                         initialValue: _roomId,
-                        isExpanded: true,
                         decoration: const InputDecoration(
                           labelText: 'Room',
                           prefixIcon: Icon(Icons.meeting_room_outlined),
@@ -385,6 +530,7 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
                         labelText: 'Schedule capacity',
+                        hintText: 'Enter number of seats',
                         prefixIcon: const Icon(Icons.event_seat_outlined),
                         helperText: _selectedRoom == null
                             ? null
@@ -403,61 +549,39 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
                       },
                     ),
                     const SizedBox(height: 20),
-                    Text('Shift', style: theme.textTheme.titleSmall),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        for (final shift in const [
-                          'morning',
-                          'afternoon',
-                          'evening',
-                        ])
-                          CategoryChip(
-                            label: shift[0].toUpperCase() + shift.substring(1),
-                            icon: shiftStyle(shift).icon,
-                            color: shiftStyle(shift).color,
-                            selected: _shift == shift,
-                            onTap: () => _setShift(shift),
+                    const FormSectionHeading(title: 'Class dates'),
+                    _dateRangeField(),
+                    const SizedBox(height: 24),
+                    const FormSectionHeading(title: 'Weekly timetable'),
+                    AppDropdownField<String>(
+                      initialValue: _shift,
+                      decoration: InputDecoration(
+                        labelText: 'Shift',
+                        prefixIcon: Icon(shiftStyle(_shift).icon),
+                      ),
+                      items: [
+                        for (final shift in _shiftDefaults.keys)
+                          DropdownMenuItem(
+                            value: shift,
+                            child: Text(
+                              shift[0].toUpperCase() + shift.substring(1),
+                            ),
                           ),
                       ],
+                      onChanged: _saving
+                          ? null
+                          : (shift) {
+                              if (shift != null) _setShift(shift);
+                            },
                     ),
                     const SizedBox(height: 20),
-                    Text('Days', style: theme.textTheme.titleSmall),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final d in _allDays)
-                          _DayChip(
-                            label: d,
-                            selected: _days.contains(d),
-                            onTap: () => setState(() {
-                              _daysError = null;
-                              if (!_days.remove(d)) _days.add(d);
-                            }),
-                          ),
-                      ],
-                    ),
-                    if (_daysError != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          _daysError!,
-                          style: TextStyle(
-                            color: theme.colorScheme.error,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
+                    _daysDropdown(),
                     const SizedBox(height: 20),
                     Row(
                       children: [
                         Expanded(
                           child: _TimeBox(
-                            label: 'Start',
+                            label: 'Start time',
                             value: _fmt(_start),
                             onTap: () => _pickTime(isStart: true),
                           ),
@@ -465,7 +589,7 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: _TimeBox(
-                            label: 'End',
+                            label: 'End time',
                             value: _fmt(_end),
                             onTap: () => _pickTime(isStart: false),
                           ),
@@ -479,6 +603,27 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
                           _timeError!,
                           style: TextStyle(
                             color: theme.colorScheme.error,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 24),
+                    SwitchCard(
+                      label: _active
+                          ? 'Open for enrollment'
+                          : 'Enrollment closed',
+                      value: _active,
+                      onChanged: _saving
+                          ? null
+                          : (value) => setState(() => _active = value),
+                    ),
+                    if (!(widget.isCoursePublished ?? widget.course.isActive))
+                      const Padding(
+                        padding: EdgeInsets.only(top: 8),
+                        child: Text(
+                          'Draft course · Publish from Schedules when ready.',
+                          style: TextStyle(
+                            color: AppColors.muted,
                             fontSize: 12,
                           ),
                         ),
@@ -502,54 +647,11 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
                                 color: Colors.white,
                               ),
                             )
-                          : Text(_isEdit ? 'Save changes' : 'Create schedule'),
+                          : Text(_isEdit ? 'Save' : 'Create'),
                     ),
                   ],
                 ),
               ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DayChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _DayChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.selected : Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: BorderSide(
-          color: selected
-              ? AppColors.primary.withValues(alpha: 0.25)
-              : AppColors.line,
-        ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Container(
-          width: 52,
-          height: 42,
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              color: selected ? AppColors.primary : AppColors.ink,
             ),
           ),
         ),

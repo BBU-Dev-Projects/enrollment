@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../providers/admin_enrollments_provider.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../widgets/gradient_background.dart';
+import '../../widgets/gradient_scaffold.dart';
 import '../../widgets/pill_nav_bar.dart';
 import '../student/profile_tab.dart';
 import 'admin_enrollments_tab.dart';
@@ -62,9 +63,21 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     if (i == 1) context.read<AdminEnrollmentsProvider>().load();
   }
 
-  void _openStatus(String? status) {
-    context.read<AdminEnrollmentsProvider>().setStatus(status);
-    setState(() => _index = 1);
+  Future<void> _openStatus(String? status) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => ChangeNotifierProvider(
+          create: (_) => AdminEnrollmentsProvider()..setStatus(status),
+          child: GradientScaffold(
+            appBar: AppBar(title: const Text('Enrollments')),
+            body: const AdminEnrollmentsTab(),
+          ),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    context.read<DashboardProvider>().load();
+    context.read<AdminEnrollmentsProvider>().load();
   }
 
   @override

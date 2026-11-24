@@ -178,6 +178,14 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Keeps your photo and name current after an edit from the user directory.
+  Future<void> applyUserUpdate(User updated) async {
+    if (_user?.id != updated.id) return;
+    _user = updated;
+    await LocalStorage.saveUser(updated.toJson());
+    notifyListeners();
+  }
+
   void clearError() {
     if (_error != null) {
       _error = null;

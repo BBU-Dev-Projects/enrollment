@@ -71,7 +71,7 @@ class Enrollment extends Model
             'verified' => round($verified, 2),
             'pending' => round($pending, 2),
             'remaining' => max(0, round($fee - $verified - $pending, 2)),
-            'is_fully_paid' => $fee > 0 && $verified >= $fee,
+            'is_fully_paid' => (int) round($verified * 100) >= (int) round($fee * 100),
         ];
     }
 }

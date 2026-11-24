@@ -34,7 +34,7 @@ class EnrollmentController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => $enrollments->map(fn ($e) => (new EnrollmentResource($e))->resolve())->values(),
+            'data' => $enrollments->map(fn ($e) => (new EnrollmentResource($e))->resolve())->values(),
         ]);
     }
 
@@ -53,7 +53,7 @@ class EnrollmentController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => (new EnrollmentResource($enrollment))->resolve(),
+            'data' => (new EnrollmentResource($enrollment))->resolve(),
         ]);
     }
 
@@ -72,7 +72,7 @@ class EnrollmentController extends Controller
 
         $data = $request->validate([
             'schedule_id' => ['required', 'integer', 'exists:schedules,id'],
-            'remarks'     => ['nullable', 'string', 'max:500'],
+            'remarks' => ['nullable', 'string', 'max:500'],
         ]);
 
         $enrollment = DB::transaction(function () use ($user, $data) {
@@ -81,6 +81,10 @@ class EnrollmentController extends Controller
 
             if (! $schedule->course->is_active) {
                 $this->fail('This course is not open for enrollment.', 422);
+            }
+
+            if (! $schedule->acceptsEnrollment()) {
+                $this->fail('This class is not open for enrollment. Choose another schedule.', 422);
             }
 
             // One active enrollment per course (any schedule/shift).
@@ -98,9 +102,9 @@ class EnrollmentController extends Controller
             }
 
             $values = [
-                'status'        => 'pending',
+                'status' => 'pending',
                 'enrolled_date' => now()->toDateString(),
-                'remarks'       => $data['remarks'] ?? null,
+                'remarks' => $data['remarks'] ?? null,
             ];
 
             // enrollments has unique(student_id, schedule_id). If this student previously
@@ -116,8 +120,8 @@ class EnrollmentController extends Controller
             }
 
             return Enrollment::create($values + [
-                'student_id'  => $user->id,
-                'course_id'   => $schedule->course_id,
+                'student_id' => $user->id,
+                'course_id' => $schedule->course_id,
                 'schedule_id' => $schedule->id,
             ]);
         });
@@ -126,8 +130,8 @@ class EnrollmentController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Enrollment submitted. Please upload your payment receipt.',
-            'data'    => (new EnrollmentResource($enrollment))->resolve(),
+            'message' => 'Enrollment submitted. Choose Cash at the school office or ABA PayWay online.',
+            'data' => (new EnrollmentResource($enrollment))->resolve(),
         ], 201);
     }
 
@@ -153,7 +157,7 @@ class EnrollmentController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Enrollment dropped.',
-            'data'    => (new EnrollmentResource($enrollment))->resolve(),
+            'data' => (new EnrollmentResource($enrollment))->resolve(),
         ]);
     }
 

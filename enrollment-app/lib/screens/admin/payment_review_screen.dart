@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/app_toast.dart';
+
 import '../../core/api_exception.dart';
 import '../../core/app_colors.dart';
 import '../../core/payment_style.dart';
 import '../../models/payment.dart';
 import '../../services/payment_review_service.dart';
 import '../../widgets/error_banner.dart';
+import '../../widgets/confirmation_dialog.dart';
+import '../../widgets/note_dialog.dart';
 import '../../widgets/gradient_scaffold.dart';
 import '../../widgets/receipt_viewer.dart';
+import '../../widgets/receipt_image.dart';
 
 class PaymentReviewScreen extends StatefulWidget {
   final Payment payment;
@@ -27,25 +32,12 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
   Payment get _p => widget.payment;
 
   Future<void> _verify() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Verify this payment?'),
-        content: Text(
-          '${money(_p.amount)} from ${_p.studentName ?? 'the student'}. '
-          'If their enrollment is still pending, it will be approved.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Verify'),
-          ),
-        ],
-      ),
+    final ok = await showConfirmationDialog(
+      context,
+      title: 'Verify payment?',
+      message:
+          '${money(_p.amount)} from ${_p.studentName ?? 'Student'}.\nFull verified payment approves enrollment.',
+      confirmLabel: 'Verify',
     );
 
     if (ok != true || !mounted) return;
@@ -53,9 +45,13 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
   }
 
   Future<void> _reject() async {
-    final reason = await showDialog<String>(
-      context: context,
-      builder: (_) => const _RejectDialog(),
+    final reason = await showNoteDialog(
+      context,
+      title: 'Reject payment?',
+      label: 'Reason for student',
+      confirmLabel: 'Reject',
+      required: true,
+      destructive: true,
     );
 
     if (reason == null || !mounted) return;
@@ -75,7 +71,7 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
       await action();
       if (!mounted) return;
       navigator.pop(true);
-      messenger.showSnackBar(SnackBar(content: Text(doneMessage)));
+      messenger.showSnackBar(AppToast(doneMessage));
     } on ApiException catch (e) {
       // e.g. 409: another staff member already reviewed it
       if (!mounted) return;
@@ -102,7 +98,8 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
     return GradientScaffold(
       appBar: AppBar(title: const Text('Review payment')),
       body: SafeArea(
-        child: Center(
+        child: Align(
+          alignment: Alignment.topCenter,
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             child: ConstrainedBox(
@@ -174,7 +171,16 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
                       ),
                     ),
                   ),
-                  if (pending) ...[
+                  if (_p.method == 'aba_payway') ...[
+                    const SizedBox(height: 20),
+                    const Text(
+                      'ABA PayWay confirms this payment automatically. Cash and legacy transfers use staff review.',
+                      style: TextStyle(color: AppColors.muted),
+                    ),
+                    if (_p.gatewayTransactionId != null)
+                      _row('Transaction', _p.gatewayTransactionId!),
+                  ],
+                  if (pending && _p.method != 'aba_payway') ...[
                     const SizedBox(height: 20),
                     FilledButton.icon(
                       onPressed: _busy ? null : _verify,
@@ -220,27 +226,22 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: const Text('Cash payment, no receipt image'),
+        child: Text(
+          _p.method == 'aba_payway'
+              ? 'ABA PayWay · No receipt upload required'
+              : 'No receipt image attached',
+        ),
       );
     }
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
-        onTap: () => showReceiptViewer(context, url),
+        onTap: () => showReceiptViewer(context, _p.id),
         child: Container(
           height: 300,
           color: Colors.white,
-          child: Image.network(
-            url,
-            fit: BoxFit.contain,
-            webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-            loadingBuilder: (_, child, progress) => progress == null
-                ? child
-                : const Center(child: CircularProgressIndicator()),
-            errorBuilder: (_, _, _) =>
-                const Center(child: Text('Could not load the receipt image.')),
-          ),
+          child: ReceiptImage(paymentId: _p.id),
         ),
       ),
     );
@@ -264,63 +265,6 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Asks for the reason shown to the student. Pops the text, or null on cancel.
-class _RejectDialog extends StatefulWidget {
-  const _RejectDialog();
-
-  @override
-  State<_RejectDialog> createState() => _RejectDialogState();
-}
-
-class _RejectDialogState extends State<_RejectDialog> {
-  final _ctrl = TextEditingController();
-  String? _error;
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    final text = _ctrl.text.trim();
-    if (text.isEmpty) {
-      setState(() => _error = 'Please give a reason');
-      return;
-    }
-    Navigator.of(context).pop(text);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Reject this payment?'),
-      content: TextField(
-        controller: _ctrl,
-        autofocus: true,
-        maxLength: 500,
-        minLines: 2,
-        maxLines: 4,
-        textCapitalization: TextCapitalization.sentences,
-        decoration: InputDecoration(
-          labelText: 'Reason (the student will see this)',
-          errorText: _error,
-        ),
-        onChanged: (_) {
-          if (_error != null) setState(() => _error = null);
-        },
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(onPressed: _submit, child: const Text('Reject')),
-      ],
     );
   }
 }

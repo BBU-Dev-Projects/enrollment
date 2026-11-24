@@ -12,6 +12,7 @@ enum SchoolResourceKind {
 class SchoolResource {
   final int id;
   final String name;
+  final String? profileImageUrl;
   final String? email;
   final String? phone;
   final String? location;
@@ -23,6 +24,7 @@ class SchoolResource {
     required this.id,
     required this.name,
     this.email,
+    this.profileImageUrl,
     this.phone,
     this.location,
     this.capacity,
@@ -34,6 +36,7 @@ class SchoolResource {
     id: json['id'] as int,
     name: json['name'] as String,
     email: json['email'] as String?,
+    profileImageUrl: json['profile_image_url'] as String?,
     phone: json['phone'] as String?,
     location: json['location'] as String?,
     capacity: (json['capacity'] as num?)?.toInt(),

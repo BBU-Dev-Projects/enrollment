@@ -1,20 +1,20 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-
-import '../../widgets/empty_state.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
 import '../../core/greeting.dart';
-import '../../models/announcement.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/catalog_provider.dart';
 import '../../widgets/category_chip.dart';
 import '../../widgets/course_card.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/enrollment_illustration.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/user_avatar.dart';
 import 'course_detail_screen.dart';
+import 'announcements_screen.dart';
 
 class CoursesTab extends StatefulWidget {
   /// Called when the avatar in the header is tapped.
@@ -35,7 +35,11 @@ class _CoursesTabState extends State<CoursesTab> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<CatalogProvider>().refresh();
+      if (!mounted) return;
+      final catalog = context.read<CatalogProvider>();
+      final studentId = context.read<AuthProvider>().user?.id;
+      if (studentId != null) catalog.setStudent(studentId);
+      catalog.refresh();
     });
   }
 
@@ -54,20 +58,11 @@ class _CoursesTabState extends State<CoursesTab> {
     setState(() {}); // show/hide the clear button
   }
 
-  void _showAnnouncement(Announcement a) {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(a.title),
-        content: SingleChildScrollView(child: Text(a.content)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
+  Future<void> _openAnnouncements() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const AnnouncementsScreen()));
+    if (mounted) context.read<CatalogProvider>().refreshAnnouncements();
   }
 
   @override
@@ -113,7 +108,16 @@ class _CoursesTabState extends State<CoursesTab> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    IconButton(
+                      tooltip: 'Announcements',
+                      onPressed: _openAnnouncements,
+                      icon: Badge.count(
+                        count: catalog.unreadAnnouncementsCount,
+                        isLabelVisible: catalog.unreadAnnouncementsCount > 0,
+                        child: const Icon(Icons.notifications_none_rounded),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     IconButton(
                       tooltip: 'Open profile',
                       onPressed: widget.onOpenProfile,
@@ -169,8 +173,7 @@ class _CoursesTabState extends State<CoursesTab> {
                       ),
                       for (final category in catalog.categories)
                         CategoryChip(
-                          label:
-                              category[0].toUpperCase() + category.substring(1),
+                          label: catalog.categoryLabel(category),
                           icon: category == 'computer'
                               ? Icons.computer_outlined
                               : category == 'english'
@@ -183,30 +186,6 @@ class _CoursesTabState extends State<CoursesTab> {
                         ),
                     ],
                   ),
-
-                // ---- Announcements ----
-                if (catalog.announcements.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  Text(
-                    'Announcements',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 132,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      clipBehavior: Clip.none,
-                      itemCount: catalog.announcements.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(width: 12),
-                      itemBuilder: (context, i) =>
-                          _announcementCard(context, catalog.announcements[i]),
-                    ),
-                  ),
-                ],
 
                 // ---- Courses ----
                 const SizedBox(height: 24),
@@ -239,24 +218,10 @@ class _CoursesTabState extends State<CoursesTab> {
               hasScrollBody: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                child: EmptyState(
-                  message: 'No courses found.',
-                  icon: Icons.school_outlined,
-                  description:
-                      _searchCtrl.text.isNotEmpty || catalog.category != null
-                      ? 'Try another search or clear your filters.'
-                      : 'New courses will appear here when they are available.',
-                  actionLabel: 'Clear filters',
-                  onAction:
-                      _searchCtrl.text.isNotEmpty || catalog.category != null
-                      ? () async {
-                          _searchCtrl.clear();
-                          _debounce?.cancel();
-                          final provider = context.read<CatalogProvider>();
-                          await provider.setSearch('');
-                          await provider.setCategory(null);
-                        }
-                      : null,
+                child: const EmptyState(
+                  message: 'No courses found',
+                  description: 'Check back soon for new courses.',
+                  illustration: EnrollmentIllustration(),
                 ),
               ),
             )
@@ -299,73 +264,6 @@ class _CoursesTabState extends State<CoursesTab> {
               ),
             ),
         ],
-      ),
-    );
-  }
-
-  Widget _announcementCard(BuildContext context, Announcement a) {
-    final theme = Theme.of(context);
-
-    return SizedBox(
-      width: 260,
-      child: Material(
-        color: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColors.line),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () => _showAnnouncement(a),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.surface,
-                      ),
-                      child: const Icon(
-                        Icons.campaign_rounded,
-                        size: 20,
-                        color: AppColors.muted,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        a.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Expanded(
-                  child: Text(
-                    a.content,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.muted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

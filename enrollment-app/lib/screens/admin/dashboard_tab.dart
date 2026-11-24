@@ -12,6 +12,8 @@ import '../../widgets/error_banner.dart';
 import '../../widgets/status_badge.dart';
 import '../../widgets/user_avatar.dart';
 import 'manage_payments_screen.dart';
+import 'manage_users_screen.dart';
+import 'manage_courses_screen.dart';
 import 'payment_review_screen.dart';
 
 class DashboardTab extends StatelessWidget {
@@ -27,15 +29,19 @@ class DashboardTab extends StatelessWidget {
   });
 
   /// Opens the Payments screen, then refreshes the numbers when you come back.
-  Future<void> _openPayments(
-    BuildContext context, [
-    String status = 'pending',
-  ]) async {
+  Future<void> _openPayments(BuildContext context, [String? status]) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ManagePaymentsScreen(initialStatus: status),
       ),
     );
+    if (context.mounted) context.read<DashboardProvider>().load();
+  }
+
+  Future<void> _openOverview(BuildContext context, Widget screen) async {
+    await Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => screen));
     if (context.mounted) context.read<DashboardProvider>().load();
   }
 
@@ -165,12 +171,20 @@ class DashboardTab extends StatelessWidget {
                     _StatCard(
                       label: 'Students',
                       value: stats.totalStudents,
+                      onTap: () => _openOverview(
+                        context,
+                        const ManageUsersScreen(initialRole: 'student'),
+                      ),
                       icon: Icons.groups_outlined,
                       color: AppColors.muted,
                     ),
                     _StatCard(
                       label: 'Active courses',
                       value: stats.activeCourses,
+                      onTap: () => _openOverview(
+                        context,
+                        const ManageCoursesScreen(initialStatus: 'active'),
+                      ),
                       icon: Icons.menu_book_outlined,
                       color: theme.colorScheme.tertiary,
                     ),

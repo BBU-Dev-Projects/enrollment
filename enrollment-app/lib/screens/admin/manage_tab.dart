@@ -9,6 +9,7 @@ import 'manage_courses_screen.dart';
 import 'manage_payments_screen.dart';
 import 'manage_users_screen.dart';
 import 'manage_school_resources_screen.dart';
+import 'manage_categories_screen.dart';
 
 class ManageTab extends StatelessWidget {
   const ManageTab({super.key});
@@ -41,10 +42,19 @@ class ManageTab extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         _heading(context, 'Class setup'),
+        if (isAdmin)
+          _ManageCard(
+            icon: Icons.category_outlined,
+            title: 'Categories',
+            subtitle: 'Organize course categories',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ManageCategoriesScreen()),
+            ),
+          ),
         const Padding(
           padding: EdgeInsets.only(bottom: 16),
           child: Text(
-            'Teachers and rooms → Courses → Schedules',
+            'Set up teachers and rooms, create a course, then add dated classes and publish.',
             style: TextStyle(color: AppColors.muted, fontSize: 12, height: 1.5),
           ),
         ),
@@ -55,7 +65,7 @@ class ManageTab extends StatelessWidget {
                 : Icons.meeting_room_outlined,
             title: kind.plural,
             subtitle: kind == SchoolResourceKind.teacher
-                ? 'Manage teaching staff'
+                ? 'Teaching profiles for class schedules'
                 : 'Manage rooms and capacity',
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(

@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../widgets/empty_state.dart';
+import '../../widgets/list_page_view.dart';
 
 import '../../core/app_colors.dart';
 import '../../core/payment_style.dart';
 import '../../models/enrollment.dart';
 import '../../models/payment.dart';
 import '../../widgets/gradient_scaffold.dart';
+import '../../widgets/receipt_viewer.dart';
+import 'payway_checkout_screen.dart';
 
 class PaymentHistoryScreen extends StatelessWidget {
   final Enrollment enrollment;
@@ -26,38 +29,6 @@ class PaymentHistoryScreen extends StatelessWidget {
     return null;
   }
 
-  void _showReceipt(BuildContext context, String url) {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          children: [
-            InteractiveViewer(
-              child: Image.network(
-                url,
-                fit: BoxFit.contain,
-                webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-                errorBuilder: (_, _, _) => const Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Text('Could not load the receipt image.'),
-                ),
-              ),
-            ),
-            Positioned(
-              top: 4,
-              right: 4,
-              child: IconButton.filledTonal(
-                onPressed: () => Navigator.of(ctx).pop(),
-                icon: const Icon(Icons.close),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -65,9 +36,9 @@ class PaymentHistoryScreen extends StatelessWidget {
 
     return GradientScaffold(
       appBar: AppBar(title: const Text('Payments')),
-      body: ListView(
+      body: ListPageView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        children: [
+        header: [
           Text(
             enrollment.course?.title ?? 'Course',
             style: theme.textTheme.titleLarge?.copyWith(
@@ -75,14 +46,14 @@ class PaymentHistoryScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          if (payments.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 48),
-              child: EmptyState(message: 'No payments yet.'),
-            )
-          else
-            for (final p in payments) _card(context, p),
         ],
+        emptyState: payments.isEmpty
+            ? const EmptyState(
+                message: 'No payments yet',
+                description: 'Payments for this enrollment will appear here.',
+              )
+            : null,
+        children: [for (final p in payments) _card(context, p)],
       ),
     );
   }
@@ -184,11 +155,39 @@ class PaymentHistoryScreen extends StatelessWidget {
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
-                  onPressed: () => _showReceipt(context, p.receiptUrl!),
+                  onPressed: () => showReceiptViewer(context, p.id),
                   icon: const Icon(Icons.receipt_long_outlined),
                   label: const Text('View receipt'),
                 ),
               ),
+            ],
+            if (p.method == 'aba_payway') ...[
+              const SizedBox(height: 10),
+              if (p.gatewayTransactionId != null)
+                Text(
+                  'Transaction: ${p.gatewayTransactionId}',
+                  style: theme.textTheme.bodySmall,
+                ),
+              if (p.status == 'pending')
+                TextButton.icon(
+                  onPressed: () async {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => PayWayCheckoutScreen(paymentId: p.id),
+                      ),
+                    );
+                    if (context.mounted) Navigator.of(context).pop(true);
+                  },
+                  icon: const Icon(Icons.account_balance_outlined),
+                  label: const Text('Continue or check payment'),
+                ),
+              if (p.status == 'rejected')
+                Text(
+                  p.gatewayStatus == 'CANCELLED'
+                      ? 'Checkout cancelled. You can choose a payment method again.'
+                      : 'Checkout was not completed. You can try again.',
+                  style: theme.textTheme.bodySmall,
+                ),
             ],
           ],
         ),

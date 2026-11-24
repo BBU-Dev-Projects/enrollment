@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_colors.dart';
+import 'enrollment_illustration.dart';
 
 class EmptyState extends StatelessWidget {
   final String message;
   final String? description;
-  final IconData icon;
+  final IconData? icon;
+  final Widget? illustration;
   final String? actionLabel;
   final VoidCallback? onAction;
 
@@ -13,59 +15,82 @@ class EmptyState extends StatelessWidget {
     super.key,
     required this.message,
     this.description,
-    this.icon = Icons.inbox_outlined,
+    this.illustration,
+    this.icon,
     this.actionLabel,
     this.onAction,
   });
 
   @override
   Widget build(BuildContext context) => Center(
-    child: Container(
-      width: double.infinity,
-      constraints: const BoxConstraints(maxWidth: 440, minHeight: 200),
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.line),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 30, color: AppColors.muted),
-          const SizedBox(height: 16),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.ink,
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
-              height: 1.5,
+    child: SingleChildScrollView(
+      primary: false,
+      child: Container(
+        width: double.infinity,
+        constraints: const BoxConstraints(maxWidth: 360),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            ExcludeSemantics(
+              child:
+                  illustration ??
+                  (icon == null
+                      ? const EnrollmentIllustration()
+                      : Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Icon(icon, size: 28, color: AppColors.ink),
+                        )),
             ),
-          ),
-          if (description != null) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 24),
             Text(
-              description!,
+              message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.muted, height: 1.5),
-            ),
-          ],
-          if (actionLabel != null && onAction != null) ...[
-            const SizedBox(height: 20),
-            OutlinedButton(
-              onPressed: onAction,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.ink,
-                backgroundColor: Colors.white,
-                side: const BorderSide(color: AppColors.line),
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w700,
+                fontSize: 20,
+                letterSpacing: -0.5,
+                height: 1.3,
               ),
-              child: Text(actionLabel!),
             ),
+            if (description != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                description!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 14,
+                  letterSpacing: 0,
+                  height: 1.6,
+                ),
+              ),
+            ],
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: onAction,
+                style: FilledButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  backgroundColor: AppColors.ink,
+                  minimumSize: const Size(240, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: Text(actionLabel!),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     ),
   );

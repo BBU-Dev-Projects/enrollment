@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+
+import '../../widgets/app_toast.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/app_colors.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/auth_layout.dart';
@@ -50,14 +51,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _passwordCtrl.text,
     );
     if (success && messenger.mounted) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Signed in successfully'),
-          backgroundColor: AppColors.ink,
-          behavior: SnackBarBehavior.floating,
-          duration: Duration(seconds: 3),
-        ),
-      );
+      messenger.showSnackBar(AppToast('Signed in successfully'));
     }
   }
 
@@ -90,7 +84,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
-                    hintText: 'Enter your email',
+                    hintText: 'Enter your Gmail address',
                     prefixIcon: Icon(Icons.email_outlined),
                   ),
                   validator: (v) {

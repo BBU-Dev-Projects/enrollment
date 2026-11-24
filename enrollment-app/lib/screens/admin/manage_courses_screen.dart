@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/app_toast.dart';
+
+import '../../widgets/confirmation_dialog.dart';
+
 import '../../widgets/empty_state.dart';
+import '../../widgets/list_page_view.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
 import '../../models/course.dart';
 import '../../providers/manage_courses_provider.dart';
 import '../../widgets/category_chip.dart';
-import '../../widgets/course_card.dart' show Tag;
 import '../../widgets/course_thumb.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
@@ -15,7 +19,9 @@ import 'course_form_screen.dart';
 import 'manage_schedules_screen.dart';
 
 class ManageCoursesScreen extends StatefulWidget {
-  const ManageCoursesScreen({super.key});
+  final String initialStatus;
+
+  const ManageCoursesScreen({super.key, this.initialStatus = 'all'});
 
   @override
   State<ManageCoursesScreen> createState() => _ManageCoursesScreenState();
@@ -28,7 +34,10 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<ManageCoursesProvider>().load(reset: true);
+      if (!mounted) return;
+      final provider = context.read<ManageCoursesProvider>();
+      provider.load(reset: true);
+      provider.setStatus(widget.initialStatus);
     });
   }
 
@@ -38,10 +47,11 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
     super.dispose();
   }
 
-  void _openForm([Course? course]) {
-    Navigator.of(
+  Future<void> _openForm([Course? course]) async {
+    await Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (_) => CourseFormScreen(course: course)));
+    if (mounted) context.read<ManageCoursesProvider>().load();
   }
 
   Future<void> _toggle(Course c) async {
@@ -52,37 +62,21 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
     );
 
     messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          error ??
-              (c.isActive
-                  ? 'Course hidden from students.'
-                  : 'Course is visible to students.'),
-        ),
+      AppToast(
+        error ?? (c.isActive ? 'Course moved to draft.' : 'Course published.'),
+        isError: error != null,
       ),
     );
   }
 
   Future<void> _delete(Course c) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete this course?'),
-        content: Text(
-          '"${c.title}" will be deleted. If it already has enrollments, '
-          'it will be hidden instead so student history is kept.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmationDialog(
+      context,
+      title: 'Delete course?',
+      message:
+          '${c.title}\nUsed courses are hidden to keep enrollment history.',
+      confirmLabel: 'Delete',
+      destructive: true,
     );
 
     if (confirmed != true || !mounted) return;
@@ -91,7 +85,10 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
     final result = await context.read<ManageCoursesProvider>().remove(c);
 
     messenger.showSnackBar(
-      SnackBar(content: Text(result.error ?? result.message ?? 'Done.')),
+      AppToast(
+        result.error ?? result.message ?? 'Done.',
+        isError: result.error != null,
+      ),
     );
   }
 
@@ -103,16 +100,16 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
     return GradientScaffold(
       appBar: AppBar(title: const Text('Courses')),
       floatingActionButton: FloatingActionButton.extended(
+        tooltip: 'New course',
         onPressed: () => _openForm(),
         icon: const Icon(Icons.add),
-        label: const Text('New course'),
+        label: const Text('New'),
       ),
       body: RefreshIndicator(
         onRefresh: () => context.read<ManageCoursesProvider>().load(),
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
+        child: ListPageView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
-          children: [
+          header: [
             TextField(
               controller: _searchCtrl,
               onChanged: (v) {
@@ -148,7 +145,7 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
                   ),
                   const SizedBox(width: 10),
                   CategoryChip(
-                    label: 'Active',
+                    label: 'Published',
                     icon: Icons.visibility_outlined,
                     color: Theme.of(context).colorScheme.tertiary,
                     selected: provider.status == 'active',
@@ -158,7 +155,7 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
                   ),
                   const SizedBox(width: 10),
                   CategoryChip(
-                    label: 'Hidden',
+                    label: 'Draft',
                     icon: Icons.visibility_off_outlined,
                     color: AppColors.muted,
                     selected: provider.status == 'hidden',
@@ -169,6 +166,16 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
                 ],
               ),
             ),
+          ],
+          emptyState:
+              provider.error == null && !provider.isLoading && items.isEmpty
+              ? EmptyState(
+                  message: 'No courses found',
+                  description:
+                      'Create a course or try another search or publication status.',
+                )
+              : null,
+          children: [
             if (provider.error != null) ...[
               ErrorBanner(provider.error!),
               TextButton.icon(
@@ -181,11 +188,27 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
                 padding: EdgeInsets.symmetric(vertical: 48),
                 child: Center(child: CircularProgressIndicator()),
               )
-            else if (items.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 48),
-                child: EmptyState(message: 'No courses found.'),
-              )
+            else if (provider.status == 'all')
+              for (final published in const [true, false]) ...[
+                if (items.any((course) => course.isActive == published)) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12, bottom: 12),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        published ? 'Published' : 'Draft',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  for (final course in items.where(
+                    (course) => course.isActive == published,
+                  ))
+                    _card(context, course),
+                ],
+              ]
             else
               for (final c in items) _card(context, c),
           ],
@@ -196,6 +219,10 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
 
   Widget _card(BuildContext context, Course c) {
     final theme = Theme.of(context);
+    final count = c.schedulesCount ?? 0;
+    final scheduleText = count == 0
+        ? 'No schedules'
+        : '$count ${count == 1 ? 'schedule' : 'schedules'}';
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -230,14 +257,31 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
+                    Text(
+                      '${c.categoryLabel} · ${c.level}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
                     Wrap(
-                      spacing: 6,
+                      spacing: 12,
                       runSpacing: 4,
                       children: [
-                        Tag(c.level),
-                        Tag(c.feeText),
-                        Tag('${c.schedulesCount ?? 0} schedules'),
-                        if (!c.isActive) const _HiddenBadge(),
+                        Text(
+                          c.feeText,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          scheduleText,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.muted,
+                          ),
+                        ),
                       ],
                     ),
                   ],
@@ -277,37 +321,20 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
                   PopupMenuItem(
                     value: 'toggle',
                     child: Text(
-                      c.isActive ? 'Hide from students' : 'Show to students',
+                      c.isActive ? 'Move to draft' : 'Publish course',
                     ),
                   ),
-                  const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                  const PopupMenuItem(
+                    value: 'delete',
+                    child: Text(
+                      'Delete',
+                      style: TextStyle(color: AppColors.error),
+                    ),
+                  ),
                 ],
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HiddenBadge extends StatelessWidget {
-  const _HiddenBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Text(
-        'Hidden',
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: AppColors.muted,
         ),
       ),
     );

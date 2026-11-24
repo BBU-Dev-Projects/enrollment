@@ -42,7 +42,10 @@ void main() {
       );
       expect(fresh.canPay, isTrue);
       expect(fresh.nextStepTitle, 'Payment needed');
-      expect(fresh.nextStepMessage, 'Submit a payment for staff review.');
+      expect(
+        fresh.nextStepMessage,
+        'Pay cash at the school office or pay online with ABA PayWay.',
+      );
       const installment = Enrollment(
         id: 1,
         status: 'approved',
@@ -125,4 +128,30 @@ void main() {
     expect(enrollment.canPay, isFalse);
     expect(enrollment.nextStepTitle, 'Enrollment under review');
   });
+
+  test(
+    'choosing cash tells the student to pay at school before confirmation',
+    () {
+      const enrollment = Enrollment(
+        id: 1,
+        status: 'pending',
+        paymentSummary: waiting,
+        payments: [
+          Payment(
+            id: 1,
+            enrollmentId: 1,
+            amount: 20,
+            method: 'cash',
+            status: 'pending',
+          ),
+        ],
+      );
+      expect(enrollment.canPay, isFalse);
+      expect(enrollment.nextStepTitle, 'Cash payment pending');
+      expect(
+        enrollment.nextStepMessage,
+        'Pay at the school office. Staff will confirm when received.',
+      );
+    },
+  );
 }

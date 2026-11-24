@@ -29,6 +29,12 @@ class Enrollment {
   bool get canDrop => status == 'pending' || status == 'approved';
 
   bool get hasPendingPayment => payments.any((p) => p.status == 'pending');
+  bool get hasPendingPayWay => payments.any(
+    (payment) => payment.method == 'aba_payway' && payment.status == 'pending',
+  );
+  bool get hasPendingCash => payments.any(
+    (payment) => payment.method == 'cash' && payment.status == 'pending',
+  );
 
   /// Same rules as the server: active enrollment, money still owed, and no
   /// payment already waiting for review.
@@ -41,6 +47,8 @@ class Enrollment {
   String get nextStepTitle {
     if (status == 'rejected') return 'Enrollment not approved';
     if (status == 'dropped') return 'Enrollment cancelled';
+    if (hasPendingPayWay) return 'ABA payment pending';
+    if (hasPendingCash) return 'Cash payment pending';
     if (hasPendingPayment || (paymentSummary?.pending ?? 0) > 0) {
       return 'Payment under review';
     }
@@ -60,13 +68,19 @@ class Enrollment {
           ? 'You can choose another course or schedule.'
           : 'Contact the school about any existing payments.';
     }
+    if (hasPendingPayWay) {
+      return 'Open Payments to continue checkout, check the result, or cancel this payment.';
+    }
+    if (hasPendingCash) {
+      return 'Pay at the school office. Staff will confirm when received.';
+    }
     if (hasPendingPayment || (paymentSummary?.pending ?? 0) > 0) {
       return 'Staff will check your payment. No action is needed.';
     }
     if (canPay) {
       return (paymentSummary?.verified ?? 0) > 0
           ? 'You can pay the remaining balance.'
-          : 'Submit a payment for staff review.';
+          : 'Pay cash at the school office or pay online with ABA PayWay.';
     }
     if (status == 'approved') return 'Your class details are shown above.';
     return 'Staff will review your enrollment.';

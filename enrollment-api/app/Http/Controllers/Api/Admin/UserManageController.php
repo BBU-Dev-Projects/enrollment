@@ -8,8 +8,11 @@ use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** Admin-only: list, create, edit and delete users. */
 class UserManageController extends Controller
@@ -20,8 +23,8 @@ class UserManageController extends Controller
     public function index(Request $request): JsonResponse
     {
         $request->validate([
-            'role'     => ['nullable', 'in:student,staff,admin'],
-            'search'   => ['nullable', 'string', 'max:100'],
+            'role' => ['nullable', 'in:student,staff,admin'],
+            'search' => ['nullable', 'string', 'max:100'],
             'per_page' => ['nullable', 'integer'],
         ]);
 
@@ -42,19 +45,21 @@ class UserManageController extends Controller
         $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
 
         $data = $request->validate([
-            'name'     => ['required', 'string', 'max:100'],
-            'email'    => ['required', 'email', 'max:150', 'unique:users,email'],
-            'phone'    => ['nullable', 'string', 'max:20'],
-            'password' => ['required', 'string', 'min:6', 'max:100'],
-            'role'     => ['required', 'in:student,staff,admin'],
+            'name' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:150', 'unique:users,email'],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'password' => ['required', 'string', 'min:6', 'max:100', 'confirmed'],
+            'role' => ['required', 'in:student,staff,admin'],
+            'image' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
-        $user = User::create($data);   // password is hashed by the model cast
+        $user = new User;
+        $this->saveUser($request, $user, $data);
 
         return response()->json([
             'success' => true,
             'message' => 'User created.',
-            'data'    => (new UserResource($user))->resolve(),
+            'data' => (new UserResource($user))->resolve(),
         ], 201);
     }
 
@@ -79,11 +84,13 @@ class UserManageController extends Controller
         }
 
         $data = $request->validate([
-            'name'     => ['sometimes', 'required', 'string', 'max:100'],
-            'email'    => ['sometimes', 'required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
-            'phone'    => ['sometimes', 'nullable', 'string', 'max:20'],
-            'role'     => ['sometimes', 'required', 'in:student,staff,admin'],
-            'password' => ['sometimes', 'nullable', 'string', 'min:6', 'max:100'],
+            'name' => ['sometimes', 'required', 'string', 'max:100'],
+            'email' => ['sometimes', 'required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'role' => ['sometimes', 'required', 'in:student,staff,admin'],
+            'password' => ['sometimes', 'nullable', 'string', 'min:6', 'max:100', 'confirmed'],
+            'image' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'remove_image' => ['sometimes', 'boolean'],
         ]);
 
         $isSelf = $user->id === $request->user()->id;
@@ -92,13 +99,24 @@ class UserManageController extends Controller
             $this->fail('You cannot change your own role.', 409);
         }
 
+        if ($user->isAdmin() && isset($data['role']) && $data['role'] !== 'admin') {
+            $this->fail('The Admin role cannot be removed from this account.', 409);
+        }
+
         $passwordChanged = ! empty($data['password']);
+
+        if ($passwordChanged) {
+            $request->validate(['current_password' => ['required', 'string']]);
+            if (! Hash::check($request->input('current_password'), $user->password)) {
+                throw ValidationException::withMessages(['current_password' => 'Current password is incorrect.']);
+            }
+        }
 
         if (! $passwordChanged) {
             unset($data['password']);
         }
 
-        $user->update($data);   // password is hashed by the model cast
+        $this->saveUser($request, $user, $data);
 
         // Sign the user out everywhere after a password reset (not the admin themself).
         if ($passwordChanged && ! $isSelf) {
@@ -108,7 +126,7 @@ class UserManageController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'User updated.',
-            'data'    => (new UserResource($user->fresh()))->resolve(),
+            'data' => (new UserResource($user->fresh()))->resolve(),
         ]);
     }
 
@@ -123,6 +141,10 @@ class UserManageController extends Controller
 
         if ($user->id === $request->user()->id) {
             $this->fail('You cannot delete your own account.', 409);
+        }
+
+        if ($user->isAdmin()) {
+            $this->fail('Admin accounts cannot be deleted.', 409);
         }
 
         // Deleting would also wipe their enrollments and payments (database cascade).
@@ -141,5 +163,26 @@ class UserManageController extends Controller
             'success' => true,
             'message' => 'User deleted.',
         ]);
+    }
+
+    private function saveUser(Request $request, User $user, array $data): void
+    {
+        $oldPath = $user->profile_image;
+        $path = $request->hasFile('image') ? $request->file('image')->store('profiles', 'public') : null;
+        $user->fill(Arr::except($data, ['image', 'remove_image']));
+        if ($path || $request->boolean('remove_image')) {
+            $user->profile_image = $path;
+        }
+        try {
+            $user->save();
+        } catch (\Throwable $error) {
+            if ($path) {
+                Storage::disk('public')->delete($path);
+            }
+            throw $error;
+        }
+        if ($oldPath && ($path || $request->boolean('remove_image'))) {
+            Storage::disk('public')->delete($oldPath);
+        }
     }
 }

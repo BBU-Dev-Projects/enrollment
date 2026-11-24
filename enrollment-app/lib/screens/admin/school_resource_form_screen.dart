@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/api_exception.dart';
-import '../../core/app_colors.dart';
 import '../../models/school_resource.dart';
 import '../../services/school_resource_service.dart';
 import '../../widgets/auth_field.dart';
 import '../../widgets/error_banner.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/gradient_scaffold.dart';
+import '../../widgets/switch_card.dart';
+import '../../widgets/profile_photo_field.dart';
 
 class SchoolResourceFormScreen extends StatefulWidget {
   final SchoolResourceKind kind;
@@ -33,6 +36,8 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
   late final TextEditingController _location;
   late bool _active;
   bool _saving = false;
+  XFile? _photo;
+  bool _removePhoto = false;
   String? _error;
   bool get _teacher => widget.kind == SchoolResourceKind.teacher;
 
@@ -59,25 +64,39 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
   Future<void> _save() async {
     if (_saving || !_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
     setState(() {
       _saving = true;
       _error = null;
     });
     try {
-      final saved = await _service.save(widget.kind, {
-        'name': _name.text.trim(),
-        'is_active': _active,
-        if (_teacher) ...{
-          'email': _email.text.trim().isEmpty ? null : _email.text.trim(),
-          'phone': _phone.text.trim().isEmpty ? null : _phone.text.trim(),
-        } else ...{
-          'capacity': int.parse(_capacity.text.trim()),
-          'location': _location.text.trim().isEmpty
-              ? null
-              : _location.text.trim(),
+      final saved = await _service.save(
+        widget.kind,
+        {
+          'name': _name.text.trim(),
+          'is_active': _active,
+          if (_teacher) ...{
+            'email': _email.text.trim().isEmpty ? null : _email.text.trim(),
+            'phone': _phone.text.trim().isEmpty ? null : _phone.text.trim(),
+          } else ...{
+            'capacity': int.parse(_capacity.text.trim()),
+            'location': _location.text.trim().isEmpty
+                ? null
+                : _location.text.trim(),
+          },
         },
-      }, id: widget.resource?.id);
-      if (mounted) Navigator.of(context).pop(saved);
+        id: widget.resource?.id,
+        image: _photo,
+        removeImage: _removePhoto,
+      );
+      if (!mounted) return;
+      navigator.pop(saved);
+      messenger.showSnackBar(
+        AppToast(
+          '${widget.kind.label} ${widget.resource == null ? 'created' : 'updated'}.',
+        ),
+      );
     } on ApiException catch (e) {
       if (mounted) {
         setState(() {
@@ -106,7 +125,8 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        child: Center(
+        child: Align(
+          alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: Form(
@@ -114,6 +134,18 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (_teacher) ...[
+                    ProfilePhotoField(
+                      name: _name.text,
+                      url: widget.resource?.profileImageUrl,
+                      enabled: !_saving,
+                      onChanged: (image, remove) => setState(() {
+                        _photo = image;
+                        _removePhoto = remove;
+                      }),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
                   if (_error != null) ...[
                     ErrorBanner(_error!),
                     const SizedBox(height: 20),
@@ -122,13 +154,14 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
                     label: _teacher ? 'Full name' : 'Room name',
                     child: TextFormField(
                       controller: _name,
+                      onChanged: (_) => setState(() {}),
                       textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.next,
                       decoration: InputDecoration(
                         counterText: '',
                         hintText: _teacher
                             ? 'Enter the teacher’s name'
-                            : 'For example, A101',
+                            : 'Enter a room name (e.g. A101)',
                       ),
                       maxLength: _teacher ? 100 : 20,
                       validator: (value) => value?.trim().isNotEmpty == true
@@ -147,7 +180,7 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
                         textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(
                           counterText: '',
-                          hintText: 'name@example.com',
+                          hintText: 'Enter your Gmail address',
                         ),
                         maxLength: 150,
                         validator: (value) =>
@@ -181,7 +214,7 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
                         textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(
                           counterText: '',
-                          hintText: 'Number of seats',
+                          hintText: 'Enter number of seats',
                         ),
                         validator: (value) {
                           final count = int.tryParse(value?.trim() ?? '');
@@ -199,23 +232,18 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
                         maxLength: 150,
                         decoration: const InputDecoration(
                           counterText: '',
-                          hintText: 'Building or floor',
+                          hintText: 'Enter the building or floor',
                         ),
                       ),
                     ),
                   ],
                   const SizedBox(height: 20),
-                  SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Active'),
-                    subtitle: const Text(
-                      'Available for new schedules',
-                      style: TextStyle(color: AppColors.muted),
-                    ),
+                  SwitchCard(
+                    label: 'Active',
                     value: _active,
                     onChanged: _saving
                         ? null
-                        : (value) => setState(() => _active = value),
+                        : (v) => setState(() => _active = v),
                   ),
                   const SizedBox(height: 24),
                   FilledButton(

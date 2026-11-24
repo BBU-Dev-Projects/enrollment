@@ -21,7 +21,7 @@ class AuthLayout extends StatelessWidget {
 
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: Color(0xFFDEDEDE)),
+      borderSide: const BorderSide(color: AppColors.line),
     );
 
     return Scaffold(
@@ -43,23 +43,18 @@ class AuthLayout extends StatelessWidget {
             ),
           ),
           textButtonTheme: TextButtonThemeData(
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.ink,
-            ),
+            style: TextButton.styleFrom(foregroundColor: AppColors.ink),
           ),
           textTheme: theme.textTheme.apply(
             bodyColor: const Color(0xFF242424),
             displayColor: const Color(0xFF242424),
           ),
           inputDecorationTheme: theme.inputDecorationTheme.copyWith(
-            fillColor: Colors.white,
+            fillColor: AppColors.surface,
             border: border,
             enabledBorder: border,
             focusedBorder: border.copyWith(
-              borderSide: const BorderSide(
-                color: Color(0xFF2563EB),
-                width: 1.5,
-              ),
+              borderSide: const BorderSide(color: AppColors.ink, width: 1.5),
             ),
             hintStyle: const TextStyle(color: Color(0xFF90949C), fontSize: 15),
             prefixIconColor: const Color(0xFF90949C),

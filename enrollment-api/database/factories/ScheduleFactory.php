@@ -16,6 +16,9 @@ class ScheduleFactory extends Factory
             'teacher_name' => fn (array $attributes) => Teacher::findOrFail($attributes['teacher_id'])->name,
             'room_number' => fn (array $attributes) => Room::findOrFail($attributes['room_id'])->name,
             'shift' => 'morning', 'days' => ['Mon', 'Wed'], 'start_time' => '07:30', 'end_time' => '09:00', 'max_capacity' => 30,
+            'start_date' => today()->addWeek()->toDateString(),
+            'end_date' => today()->addMonths(3)->toDateString(),
+            'is_active' => true,
         ];
     }
 }

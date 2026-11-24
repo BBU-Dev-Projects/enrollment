@@ -1,3 +1,5 @@
+import 'package:image_picker/image_picker.dart';
+
 import '../core/api_client.dart';
 import '../models/user.dart';
 
@@ -27,46 +29,72 @@ class UserManageService {
     );
   }
 
-  /// POST /admin/users. Throws ApiException (e.g. "email already taken").
-  Future<void> create({
+  Future<User> create({
     required String name,
     required String email,
     required String phone,
     required String password,
+    required String passwordConfirmation,
     required String role,
-  }) async {
-    await _api.post(
-      '/admin/users',
-      body: {
-        'name': name,
-        'email': email,
-        'password': password,
-        'role': role,
-        if (phone.isNotEmpty) 'phone': phone,
-      },
-    );
-  }
+    XFile? image,
+  }) => _save('/admin/users', {
+    'name': name,
+    'email': email,
+    'password': password,
+    'password_confirmation': passwordConfirmation,
+    'role': role,
+    if (phone.isNotEmpty) 'phone': phone,
+  }, image: image);
 
-  /// POST /admin/users/{id}. A non-empty [password] resets it and signs the
-  /// user out of every device.
-  Future<void> update({
+  /// A non-empty password resets it and signs the user out of other devices.
+  Future<User> update({
     required int id,
     required String name,
     required String email,
     required String phone,
     required String role,
     String? password,
-  }) async {
-    await _api.post(
-      '/admin/users/$id',
-      body: {
-        'name': name,
-        'email': email,
-        'phone': phone,
-        'role': role,
-        if (password != null && password.isNotEmpty) 'password': password,
+    String? passwordConfirmation,
+    String? currentPassword,
+    XFile? image,
+    bool removeImage = false,
+  }) => _save(
+    '/admin/users/$id',
+    {
+      'name': name,
+      'email': email,
+      'phone': phone,
+      'role': role,
+      if (password?.isNotEmpty == true) ...{
+        'password': password,
+        'password_confirmation': passwordConfirmation,
+        if (currentPassword?.isNotEmpty == true)
+          'current_password': currentPassword,
       },
-    );
+    },
+    image: image,
+    removeImage: removeImage,
+  );
+
+  Future<User> _save(
+    String path,
+    Map<String, dynamic> fields, {
+    XFile? image,
+    bool removeImage = false,
+  }) async {
+    final res = image == null && !removeImage
+        ? await _api.post(path, body: fields)
+        : await _api.postMultipart(
+            path,
+            fields: {
+              for (final entry in fields.entries) entry.key: '${entry.value}',
+              if (removeImage && image == null) 'remove_image': '1',
+            },
+            fileField: image == null ? null : 'image',
+            fileBytes: image == null ? null : await image.readAsBytes(),
+            fileName: image?.name,
+          );
+    return User.fromJson(res['data'] as Map<String, dynamic>);
   }
 
   /// DELETE /admin/users/{id}. Throws ApiException with the server's reason,

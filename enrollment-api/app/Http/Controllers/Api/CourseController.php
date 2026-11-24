@@ -13,28 +13,29 @@ class CourseController extends Controller
 {
     /**
      * GET /api/courses
-     * Optional query params: category=computer|english, level=Beginner, search=ielts
+     * Optional query params: category=<category slug>, level=Beginner, search=ielts
      */
     public function index(Request $request): JsonResponse
     {
         $request->validate([
-            'category' => ['nullable', 'in:computer,english'],
-            'level'    => ['nullable', 'string', 'max:50'],
-            'search'   => ['nullable', 'string', 'max:100'],
+            'category' => ['nullable', 'exists:categories,slug'],
+            'level' => ['nullable', 'string', 'max:50'],
+            'search' => ['nullable', 'string', 'max:100'],
         ]);
 
         $courses = Course::active()
+            ->readyForEnrollment()
             ->category($request->query('category'))
             ->when($request->query('level'), fn ($q, $level) => $q->where('level', $level))
             ->when($request->query('search'), fn ($q, $s) => $q->where('title', 'like', "%{$s}%"))
-            ->withCount('schedules')
+            ->withCount(['schedules' => fn ($query) => $query->openForEnrollment()])
             ->orderBy('category')
             ->orderBy('title')
             ->get();
 
         return response()->json([
             'success' => true,
-            'data'    => $courses->map(fn ($c) => (new CourseResource($c))->resolve())->values(),
+            'data' => $courses->map(fn ($c) => (new CourseResource($c))->resolve())->values(),
         ]);
     }
 
@@ -45,13 +46,13 @@ class CourseController extends Controller
     public function show(int $id): JsonResponse
     {
         $course = Course::active()
-            ->with(['schedules' => fn ($q) => $q->withSeatCount()->orderBy('shift')->orderBy('start_time')])
+            ->with(['schedules' => fn ($q) => $q->openForEnrollment()->withSeatCount()->orderBy('shift')->orderBy('start_time')])
             ->withCount('schedules')
             ->findOrFail($id);
 
         return response()->json([
             'success' => true,
-            'data'    => (new CourseResource($course))->resolve(),
+            'data' => (new CourseResource($course))->resolve(),
         ]);
     }
 
@@ -68,6 +69,7 @@ class CourseController extends Controller
         $course = Course::active()->findOrFail($id);
 
         $schedules = $course->schedules()
+            ->openForEnrollment()
             ->withSeatCount()
             ->when($request->query('shift'), fn ($q, $shift) => $q->where('shift', $shift))
             ->orderBy('shift')
@@ -76,7 +78,7 @@ class CourseController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => $schedules->map(fn ($s) => (new ScheduleResource($s))->resolve())->values(),
+            'data' => $schedules->map(fn ($s) => (new ScheduleResource($s))->resolve())->values(),
         ]);
     }
 }

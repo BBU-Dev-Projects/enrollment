@@ -26,6 +26,9 @@ class ScheduleManageService {
     required String start,
     required String end,
     required int capacity,
+    required String startDate,
+    required String endDate,
+    required bool isActive,
   }) async {
     await _api.post(
       id == null ? '/admin/schedules' : '/admin/schedules/$id',
@@ -38,6 +41,9 @@ class ScheduleManageService {
         'start_time': start,
         'end_time': end,
         'max_capacity': capacity,
+        'start_date': startDate,
+        'end_date': endDate,
+        'is_active': isActive,
       },
     );
   }

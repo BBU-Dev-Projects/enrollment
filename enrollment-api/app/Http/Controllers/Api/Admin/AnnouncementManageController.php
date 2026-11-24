@@ -21,7 +21,7 @@ class AnnouncementManageController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => $items->map(fn ($a) => (new AnnouncementResource($a))->resolve())->values(),
+            'data' => $items->map(fn ($a) => (new AnnouncementResource($a))->resolve())->values(),
         ]);
     }
 
@@ -29,9 +29,9 @@ class AnnouncementManageController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'title'     => ['required', 'string', 'max:200'],
-            'content'   => ['required', 'string', 'max:10000'],
-            'image'     => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'title' => ['required', 'string', 'max:200'],
+            'content' => ['required', 'string', 'max:10000'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
@@ -46,7 +46,7 @@ class AnnouncementManageController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Announcement created.',
-            'data'    => (new AnnouncementResource($item))->resolve(),
+            'data' => (new AnnouncementResource($item))->resolve(),
         ], 201);
     }
 
@@ -60,27 +60,35 @@ class AnnouncementManageController extends Controller
         }
 
         $data = $request->validate([
-            'title'     => ['sometimes', 'required', 'string', 'max:200'],
-            'content'   => ['sometimes', 'required', 'string', 'max:10000'],
-            'image'     => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'title' => ['sometimes', 'required', 'string', 'max:200'],
+            'content' => ['sometimes', 'required', 'string', 'max:10000'],
+            'image' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'is_active' => ['sometimes', 'required', 'boolean'],
+            'remove_image' => ['sometimes', 'boolean'],
         ]);
 
-        unset($data['image']);
-
-        if ($request->hasFile('image')) {
-            if ($item->image) {
-                Storage::disk('public')->delete($item->image);
-            }
-            $data['image'] = $request->file('image')->store('announcements', 'public');
+        unset($data['image'], $data['remove_image']);
+        $oldPath = $item->image;
+        $newPath = $request->hasFile('image') ? $request->file('image')->store('announcements', 'public') : null;
+        if ($newPath || $request->boolean('remove_image')) {
+            $data['image'] = $newPath;
         }
-
-        $item->update($data);
+        try {
+            $item->update($data);
+        } catch (\Throwable $error) {
+            if ($newPath) {
+                Storage::disk('public')->delete($newPath);
+            }
+            throw $error;
+        }
+        if ($oldPath && ($newPath || $request->boolean('remove_image'))) {
+            Storage::disk('public')->delete($oldPath);
+        }
 
         return response()->json([
             'success' => true,
             'message' => 'Announcement updated.',
-            'data'    => (new AnnouncementResource($item->fresh()))->resolve(),
+            'data' => (new AnnouncementResource($item->fresh()))->resolve(),
         ]);
     }
 

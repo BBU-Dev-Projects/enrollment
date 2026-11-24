@@ -24,10 +24,10 @@ class PaymentReviewController extends Controller
     public function index(Request $request): JsonResponse
     {
         $request->validate([
-            'status'         => ['nullable', 'in:pending,verified,rejected'],
-            'payment_method' => ['nullable', 'in:aba,acleda,wing,cash'],
-            'enrollment_id'  => ['nullable', 'integer'],
-            'per_page'       => ['nullable', 'integer'],
+            'status' => ['nullable', 'in:pending,verified,rejected'],
+            'payment_method' => ['nullable', 'in:aba_payway,aba,acleda,wing,cash'],
+            'enrollment_id' => ['nullable', 'integer'],
+            'per_page' => ['nullable', 'integer'],
         ]);
 
         $page = Payment::with(self::WITH)
@@ -51,14 +51,14 @@ class PaymentReviewController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => (new PaymentResource($payment))->resolve(),
+            'data' => (new PaymentResource($payment))->resolve(),
         ]);
     }
 
     /**
      * POST /api/admin/payments/{id}/verify
      * Marks the payment verified (verified_by = the reviewer). If the enrollment is
-     * still pending, it becomes approved.
+     * still pending, it becomes approved only when the full fee is verified.
      */
     public function verify(Request $request, int $id): JsonResponse
     {
@@ -69,6 +69,10 @@ class PaymentReviewController extends Controller
 
             if (! $payment) {
                 $this->fail('Payment not found.', 404);
+            }
+
+            if ($payment->payment_method === 'aba_payway') {
+                $this->fail('ABA PayWay payments are confirmed by the gateway and cannot be manually verified.', 409);
             }
 
             if ($payment->status !== 'pending') {
@@ -82,12 +86,14 @@ class PaymentReviewController extends Controller
             }
 
             $payment->update([
-                'status'      => 'verified',
+                'status' => 'verified',
                 'verified_by' => $admin->id,
-                'paid_at'     => $payment->paid_at ?? now(),
+                'paid_at' => $payment->paid_at ?? now(),
             ]);
 
-            if ($enrollment->status === 'pending') {
+            $enrollment->load(['course', 'payments']);
+
+            if ($enrollment->status === 'pending' && $enrollment->paymentSummary()['is_fully_paid']) {
                 $enrollment->update(['status' => 'approved']);
             }
         });
@@ -103,7 +109,7 @@ class PaymentReviewController extends Controller
      */
     public function reject(Request $request, int $id): JsonResponse
     {
-        $data  = $request->validate(['remarks' => ['required', 'string', 'max:500']]);
+        $data = $request->validate(['remarks' => ['required', 'string', 'max:500']]);
         $admin = $request->user();
 
         DB::transaction(function () use ($id, $data, $admin) {
@@ -113,20 +119,24 @@ class PaymentReviewController extends Controller
                 $this->fail('Payment not found.', 404);
             }
 
+            if ($payment->payment_method === 'aba_payway') {
+                $this->fail('ABA PayWay payments must be checked or closed through the gateway.', 409);
+            }
+
             if ($payment->status !== 'pending') {
                 $this->fail("This payment is already {$payment->status}.", 409);
             }
 
             $payment->update([
-                'status'      => 'rejected',
+                'status' => 'rejected',
                 'verified_by' => $admin->id,
             ]);
 
             $enrollment = Enrollment::lockForUpdate()->find($payment->enrollment_id);
-            $note       = "[Payment #{$payment->id} rejected] {$data['remarks']}";
+            $note = "[Payment #{$payment->id} rejected] {$data['remarks']}";
 
             $enrollment->update([
-                'remarks' => $enrollment->remarks ? $enrollment->remarks . "\n" . $note : $note,
+                'remarks' => $enrollment->remarks ? $enrollment->remarks."\n".$note : $note,
             ]);
         });
 
@@ -140,7 +150,7 @@ class PaymentReviewController extends Controller
         return response()->json([
             'success' => true,
             'message' => $message,
-            'data'    => (new PaymentResource($payment))->resolve(),
+            'data' => (new PaymentResource($payment))->resolve(),
         ]);
     }
 }

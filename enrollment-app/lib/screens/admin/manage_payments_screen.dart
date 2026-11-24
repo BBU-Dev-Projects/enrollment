@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../widgets/empty_state.dart';
+import '../../widgets/enrollment_illustration.dart';
 
 import '../../core/api_exception.dart';
 import '../../core/app_colors.dart';
@@ -13,10 +14,10 @@ import '../../widgets/gradient_scaffold.dart';
 import 'payment_review_screen.dart';
 
 class ManagePaymentsScreen extends StatefulWidget {
-  /// Which filter to open on: pending | verified | rejected.
-  final String initialStatus;
+  /// Which filter to open on; null shows all payments.
+  final String? initialStatus;
 
-  const ManagePaymentsScreen({super.key, this.initialStatus = 'pending'});
+  const ManagePaymentsScreen({super.key, this.initialStatus});
 
   @override
   State<ManagePaymentsScreen> createState() => _ManagePaymentsScreenState();
@@ -26,7 +27,7 @@ class _ManagePaymentsScreenState extends State<ManagePaymentsScreen> {
   final _service = PaymentReviewService();
 
   List<Payment> _items = [];
-  String? _status = 'pending'; // null = all
+  String? _status; // null = all
   int _page = 1;
   int _lastPage = 1;
   int _total = 0;
@@ -110,6 +111,14 @@ class _ManagePaymentsScreenState extends State<ManagePaymentsScreen> {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
             child: Row(
               children: [
+                CategoryChip(
+                  label: 'All',
+                  icon: Icons.apps_rounded,
+                  color: AppColors.primary,
+                  selected: _status == null,
+                  onTap: () => _setStatus(null),
+                ),
+                const SizedBox(width: 10),
                 for (final s in const ['pending', 'verified', 'rejected']) ...[
                   CategoryChip(
                     label: paymentStatusStyle(s).label,
@@ -120,23 +129,37 @@ class _ManagePaymentsScreenState extends State<ManagePaymentsScreen> {
                   ),
                   const SizedBox(width: 10),
                 ],
-                CategoryChip(
-                  label: 'All',
-                  icon: Icons.apps_rounded,
-                  color: AppColors.primary,
-                  selected: _status == null,
-                  onTap: () => _setStatus(null),
-                ),
               ],
             ),
           ),
           Expanded(
             child: RefreshIndicator(
               onRefresh: _load,
-              child: ListView(
+              child: CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                children: _listChildren(context),
+                slivers: [
+                  if (!_loading && _error == null && _items.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                        child: EmptyState(
+                          illustration: const EnrollmentIllustration(),
+                          message: _status == null
+                              ? 'No payments yet'
+                              : 'No ${paymentStatusStyle(_status!).label.toLowerCase()} payments',
+                          description: _status == null
+                              ? 'Student payments will appear here.'
+                              : 'Try another payment status.',
+                        ),
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                      sliver: SliverList.list(children: _listChildren(context)),
+                    ),
+                ],
               ),
             ),
           ),
@@ -162,19 +185,6 @@ class _ManagePaymentsScreenState extends State<ManagePaymentsScreen> {
         Padding(
           padding: EdgeInsets.symmetric(vertical: 48),
           child: Center(child: CircularProgressIndicator()),
-        ),
-      ];
-    }
-
-    if (_items.isEmpty) {
-      return [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 48),
-          child: EmptyState(
-            message: _status == 'pending'
-                ? 'Nothing waiting for review.'
-                : 'No payments here.',
-          ),
         ),
       ];
     }
@@ -272,25 +282,27 @@ class _ManagePaymentsScreenState extends State<ManagePaymentsScreen> {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: status.color.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      status.label,
-                      style: TextStyle(
-                        color: status.color,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
+                  if (_status == null) ...[
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: status.color.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        status.label,
+                        style: TextStyle(
+                          color: status.color,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ],

@@ -74,6 +74,9 @@ class ScheduleManageController extends Controller
             'start_time' => [$required, 'required', 'date_format:H:i'],
             'end_time' => [$required, 'required', 'date_format:H:i'],
             'max_capacity' => [$required, 'required', 'integer', 'min:1', 'max:500'],
+            'start_date' => [$required, 'required', 'date_format:Y-m-d'],
+            'end_date' => [$required, 'required', 'date_format:Y-m-d'],
+            'is_active' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -83,8 +86,13 @@ class ScheduleManageController extends Controller
             $schedule = $id === null ? new Schedule : Schedule::lockForUpdate()->findOrFail($id);
             $values = array_merge($schedule->only([
                 'course_id', 'teacher_id', 'room_id', 'shift', 'days',
-                'start_time', 'end_time', 'max_capacity',
+                'start_time', 'end_time', 'max_capacity', 'start_date', 'end_date', 'is_active',
             ]), $data);
+            foreach (['start_date', 'end_date'] as $dateField) {
+                if (($values[$dateField] ?? null) instanceof \DateTimeInterface) {
+                    $values[$dateField] = $values[$dateField]->format('Y-m-d');
+                }
+            }
             if (empty($values['teacher_id']) || empty($values['room_id'])) {
                 $this->fail('Select a teacher and room before saving this schedule.', 422);
             }
@@ -98,6 +106,11 @@ class ScheduleManageController extends Controller
             $values['start_time'] = substr($values['start_time'], 0, 5);
             $values['end_time'] = substr($values['end_time'], 0, 5);
             $this->assertTimesValid($values['start_time'], $values['end_time']);
+            if (! empty($values['start_date']) || ! empty($values['end_date'])) {
+                if (empty($values['start_date']) || empty($values['end_date']) || $values['end_date'] < $values['start_date']) {
+                    $this->fail('End date must be on or after the start date.', 422);
+                }
+            }
             if ($values['max_capacity'] > $room->capacity) {
                 $this->fail("This room supports at most {$room->capacity} students.", 422);
             }
@@ -118,6 +131,10 @@ class ScheduleManageController extends Controller
                         $query->orWhereJsonContains('days', $day);
                     }
                 });
+            if (! empty($values['start_date']) && ! empty($values['end_date'])) {
+                $overlaps->where(fn ($query) => $query->whereNull('start_date')->orWhere('start_date', '<=', $values['end_date']))
+                    ->where(fn ($query) => $query->whereNull('end_date')->orWhere('end_date', '>=', $values['start_date']));
+            }
             if ((clone $overlaps)->where('teacher_id', $teacher->id)->lockForUpdate()->first(['id'])) {
                 $this->fail('This teacher already has a class at that time.', 409);
             }

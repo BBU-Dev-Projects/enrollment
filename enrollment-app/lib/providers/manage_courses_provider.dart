@@ -67,7 +67,7 @@ class ManageCoursesProvider extends ChangeNotifier {
   }
 
   /// All three return null on success, or an error message to show.
-  Future<String?> save({
+  Future<({Course? course, String? error})> save({
     int? id,
     required String title,
     required String description,
@@ -79,7 +79,7 @@ class ManageCoursesProvider extends ChangeNotifier {
     XFile? image,
   }) async {
     try {
-      await _service.save(
+      final course = await _service.save(
         id: id,
         title: title,
         description: description,
@@ -91,11 +91,11 @@ class ManageCoursesProvider extends ChangeNotifier {
         image: image,
       );
       await load();
-      return null;
+      return (course: course, error: null);
     } on ApiException catch (e) {
-      return e.message;
+      return (course: null, error: e.message);
     } catch (_) {
-      return 'Something went wrong. Please try again.';
+      return (course: null, error: 'Something went wrong. Please try again.');
     }
   }
 
