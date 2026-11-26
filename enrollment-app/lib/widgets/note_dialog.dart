@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../core/app_colors.dart';
 import '../core/app_localizations.dart';
+import 'dialog_actions.dart';
 
 /// Asks for a short text. Returns the text (empty if optional and left blank),
 /// or null if the user cancelled.
@@ -81,32 +81,17 @@ class _NoteDialogState extends State<_NoteDialog> {
               labelText: context.tr(widget.label),
               hintText: widget.required
                   ? context.tr('Enter a reason')
-                  : context.tr('Add a note'),
+                  : context.tr('Enter a note'),
               errorText: _error,
               border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 24),
-          OverflowBar(
-            alignment: MainAxisAlignment.end,
-            spacing: 12,
-            overflowSpacing: 8,
-            children: [
-              OutlinedButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(context.tr('Cancel')),
-              ),
-              FilledButton(
-                onPressed: _confirm,
-                style: widget.destructive
-                    ? FilledButton.styleFrom(
-                        backgroundColor: AppColors.error,
-                        foregroundColor: Colors.white,
-                      )
-                    : null,
-                child: Text(widget.confirmLabel),
-              ),
-            ],
+          DialogActions(
+            onCancel: () => Navigator.of(context).pop(),
+            onConfirm: _confirm,
+            confirmLabel: widget.confirmLabel,
+            destructive: widget.destructive,
           ),
         ],
       ),

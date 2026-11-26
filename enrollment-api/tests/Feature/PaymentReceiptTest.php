@@ -17,7 +17,7 @@ class PaymentReceiptTest extends TestCase
 
     public static function authorizedRoles(): array
     {
-        return ['owner' => ['student'], 'staff reviewer' => ['staff'], 'admin reviewer' => ['admin']];
+        return ['owner' => ['student'], 'teacher reviewer' => ['teacher'], 'admin reviewer' => ['admin']];
     }
 
     #[DataProvider('authorizedRoles')]

@@ -28,9 +28,9 @@ class AnnouncementVisibilityTest extends TestCase
         $this->getJson("/api/announcements/{$hidden->id}")->assertNotFound();
     }
 
-    #[TestWith(['staff'])]
+    #[TestWith(['teacher'])]
     #[TestWith(['admin'])]
-    public function test_staff_and_admin_can_publish_hide_and_delete_an_announcement(string $role): void
+    public function test_teachers_and_admin_can_publish_hide_and_delete_an_announcement(string $role): void
     {
         Sanctum::actingAs(User::factory()->create(['role' => $role]));
         $id = $this->postJson('/api/admin/announcements', ['title' => 'School update', 'content' => 'Term opens soon.', 'is_active' => false])

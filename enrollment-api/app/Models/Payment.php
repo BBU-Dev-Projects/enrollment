@@ -41,7 +41,7 @@ class Payment extends Model
         return $this->belongsTo(Enrollment::class);
     }
 
-    /** The staff/admin user who verified or rejected this payment. */
+    /** The teacher/admin user who verified or rejected this payment. */
     public function verifier(): BelongsTo
     {
         return $this->belongsTo(User::class, 'verified_by');

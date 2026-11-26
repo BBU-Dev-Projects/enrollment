@@ -140,7 +140,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       enabled: false,
                       decoration: InputDecoration(
                         labelText: context.tr('Email'),
-                        hintText: context.tr('Enter your Gmail address'),
+                        hintText: context.tr('Enter your email'),
                         helperText: context.tr('Email cannot be changed'),
                         prefixIcon: Icon(Icons.email_outlined),
                         border: OutlineInputBorder(),

@@ -10,7 +10,7 @@ class Enrollment {
   final String? remarks;
   final Course? course;
   final Schedule? schedule;
-  final User? student; // only sent on the staff endpoints
+  final User? student; // only sent on the management endpoints
   final List<Payment> payments;
   final PaymentSummary? paymentSummary;
 
@@ -26,7 +26,13 @@ class Enrollment {
     this.paymentSummary,
   });
 
-  bool get canDrop => status == 'pending' || status == 'approved';
+  bool get isActive => status == 'pending' || status == 'approved';
+
+  bool get canDrop =>
+      status == 'pending' &&
+      (paymentSummary?.verified ?? 0) == 0 &&
+      (paymentSummary?.pending ?? 0) == 0 &&
+      !payments.any((p) => p.status == 'pending' || p.status == 'verified');
 
   bool get hasPendingPayment => payments.any((p) => p.status == 'pending');
   bool get hasPendingPayWay => payments.any(
@@ -39,7 +45,7 @@ class Enrollment {
   /// Same rules as the server: active enrollment, money still owed, and no
   /// payment already waiting for review.
   bool get canPay =>
-      canDrop &&
+      isActive &&
       (paymentSummary?.remaining ?? 0) > 0 &&
       (paymentSummary?.pending ?? 0) == 0 &&
       !hasPendingPayment;
@@ -60,7 +66,7 @@ class Enrollment {
   String get nextStepMessage {
     if (status == 'rejected') {
       return remarks?.trim().isNotEmpty == true
-          ? 'Check the staff note before trying again.'
+          ? 'Check the school note before trying again.'
           : 'Choose another schedule or contact the school.';
     }
     if (status == 'dropped') {
@@ -69,13 +75,13 @@ class Enrollment {
           : 'Contact the school about any existing payments.';
     }
     if (hasPendingPayWay) {
-      return 'Open Payments to continue checkout, check the result, or cancel this payment.';
+      return 'Open Payment history to continue checkout, check the result, or cancel this payment.';
     }
     if (hasPendingCash) {
-      return 'Pay at the school office. Staff will confirm when received.';
+      return 'Pay at the school office. The school will confirm receipt.';
     }
     if (hasPendingPayment || (paymentSummary?.pending ?? 0) > 0) {
-      return 'Staff will check your payment. No action is needed.';
+      return 'The school will check your payment. No action is needed.';
     }
     if (canPay) {
       return (paymentSummary?.verified ?? 0) > 0
@@ -83,7 +89,7 @@ class Enrollment {
           : 'Pay cash at the school office or pay online with ABA PayWay.';
     }
     if (status == 'approved') return 'Your class details are shown above.';
-    return 'Staff will review your enrollment.';
+    return 'The school will review your enrollment.';
   }
 
   String get statusLabel =>

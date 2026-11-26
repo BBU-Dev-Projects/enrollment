@@ -395,6 +395,240 @@ List<Widget> _responsiveScreens() {
 }
 
 void main() {
+  for (final status in ['pending', 'approved', 'rejected', 'dropped']) {
+    for (final role in ['student', 'admin']) {
+      testWidgets('$role enrollment actions match $status status', (
+        tester,
+      ) async {
+        await http.runWithClient(
+          () async {
+            await tester.pumpWidget(
+              _app(
+                Scaffold(
+                  body: role == 'student'
+                      ? const MyEnrollmentsTab()
+                      : const AdminEnrollmentsTab(),
+                ),
+                role: role,
+              ),
+            );
+            await tester.pumpAndSettle();
+            if (role == 'admin') {
+              await tester
+                  .element(find.byType(AdminEnrollmentsTab))
+                  .read<AdminEnrollmentsProvider>()
+                  .setStatus(null);
+              await tester.pumpAndSettle();
+            }
+            if (role == 'student') {
+              expect(
+                find.widgetWithText(OutlinedButton, 'Cancel'),
+                status == 'pending' ? findsOneWidget : findsNothing,
+              );
+              expect(
+                find.widgetWithText(FilledButton, 'Make payment'),
+                status == 'pending' ? findsOneWidget : findsNothing,
+              );
+              expect(
+                find.widgetWithText(FilledButton, 'Class materials'),
+                status == 'approved' ? findsOneWidget : findsNothing,
+              );
+              expect(
+                find.widgetWithText(OutlinedButton, 'Payment history'),
+                status == 'approved' ? findsOneWidget : findsNothing,
+              );
+            } else {
+              expect(
+                find.widgetWithText(OutlinedButton, 'Reject'),
+                status == 'pending' ? findsOneWidget : findsNothing,
+              );
+              expect(
+                find.widgetWithText(FilledButton, 'Approve'),
+                findsNothing,
+              );
+            }
+            expect(tester.takeException(), isNull);
+          },
+          () => MockClient(
+            (request) async => http.Response(
+              jsonEncode({
+                'data': [
+                  {
+                    ..._enrollmentJson,
+                    'status': status,
+                    'payment_summary': {
+                      'fee': 400,
+                      'verified': status == 'approved' ? 400 : 0,
+                      'pending': 0,
+                      'remaining': status == 'approved' ? 0 : 400,
+                      'is_fully_paid': status == 'approved',
+                    },
+                    'payments': [
+                      if (status == 'approved')
+                        {
+                          'id': 1,
+                          'enrollment_id': 1,
+                          'payment_method': 'cash',
+                          'amount': 400,
+                          'status': 'verified',
+                        },
+                    ],
+                  },
+                ],
+                'meta': {'last_page': 1, 'total': 1},
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            ),
+          ),
+        );
+      });
+    }
+  }
+
+  testWidgets(
+    'approved free enrollment offers class materials without payments',
+    (tester) async {
+      await http.runWithClient(
+        () async {
+          await tester.pumpWidget(
+            _app(const Scaffold(body: MyEnrollmentsTab()), role: 'student'),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.widgetWithText(FilledButton, 'Class materials'),
+            findsOneWidget,
+          );
+          expect(
+            find.widgetWithText(FilledButton, 'Make payment'),
+            findsNothing,
+          );
+          expect(find.widgetWithText(OutlinedButton, 'Cancel'), findsNothing);
+          expect(
+            find.widgetWithText(OutlinedButton, 'Payment history'),
+            findsNothing,
+          );
+          expect(tester.takeException(), isNull);
+        },
+        () => MockClient(
+          (request) async => http.Response(
+            jsonEncode({
+              'data': [
+                {
+                  ..._enrollmentJson,
+                  'status': 'approved',
+                  'course': {..._courseJson, 'fee': 0},
+                  'payments': [],
+                  'payment_summary': {
+                    'fee': 0,
+                    'verified': 0,
+                    'pending': 0,
+                    'remaining': 0,
+                    'is_fully_paid': true,
+                  },
+                },
+              ],
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          ),
+        ),
+      );
+    },
+  );
+
+  for (final width in [320.0, 430.0]) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets(
+        'enrollment actions stay aligned after cancelling cash at $width and $scale',
+        (tester) async {
+          tester.view.physicalSize = Size(width, 932);
+          tester.view.devicePixelRatio = 1;
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          var cancelled = false;
+          await http.runWithClient(
+            () async {
+              await tester.pumpWidget(
+                _app(
+                  const Scaffold(body: MyEnrollmentsTab()),
+                  role: 'student',
+                  locale: const Locale('km'),
+                ),
+              );
+              await tester.pumpAndSettle();
+              expect(find.byIcon(Icons.payments_rounded), findsNothing);
+              cancelled = true;
+              await tester
+                  .element(find.byType(MyEnrollmentsTab))
+                  .read<EnrollmentsProvider>()
+                  .load();
+              await tester.pumpAndSettle();
+              final pay = find.ancestor(
+                of: find.byIcon(Icons.payments_rounded),
+                matching: find.byType(FilledButton),
+              );
+              final history = find.ancestor(
+                of: find.byIcon(Icons.receipt_long_outlined),
+                matching: find.byType(OutlinedButton),
+              );
+              final cancel = find.ancestor(
+                of: find.byIcon(Icons.cancel_outlined),
+                matching: find.byType(OutlinedButton),
+              );
+              await tester.ensureVisible(cancel);
+              await tester.pumpAndSettle();
+              final payBounds = tester.getRect(pay);
+              final historyBounds = tester.getRect(history);
+              final cancelBounds = tester.getRect(cancel);
+              expect(payBounds.left, closeTo(historyBounds.left, 1));
+              expect(payBounds.right, closeTo(cancelBounds.right, 1));
+              expect(payBounds.bottom, lessThan(historyBounds.top));
+              expect(historyBounds.top, closeTo(cancelBounds.top, 1));
+              expect(historyBounds.size, cancelBounds.size);
+              if (scale == 1) {
+                expect(historyBounds.height, lessThanOrEqualTo(52));
+              }
+              expect(tester.takeException(), isNull);
+            },
+            () => MockClient(
+              (request) async => http.Response(
+                jsonEncode({
+                  'data': [
+                    {
+                      ..._enrollmentJson,
+                      'status': 'pending',
+                      'payment_summary': {
+                        'fee': 400,
+                        'verified': 0,
+                        'pending': cancelled ? 0 : 400,
+                        'remaining': 400,
+                        'is_fully_paid': false,
+                      },
+                      'payments': [
+                        {
+                          'id': 5,
+                          'enrollment_id': 1,
+                          'amount': 400,
+                          'payment_method': 'cash',
+                          'status': cancelled ? 'cancelled' : 'pending',
+                        },
+                      ],
+                    },
+                  ],
+                }),
+                200,
+                headers: {'content-type': 'application/json'},
+              ),
+            ),
+          );
+        },
+      );
+    }
+  }
+
   setUp(() => SharedPreferences.setMockInitialValues({}));
   for (final language in ['en', 'km']) {
     testWidgets('enrollment notes truncate and open in full in $language', (
@@ -426,7 +660,7 @@ void main() {
               .read<AdminEnrollmentsProvider>()
               .setStatus(null);
           await tester.pumpAndSettle();
-          expect(find.text('Walkthrough Teacher'), findsNothing);
+          expect(find.text('Walkthrough Teacher'), findsOneWidget);
           expect(
             find.text(language == 'en' ? 'Every day' : 'រៀងរាល់ថ្ងៃ'),
             findsOneWidget,
@@ -461,12 +695,6 @@ void main() {
           await tester.tap(close);
           await tester.pumpAndSettle();
           expect(find.byType(AlertDialog), findsNothing);
-          final details = find.byType(ExpansionTile);
-          await tester.ensureVisible(details);
-          await tester.pumpAndSettle();
-          await tester.tap(details);
-          await tester.pumpAndSettle();
-          expect(find.text('Walkthrough Teacher'), findsOneWidget);
           expect(tester.takeException(), isNull);
         },
         () => MockClient((request) async {
@@ -506,7 +734,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await http.runWithClient(() async {
-        for (final role in ['student', 'staff', 'admin']) {
+        for (final role in ['student', 'teacher', 'admin']) {
           await tester.pumpWidget(
             _app(
               role == 'student'
@@ -1187,6 +1415,8 @@ void main() {
         expect(tester.getTopLeft(select).dy, lessThan(220));
         await tester.tap(select);
         await tester.pumpAndSettle();
+        expect(find.text('Staff'), findsNothing);
+        expect(find.text('Teacher'), findsWidgets);
         await tester.tap(find.text('Student').last);
         await tester.pumpAndSettle();
         final status = find.byType(DropdownButtonFormField<bool>);
@@ -1505,7 +1735,7 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
         await http.runWithClient(() async {
-          for (final role in ['student', 'staff', 'admin']) {
+          for (final role in ['student', 'teacher', 'admin']) {
             final locale = Locale(language);
             await tester.pumpWidget(
               _app(
@@ -1673,7 +1903,7 @@ void main() {
         await tester.pumpWidget(
           _app(
             const ManageSchoolResourcesScreen(kind: SchoolResourceKind.room),
-            role: 'staff',
+            role: 'teacher',
           ),
         );
         await tester.pumpAndSettle();
@@ -1957,10 +2187,7 @@ void main() {
             await tester.tap(find.text(enrollLabel));
             await tester.pumpAndSettle();
             await tester.tap(
-              find.widgetWithText(
-                FilledButton,
-                free ? 'Enroll' : 'Continue to payment',
-              ),
+              find.widgetWithText(FilledButton, free ? 'Enroll' : 'Continue'),
             );
             await tester.pumpAndSettle();
             expect(created, isTrue);

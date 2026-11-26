@@ -32,6 +32,66 @@ void main() {
     isFullyPaid: true,
   );
 
+  for (final status in ['pending', 'approved', 'rejected', 'dropped']) {
+    for (final paymentStatus in [
+      null,
+      'pending',
+      'verified',
+      'rejected',
+      'cancelled',
+    ]) {
+      test(
+        '$status enrollment has correct actions with $paymentStatus payment',
+        () {
+          final enrollment = Enrollment(
+            id: 1,
+            status: status,
+            paymentSummary: unpaid,
+            payments: [
+              if (paymentStatus != null)
+                Payment(
+                  id: 1,
+                  enrollmentId: 1,
+                  amount: 20,
+                  method: 'cash',
+                  status: paymentStatus,
+                ),
+            ],
+          );
+          expect(
+            enrollment.isActive,
+            status == 'pending' || status == 'approved',
+          );
+          expect(
+            enrollment.canDrop,
+            status == 'pending' &&
+                paymentStatus != 'pending' &&
+                paymentStatus != 'verified',
+          );
+          expect(
+            enrollment.canPay,
+            (status == 'pending' || status == 'approved') &&
+                paymentStatus != 'pending',
+          );
+        },
+      );
+    }
+  }
+
+  test(
+    'payment summaries prevent cancellation even when records are omitted',
+    () {
+      for (final summary in [waiting, partial, paid]) {
+        final enrollment = Enrollment(
+          id: 1,
+          status: 'pending',
+          paymentSummary: summary,
+        );
+        expect(enrollment.canDrop, isFalse);
+      }
+    },
+  );
+
   test(
     'an unpaid enrollment prompts payment while partial payments show the balance step',
     () {
@@ -150,7 +210,7 @@ void main() {
       expect(enrollment.nextStepTitle, 'Cash payment pending');
       expect(
         enrollment.nextStepMessage,
-        'Pay at the school office. Staff will confirm when received.',
+        'Pay at the school office. The school will confirm receipt.',
       );
     },
   );

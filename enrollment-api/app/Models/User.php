@@ -47,7 +47,7 @@ class User extends Authenticatable
         return $this->hasMany(Enrollment::class, 'student_id');
     }
 
-    /** Payments this user verified (when role = staff/admin). */
+    /** Payments this user verified (when role = teacher/admin). */
     public function verifiedPayments(): HasMany
     {
         return $this->hasMany(Payment::class, 'verified_by');
@@ -60,8 +60,13 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
-    public function isStaff(): bool
+    public function canManageSchool(): bool
     {
-        return in_array($this->role, ['staff', 'admin'], true);
+        return $this->isTeacher() || $this->isAdmin();
+    }
+
+    public function isTeacher(): bool
+    {
+        return $this->role === 'teacher';
     }
 }

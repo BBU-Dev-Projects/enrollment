@@ -59,7 +59,7 @@ Route::apiResource('announcements', AnnouncementController::class)
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [ProfileController::class, 'show']);
 
-    // Class materials (approved students and staff)
+    // Class materials (approved students, teachers, and admins)
     Route::get('/courses/{id}/materials', [CourseMaterialController::class, 'index'])
         ->name('courses.materials');
     Route::match(['put', 'patch', 'post'], '/me', [ProfileController::class, 'update']);
@@ -78,6 +78,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/payments/{id}/payway/session', [PayWayController::class, 'session']);
     Route::post('/payments/{id}/payway/check', [PayWayController::class, 'check'])->middleware('throttle:30,1');
     Route::post('/payments/{id}/payway/cancel', [PayWayController::class, 'cancel'])->middleware('throttle:10,1');
+    Route::post('/payments/{id}/cancel', [PaymentController::class, 'cancel'])
+        ->middleware('throttle:10,1')
+        ->name('payments.cancel');
     Route::get('/payments/{id}/receipt', [PaymentReceiptController::class, 'show'])
         ->name('payments.receipt');
     Route::apiResource('payments', PaymentController::class)
@@ -85,13 +88,13 @@ Route::middleware('auth:sanctum')->group(function () {
         ->parameters(['payments' => 'id']);
 });
 
-Route::middleware(['auth:sanctum', 'role:admin,staff'])
+Route::middleware(['auth:sanctum', 'role:admin,teacher'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
         Route::get('/ping', fn () => response()->json([
             'success' => true,
-            'message' => 'Staff area OK',
+            'message' => 'Management area OK',
         ]));
 
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');

@@ -7,6 +7,7 @@ void showReceiptViewer(BuildContext context, int paymentId) {
   showDialog<void>(
     context: context,
     builder: (ctx) => Dialog(
+      constraints: const BoxConstraints(minWidth: 800, maxWidth: 800),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [

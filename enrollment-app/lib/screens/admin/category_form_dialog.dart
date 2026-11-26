@@ -5,6 +5,7 @@ import '../../core/app_localizations.dart';
 import '../../models/course_category.dart';
 import '../../services/category_service.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/dialog_actions.dart';
 import '../../widgets/error_banner.dart';
 
 Future<CourseCategory?> showCategoryFormDialog(
@@ -102,7 +103,7 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
               onFieldSubmitted: (_) => _save(),
               decoration: InputDecoration(
                 labelText: context.tr('Category name'),
-                hintText: context.tr('e.g. Mathematics'),
+                hintText: context.tr('Enter a category name'),
                 prefixIcon: const Icon(Icons.category_outlined),
               ),
               validator: (value) => value == null || value.trim().isEmpty
@@ -110,32 +111,13 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
                   : null,
             ),
             const SizedBox(height: 24),
-            OverflowBar(
-              alignment: MainAxisAlignment.end,
-              spacing: 12,
-              overflowSpacing: 8,
-              children: [
-                OutlinedButton(
-                  onPressed: _saving ? null : () => Navigator.of(context).pop(),
-                  child: Text(context.tr('Cancel')),
-                ),
-                FilledButton(
-                  onPressed: _saving ? null : _save,
-                  child: _saving
-                      ? const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(
-                          widget.category == null
-                              ? context.tr('Create')
-                              : context.tr('Save'),
-                        ),
-                ),
-              ],
+            DialogActions(
+              onCancel: () => Navigator.of(context).pop(),
+              onConfirm: _save,
+              busy: _saving,
+              confirmLabel: widget.category == null
+                  ? context.tr('Create')
+                  : context.tr('Save'),
             ),
           ],
         ),

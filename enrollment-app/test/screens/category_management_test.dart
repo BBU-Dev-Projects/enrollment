@@ -6,6 +6,7 @@ import 'package:enrollment_sys_app/models/course.dart';
 import 'package:enrollment_sys_app/providers/auth_provider.dart';
 import 'package:enrollment_sys_app/providers/manage_courses_provider.dart';
 import 'package:enrollment_sys_app/screens/admin/course_form_screen.dart';
+import 'package:enrollment_sys_app/screens/admin/course_content_screen.dart';
 import 'package:enrollment_sys_app/screens/admin/manage_categories_screen.dart';
 import 'package:enrollment_sys_app/screens/admin/manage_schedules_screen.dart';
 import 'package:enrollment_sys_app/screens/admin/schedule_form_screen.dart';
@@ -61,7 +62,12 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(FilledButton, 'Create'));
         await tester.pumpAndSettle();
-        expect(find.text('Enter a category name'), findsOneWidget);
+        expect(
+          tester
+              .state<FormFieldState<String>>(find.byType(TextFormField))
+              .errorText,
+          'Enter a category name',
+        );
         await tester.enterText(find.byType(TextFormField), 'Mathematics');
         await tester.tap(find.widgetWithText(FilledButton, 'Create'));
         await tester.pumpAndSettle();
@@ -157,6 +163,13 @@ void main() {
           expect(submitted?['category'], 'mathematics');
           expect(submitted?['title'], 'Algebra');
           expect(submitted?['is_active'], '0');
+          expect(find.byType(CourseContentScreen), findsOneWidget);
+          expect(find.byKey(const ValueKey('add-lesson')), findsOneWidget);
+          await tester.pump(const Duration(seconds: 5));
+          await tester.ensureVisible(find.text('Next: class schedule'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Next: class schedule'));
+          await tester.pumpAndSettle();
           expect(find.byType(ScheduleFormScreen), findsOneWidget);
           expect(find.text('Teacher'), findsOneWidget);
           expect(find.text('Start date'), findsOneWidget);
@@ -284,6 +297,12 @@ void main() {
           await tester.tap(find.widgetWithText(FilledButton, 'Next'));
           await tester.pumpAndSettle();
           expect(course['duration_months'], 2);
+          expect(find.byType(CourseContentScreen), findsOneWidget);
+          await tester.pump(const Duration(seconds: 5));
+          await tester.ensureVisible(find.text('Next: class schedule'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Next: class schedule'));
+          await tester.pumpAndSettle();
           expect(find.byType(ScheduleFormScreen), findsOneWidget);
           await tester.pump(const Duration(seconds: 5));
           await tester.pumpAndSettle();
@@ -368,6 +387,7 @@ void main() {
             }
             return _response(schedules);
           }
+          if (path.endsWith('/lessons')) return _response([]);
           if (request.method == 'POST') {
             if (request.headers['content-type']!.startsWith('multipart/')) {
               final fields = {

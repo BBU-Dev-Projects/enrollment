@@ -167,7 +167,7 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
                         counterText: '',
                         hintText: _teacher
                             ? context.tr('Enter the teacher’s name')
-                            : context.tr('Enter a room name (e.g. A101)'),
+                            : context.tr('Enter a room name'),
                       ),
                       maxLength: _teacher ? 100 : 20,
                       validator: (value) => value?.trim().isNotEmpty == true
@@ -186,7 +186,7 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
                         textInputAction: TextInputAction.next,
                         decoration: InputDecoration(
                           counterText: '',
-                          hintText: context.tr('Enter your Gmail address'),
+                          hintText: context.tr('Enter an email'),
                         ),
                         maxLength: 150,
                         validator: (value) =>

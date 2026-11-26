@@ -3,7 +3,7 @@ class User {
   final String name;
   final String email;
   final String? phone;
-  final String role; // student | staff | admin
+  final String role; // student | teacher | admin
   final bool isActive;
   final String? profileImageUrl;
 
@@ -19,15 +19,17 @@ class User {
 
   bool get isAdmin => role == 'admin';
 
-  /// Staff and admin both use the review screens.
-  bool get isStaff => role == 'staff' || role == 'admin';
+  bool get isTeacher => role == 'teacher';
+
+  /// Teachers and admins use the management screens.
+  bool get canManageSchool => isTeacher || isAdmin;
 
   factory User.fromJson(Map<String, dynamic> json) => User(
     id: json['id'] as int,
     name: json['name'] as String,
     email: json['email'] as String,
     phone: json['phone'] as String?,
-    role: json['role'] as String,
+    role: json['role'] == 'staff' ? 'teacher' : json['role'] as String,
     isActive: (json['is_active'] as bool?) ?? true,
     profileImageUrl: json['profile_image_url'] as String?,
   );

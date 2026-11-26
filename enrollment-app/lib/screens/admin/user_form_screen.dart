@@ -51,7 +51,7 @@ class _UserFormScreenState extends State<UserFormScreen> {
     _nameCtrl = TextEditingController(text: u?.name ?? '');
     _emailCtrl = TextEditingController(text: u?.email ?? '');
     _phoneCtrl = TextEditingController(text: u?.phone ?? '');
-    _role = u?.role ?? 'staff';
+    _role = u?.role ?? 'teacher';
     _isActive = u?.isActive ?? true;
   }
 
@@ -187,7 +187,11 @@ class _UserFormScreenState extends State<UserFormScreen> {
                             : null,
                       ),
                       items: [
-                        for (final role in const ['student', 'staff', 'admin'])
+                        for (final role in const [
+                          'student',
+                          'teacher',
+                          'admin',
+                        ])
                           DropdownMenuItem(
                             value: role,
                             child: Text(context.tr(roleStyle(role).label)),
@@ -204,7 +208,7 @@ class _UserFormScreenState extends State<UserFormScreen> {
                       'admin' => context.tr(
                         'Full access. Admin role is protected.',
                       ),
-                      'staff' => context.tr(
+                      'teacher' => context.tr(
                         'Manage classes, enrollments, and payments.',
                       ),
                       _ => context.tr('Enroll in courses and make payments.'),
@@ -264,7 +268,7 @@ class _UserFormScreenState extends State<UserFormScreen> {
                       textInputAction: TextInputAction.next,
                       decoration: InputDecoration(
                         labelText: context.tr('Email'),
-                        hintText: context.tr('Enter your Gmail address'),
+                        hintText: context.tr('Enter an email'),
                         prefixIcon: Icon(Icons.mail_outline),
                       ),
                       validator: (v) {

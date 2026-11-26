@@ -50,7 +50,7 @@ class UserDeletionTest extends TestCase
     }
 
     #[TestWith(['student'])]
-    #[TestWith(['staff'])]
+    #[TestWith(['teacher'])]
     public function test_admin_can_delete_non_admin_accounts_without_enrollments(string $role): void
     {
         $user = User::factory()->create(['role' => $role]);

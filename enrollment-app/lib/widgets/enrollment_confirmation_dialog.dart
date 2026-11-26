@@ -4,6 +4,7 @@ import '../core/app_colors.dart';
 import '../core/app_localizations.dart';
 import '../models/course.dart';
 import '../models/schedule.dart';
+import 'dialog_actions.dart';
 
 Future<bool?> showEnrollmentConfirmationDialog(
   BuildContext context, {
@@ -107,27 +108,15 @@ Future<bool?> showEnrollmentConfirmationDialog(
             context.tr(
               course.fee > 0
                   ? 'Choose a payment method next.'
-                  : 'Staff will review your enrollment.',
+                  : 'The school will review your enrollment.',
             ),
             style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
           ),
           const SizedBox(height: 20),
-          OverflowBar(
-            alignment: MainAxisAlignment.end,
-            spacing: 12,
-            overflowSpacing: 8,
-            children: [
-              OutlinedButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: Text(context.tr('Cancel')),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                child: Text(
-                  context.tr(course.fee > 0 ? 'Continue to payment' : 'Enroll'),
-                ),
-              ),
-            ],
+          DialogActions(
+            onCancel: () => Navigator.of(context).pop(false),
+            onConfirm: () => Navigator.of(context).pop(true),
+            confirmLabel: context.tr(course.fee > 0 ? 'Continue' : 'Enroll'),
           ),
         ],
       ),

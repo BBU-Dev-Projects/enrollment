@@ -79,7 +79,7 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
       navigator.pop(true);
       messenger.showSnackBar(AppToast(doneMessage));
     } on ApiException catch (e) {
-      // e.g. 409: another staff member already reviewed it
+      // e.g. 409: another reviewer already reviewed it
       if (!mounted) return;
       setState(() {
         _busy = false;
@@ -97,7 +97,7 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final status = paymentStatusStyle(_p.status);
+    final status = paymentStatusStyle(_p.status, method: _p.method);
     final method = paymentMethodStyle(_p.method);
     final pending = _p.status == 'pending';
 
@@ -117,8 +117,11 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
                     ErrorBanner(_error!),
                     const SizedBox(height: 16),
                   ],
-                  _receipt(context),
-                  const SizedBox(height: 16),
+                  if (_p.receiptUrl != null ||
+                      (_p.method != 'cash' && _p.method != 'aba_payway')) ...[
+                    _receipt(context),
+                    const SizedBox(height: 16),
+                  ],
                   Card(
                     margin: EdgeInsets.zero,
                     child: Padding(
@@ -184,7 +187,7 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
                     const SizedBox(height: 20),
                     Text(
                       context.tr(
-                        'ABA PayWay confirms this payment automatically. Cash and legacy transfers use staff review.',
+                        'ABA PayWay confirms this payment automatically. The school reviews cash and bank transfers.',
                       ),
                       style: TextStyle(color: AppColors.muted),
                     ),
@@ -237,11 +240,7 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Text(
-          _p.method == 'aba_payway'
-              ? context.tr('ABA PayWay · No receipt upload required')
-              : context.tr('No receipt image attached'),
-        ),
+        child: Text(context.tr('No receipt image attached')),
       );
     }
 

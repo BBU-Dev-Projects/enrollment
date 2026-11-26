@@ -225,11 +225,9 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
 
   Widget _card(BuildContext context, Enrollment e) {
     final theme = Theme.of(context);
-    final s = e.schedule;
-    final accent = AppColors.muted;
     final canApprove =
         e.status == 'pending' && (e.paymentSummary?.isFullyPaid ?? false);
-    final canReject = e.status == 'pending' || e.status == 'approved';
+    final canReject = e.status == 'pending';
 
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
@@ -282,134 +280,55 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
                     )
                   : null,
             ),
-            const SizedBox(height: 12),
-
-            const Divider(),
-            const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    (e.course?.isEnglish ?? false)
-                        ? Icons.translate
-                        : Icons.computer,
-                    color: accent,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        e.course?.title ?? context.tr('Course'),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      if (s != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          '${context.tr(s.shiftLabel)} · ${s.timeText}',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                        Text(
-                          context.compactScheduleDays(s.days),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: AppColors.muted,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            if (s != null || e.enrolledDate != null)
-              ExpansionTile(
-                key: PageStorageKey('enrollment-details-${e.id}'),
-                tilePadding: EdgeInsets.zero,
-                childrenPadding: const EdgeInsets.only(bottom: 8),
-                dense: true,
-                shape: const Border(),
-                collapsedShape: const Border(),
-                expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                title: Text(
-                  context.tr('Class details'),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.muted,
-                  ),
-                ),
-                children: [
-                  if (s != null) ...[
-                    _info(context, Icons.person_outline, s.teacherName),
-                    const SizedBox(height: 6),
-                    _info(
-                      context,
-                      Icons.meeting_room_outlined,
-                      context.tr('Room {0}', [s.roomNumber]),
-                    ),
-                    const SizedBox(height: 6),
-                    _info(
-                      context,
-                      Icons.event_seat_outlined,
-                      context.tr('{0}/{1} seats taken', [
-                        s.seatsTaken,
-                        s.maxCapacity,
-                      ]),
-                    ),
-                  ],
-                  if (e.enrolledDate != null) ...[
-                    const SizedBox(height: 6),
-                    _info(
-                      context,
-                      Icons.event_outlined,
-                      context.tr('Requested on {0}', [e.enrolledDate]),
-                    ),
-                  ],
-                ],
-              ),
+            const SizedBox(height: 16),
+            _courseSummary(context, e),
             if (e.remarks != null && e.remarks!.trim().isNotEmpty) ...[
               const SizedBox(height: 10),
               EnrollmentNote(note: e.remarks!),
             ],
-            if (canApprove || canReject) ...[
+            if (e.enrolledDate != null || canApprove || canReject) ...[
               const SizedBox(height: 12),
-              OverflowBar(
-                alignment: MainAxisAlignment.end,
-                spacing: 10,
-                overflowSpacing: 8,
-                children: [
-                  if (canReject)
-                    OutlinedButton(
-                      onPressed: () => _reject(e),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: theme.colorScheme.error,
-                        side: BorderSide(
-                          color: theme.colorScheme.error.withValues(alpha: 0.5),
-                          width: 1.5,
+              ResponsiveRow(
+                leading: e.enrolledDate == null
+                    ? const SizedBox.shrink()
+                    : Text(
+                        context.tr('Requested on {0}', [e.enrolledDate]),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.muted,
                         ),
                       ),
-                      child: Text(context.tr('Reject')),
-                    ),
-                  if (canApprove)
-                    FilledButton(
-                      onPressed: () => _approve(e),
-                      child: Text(context.tr('Approve')),
-                    ),
-                ],
+                trailing: !canApprove && !canReject
+                    ? null
+                    : Align(
+                        widthFactor: 1,
+                        alignment: Alignment.centerRight,
+                        child: Wrap(
+                          alignment: WrapAlignment.end,
+                          spacing: 10,
+                          runSpacing: 8,
+                          children: [
+                            if (canReject)
+                              OutlinedButton(
+                                onPressed: () => _reject(e),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: theme.colorScheme.error,
+                                  side: BorderSide(
+                                    color: theme.colorScheme.error.withValues(
+                                      alpha: 0.5,
+                                    ),
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: Text(context.tr('Reject')),
+                              ),
+                            if (canApprove)
+                              FilledButton(
+                                onPressed: () => _approve(e),
+                                child: Text(context.tr('Approve')),
+                              ),
+                          ],
+                        ),
+                      ),
               ),
             ],
           ],
@@ -418,16 +337,100 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
     );
   }
 
-  Widget _info(BuildContext context, IconData icon, String text) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 16, color: AppColors.muted),
-        const SizedBox(width: 6),
-        Flexible(
-          child: Text(text, style: Theme.of(context).textTheme.bodySmall),
-        ),
-      ],
+  Widget _courseSummary(BuildContext context, Enrollment enrollment) {
+    final theme = Theme.of(context);
+    final schedule = enrollment.schedule;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            enrollment.course?.title ?? context.tr('Course'),
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          if (schedule != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              '${context.tr(schedule.shiftLabel)} · ${schedule.timeText}',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              context.compactScheduleDays(schedule.days),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.muted,
+              ),
+            ),
+            const SizedBox(height: 14),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+                final width = constraints.maxWidth >= 240 * scale
+                    ? (constraints.maxWidth - 16) / 2
+                    : constraints.maxWidth;
+
+                return Wrap(
+                  spacing: 16,
+                  runSpacing: 12,
+                  children: [
+                    SizedBox(
+                      width: width,
+                      child: _classField(
+                        context,
+                        'Teacher',
+                        schedule.teacherName,
+                      ),
+                    ),
+                    SizedBox(
+                      width: width,
+                      child: _classField(context, 'Room', schedule.roomNumber),
+                    ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+            Text(
+              context.tr('{0}/{1} seats taken', [
+                schedule.seatsTaken,
+                schedule.maxCapacity,
+              ]),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.muted,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
+
+  Widget _classField(BuildContext context, String label, String value) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            context.tr(label),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: AppColors.muted),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+          ),
+        ],
+      );
 }

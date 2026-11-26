@@ -10,7 +10,7 @@ class StatusBadge extends StatelessWidget {
   const StatusBadge({super.key, required this.status, required this.label});
 
   static Color colorFor(String status) => switch (status) {
-    'approved' => AppColors.ink,
+    'approved' => AppColors.success,
     'pending' => AppColors.warning,
     'rejected' => AppColors.error,
     _ => AppColors.muted, // dropped
@@ -20,13 +20,24 @@ class StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = colorFor(status);
     final isPending = status == 'pending';
+    final isApproved = status == 'approved';
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
-        color: isPending ? color : AppColors.surface,
+        color: isPending
+            ? color
+            : isApproved
+            ? color.withValues(alpha: 0.12)
+            : AppColors.surface,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: isPending ? color : AppColors.line),
+        border: Border.all(
+          color: isPending
+              ? color
+              : isApproved
+              ? color.withValues(alpha: 0.2)
+              : AppColors.line,
+        ),
       ),
       child: Text(
         context.tr(label),

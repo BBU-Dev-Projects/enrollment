@@ -116,12 +116,10 @@ class _LessonTile extends StatelessWidget {
       lesson.title,
       style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
     );
-    final subtitle = count == 0
+    final subtitle = count <= 1
         ? null
         : Text(
-            count == 1
-                ? context.tr('1 material')
-                : context.tr('{0} materials', [count]),
+            context.tr('{0} materials', [count]),
             style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
           );
 
@@ -146,9 +144,10 @@ class _LessonTile extends StatelessWidget {
         children: [
           if (lesson.summary != null)
             Padding(
-              padding: const EdgeInsets.only(left: 48, bottom: 8),
+              padding: const EdgeInsets.only(bottom: 8),
               child: Text(
                 lesson.summary!,
+                textAlign: TextAlign.start,
                 style: const TextStyle(
                   fontSize: 13,
                   color: AppColors.muted,
@@ -174,7 +173,7 @@ class _MaterialRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final locked = onOpen == null || !material.isUnlocked;
     return Padding(
-      padding: const EdgeInsets.only(left: 40, top: 4),
+      padding: const EdgeInsets.only(top: 4),
       child: Material(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),

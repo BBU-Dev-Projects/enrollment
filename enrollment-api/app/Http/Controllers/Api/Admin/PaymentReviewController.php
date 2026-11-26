@@ -24,7 +24,7 @@ class PaymentReviewController extends Controller
     public function index(Request $request): JsonResponse
     {
         $request->validate([
-            'status' => ['nullable', 'in:pending,verified,rejected'],
+            'status' => ['nullable', 'in:pending,verified,rejected,cancelled'],
             'payment_method' => ['nullable', 'in:aba_payway,aba,acleda,wing,cash'],
             'enrollment_id' => ['nullable', 'integer'],
             'per_page' => ['nullable', 'integer'],

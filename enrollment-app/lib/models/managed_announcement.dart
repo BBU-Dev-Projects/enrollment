@@ -1,4 +1,4 @@
-/// Announcement as seen by staff/admin (includes the visible/hidden flag).
+/// Announcement as seen by teacher/admin (includes the visible/hidden flag).
 class ManagedAnnouncement {
   final int id;
   final String title;

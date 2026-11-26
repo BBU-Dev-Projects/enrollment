@@ -1,5 +1,28 @@
 // Shared English-to-Khmer UI messages. Placeholders keep user data unchanged.
 const khmerTranslations = <String, String>{
+  "Could not open the file picker.": "មិនអាចបើកកម្មវិធីជ្រើសរើសឯកសារបានទេ។",
+  "Next: class schedule": "បន្ទាប់៖ កាលវិភាគថ្នាក់",
+  "Add a lesson, then upload files or add links. Approved students can open them.":
+      "បន្ថែមមេរៀន រួចផ្ទុកឯកសារ ឬបន្ថែមតំណ។ សិស្សដែលបានអនុម័តអាចបើកមើលបាន។",
+  "Only pending enrollments can be cancelled. Contact the school for an approved enrollment.":
+      "អាចបោះបង់បានតែការចុះឈ្មោះដែលកំពុងរង់ចាំប៉ុណ្ណោះ។ សម្រាប់ការចុះឈ្មោះដែលបានអនុម័ត សូមទាក់ទងសាលា។",
+  "This enrollment has a verified payment. Contact the school to cancel.":
+      "ការចុះឈ្មោះនេះមានការបង់ប្រាក់ដែលបានបញ្ជាក់រួចហើយ។ សូមទាក់ទងសាលាដើម្បីបោះបង់។",
+  "Cancel the pending payment from Payments before cancelling this enrollment.":
+      "សូមបោះបង់ការបង់ប្រាក់ដែលកំពុងរង់ចាំនៅក្នុងការបង់ប្រាក់ មុនពេលបោះបង់ការចុះឈ្មោះនេះ។",
+  "Not completed": "មិនបានបញ្ចប់",
+  "Cancelled": "បានបោះបង់",
+  "Waiting for the school to confirm your cash payment.":
+      "កំពុងរង់ចាំសាលាបញ្ជាក់ថាបានទទួលសាច់ប្រាក់របស់អ្នក។",
+  "Cancel and choose another method": "បោះបង់ ហើយជ្រើសរើសវិធីផ្សេង",
+  "You cancelled this cash payment.":
+      "អ្នកបានបោះបង់ការបង់ប្រាក់ជាសាច់ប្រាក់នេះ។",
+  "Cancel cash payment?": "បោះបង់ការបង់ជាសាច់ប្រាក់?",
+  "Only cancel if you have not paid the school. You can then choose another payment method.":
+      "សូមបោះបង់ តែក្នុងករណីអ្នកមិនទាន់ប្រគល់សាច់ប្រាក់ឱ្យសាលា។ បន្ទាប់មកអ្នកអាចបង់តាម ABA PayWay ឬសាច់ប្រាក់ម្ដងទៀត។",
+  "Keep it": "រក្សាទុក",
+  "Cash payment cancelled. You can choose another payment method.":
+      "បានបោះបង់ការបង់ជាសាច់ប្រាក់។ អ្នកអាចជ្រើសរើសវិធីបង់ប្រាក់ផ្សេង។",
   "1 file or video": "ឯកសារ ឬវីដេអូ ១",
   "1 lesson": "មេរៀន ១",
   "1 material": "ឯកសារ ១",
@@ -42,8 +65,15 @@ const khmerTranslations = <String, String>{
   "Move up": "ផ្លាស់ឡើងលើ",
   "No lessons yet": "មិនទាន់មានមេរៀន",
   "No materials yet": "មិនទាន់មានឯកសារ",
-  "One point per line, e.g.\nBuild a website with HTML and CSS":
-      "មួយចំណុចក្នុងមួយបន្ទាត់ ឧ.\nបង្កើតគេហទំព័រដោយ HTML និង CSS",
+  "One per line · max 12": "មួយក្នុងមួយបន្ទាត់ · អតិបរមា ១២",
+  "Enter a lesson title": "បញ្ចូលចំណងជើងមេរៀន",
+  "Enter a lesson summary": "បញ្ចូលសេចក្ដីសង្ខេបមេរៀន",
+  "Enter a material title": "បញ្ចូលចំណងជើងឯកសារ",
+  "Enter a file title": "បញ្ចូលចំណងជើងឯកសារ",
+  "Enter a link": "បញ្ចូលតំណ",
+  "Enter a video link": "បញ្ចូលតំណវីដេអូ",
+  "Enter included items": "បញ្ចូលអ្វីដែលមានក្នុងវគ្គ",
+  "Enter learning outcomes": "បញ្ចូលលទ្ធផលសិក្សា",
   "One point per line, up to 12.": "មួយចំណុចក្នុងមួយបន្ទាត់ រហូតដល់ ១២ ចំណុច។",
   "Open class materials": "បើកឯកសារថ្នាក់",
   "Preview video (optional)": "វីដេអូណែនាំ (មិនចាំបាច់)",
@@ -60,18 +90,14 @@ const khmerTranslations = <String, String>{
   "Use up to 12 points.": "ប្រើបានរហូតដល់ ១២ ចំណុច។",
   "Watch preview": "មើលវីដេអូណែនាំ",
   "What students get": "អ្វីដែលសិស្សទទួលបាន",
-  "What students practise in this lesson": "អ្វីដែលសិស្សអនុវត្តក្នុងមេរៀននេះ",
   "What you'll learn": "អ្វីដែលអ្នកនឹងរៀន",
   "What's included": "អ្វីដែលមានក្នុងវគ្គ",
-  "e.g. Textbook\nPractice sessions": "ឧ. សៀវភៅសិក្សា\nវគ្គអនុវត្ត",
   "One item per line, up to 12. Remove a line to delete it.":
       "មួយធាតុក្នុងមួយបន្ទាត់ រហូតដល់ ១២។ លុបបន្ទាត់ដើម្បីលុបធាតុ។",
   "Use up to 12 items.": "ប្រើបានរហូតដល់ ១២ ធាតុ។",
   "Keep each item under 200 characters.": "ធាតុនីមួយៗត្រូវតិចជាង ២០០ តួអក្សរ។",
   "Your teacher will add lessons and files here.":
       "គ្រូរបស់អ្នកនឹងបន្ថែមមេរៀន និងឯកសារនៅទីនេះ។",
-  "e.g. Lesson 1 recording": "ឧ. វីដេអូមេរៀនទី ១",
-  "e.g. Week 1: HTML basics": "ឧ. សប្ដាហ៍ទី ១៖ មូលដ្ឋាន HTML",
   "{0} files and videos": "ឯកសារ និងវីដេអូ {0}",
   "{0} lessons": "មេរៀន {0}",
   "{0} materials": "ឯកសារ {0}",
@@ -90,6 +116,7 @@ const khmerTranslations = <String, String>{
   'Start date': 'ថ្ងៃចាប់ផ្ដើម',
   'End date': 'ថ្ងៃបញ្ចប់',
   'Select a start date': 'ជ្រើសរើសថ្ងៃចាប់ផ្ដើម',
+  'Select an end date': 'ជ្រើសរើសថ្ងៃបញ្ចប់',
   'End date follows the {0} course length.': 'ថ្ងៃបញ្ចប់គណនាតាមរយៈពេលវគ្គ {0}។',
   'No matches found.': 'រកមិនឃើញ។',
   '{0} seats': '{0} កៅអី',
@@ -110,7 +137,6 @@ const khmerTranslations = <String, String>{
   "Email (optional)": "អ៊ីមែល (មិនចាំបាច់)",
   "Password": "ពាក្យសម្ងាត់",
   "Confirm password": "បញ្ជាក់ពាក្យសម្ងាត់",
-  "Enter your Gmail address": "បញ្ចូលអាសយដ្ឋាន Gmail របស់អ្នក",
   "Enter your email": "បញ្ចូលអ៊ីមែលរបស់អ្នក",
   "Enter a valid email": "បញ្ចូលអ៊ីមែលឱ្យបានត្រឹមត្រូវ",
   "Enter your password": "បញ្ចូលពាក្យសម្ងាត់របស់អ្នក",
@@ -167,6 +193,8 @@ const khmerTranslations = <String, String>{
   "Enroll": "ចុះឈ្មោះ",
   "Confirm enrollment": "បញ្ជាក់ការចុះឈ្មោះ",
   "Continue to payment": "បន្តទៅការបង់ប្រាក់",
+  "Continue": "បន្ត",
+  "Materials unlock after approval.": "ឯកសារនឹងបើកក្រោយការអនុម័ត។",
   "Choose a payment method next.": "ជ្រើសរើសវិធីបង់ប្រាក់នៅជំហានបន្ទាប់។",
   "Cancel": "បោះបង់",
   "Enrollment submitted.": "បានបញ្ជូនការចុះឈ្មោះ។",
@@ -190,32 +218,37 @@ const khmerTranslations = <String, String>{
   "Payment needed": "ត្រូវបង់ប្រាក់",
   "Enrollment confirmed": "បានបញ្ជាក់ការចុះឈ្មោះ",
   "Enrollment under review": "ការចុះឈ្មោះកំពុងត្រួតពិនិត្យ",
-  "Check the staff note before trying again.":
-      "សូមអានកំណត់សម្គាល់របស់បុគ្គលិក មុនព្យាយាមម្ដងទៀត។",
+  "Check the school note before trying again.":
+      "សូមអានកំណត់សម្គាល់របស់សាលា មុនព្យាយាមម្ដងទៀត។",
   "Choose another schedule or contact the school.":
       "ជ្រើសរើសកាលវិភាគផ្សេង ឬទាក់ទងសាលា។",
   "You can choose another course or schedule.":
       "អ្នកអាចជ្រើសរើសវគ្គសិក្សា ឬកាលវិភាគផ្សេង។",
   "Contact the school about any existing payments.":
       "សូមទាក់ទងសាលាអំពីប្រាក់ដែលបានបង់។",
-  "Open Payments to continue checkout, check the result, or cancel this payment.":
-      "បើកការបង់ប្រាក់ ដើម្បីបន្ត ពិនិត្យលទ្ធផល ឬបោះបង់ការបង់ប្រាក់នេះ។",
-  "Pay at the school office. Staff will confirm when received.":
-      "បង់ប្រាក់នៅការិយាល័យសាលា។ បុគ្គលិកនឹងបញ្ជាក់ពេលទទួលបានប្រាក់។",
-  "Staff will check your payment. No action is needed.":
-      "បុគ្គលិកនឹងពិនិត្យការបង់ប្រាក់របស់អ្នក។ សូមរង់ចាំ។",
+  "Open Payment history to continue checkout, check the result, or cancel this payment.":
+      "បើកប្រវត្តិការបង់ប្រាក់ ដើម្បីបន្ត ពិនិត្យលទ្ធផល ឬបោះបង់ការបង់ប្រាក់នេះ។",
+  "Pay at the school office. The school will confirm receipt.":
+      "បង់ប្រាក់នៅការិយាល័យសាលា។ សាលានឹងបញ្ជាក់ពេលទទួលបានប្រាក់។",
+  "The school will check your payment. No action is needed.":
+      "សាលានឹងពិនិត្យការបង់ប្រាក់របស់អ្នក។ សូមរង់ចាំ។",
+  "Cash payment recorded. The school will confirm after receiving the cash.":
+      "បានកត់ត្រាការបង់ប្រាក់ជាសាច់ប្រាក់។ សាលានឹងបញ្ជាក់បន្ទាប់ពីទទួលបានសាច់ប្រាក់។",
   "You can pay the remaining balance.": "អ្នកអាចបង់ប្រាក់ដែលនៅសល់។",
   "Pay cash at the school office or pay online with ABA PayWay.":
       "បង់សាច់ប្រាក់នៅការិយាល័យសាលា ឬបង់តាមអ៊ីនធឺណិតជាមួយ ABA PayWay។",
   "Pay at school or with ABA PayWay.": "បង់នៅសាលា ឬតាម ABA PayWay។",
   "Your class details are shown above.":
       "ព័ត៌មានថ្នាក់របស់អ្នកត្រូវបានបង្ហាញនៅខាងលើ។",
-  "Staff will review your enrollment.":
-      "បុគ្គលិកនឹងពិនិត្យការចុះឈ្មោះរបស់អ្នក។",
+  "The school will review your enrollment.":
+      "សាលានឹងពិនិត្យការចុះឈ្មោះរបស់អ្នក។",
   "Make a payment": "បង់ប្រាក់",
   "Make payment": "បង់ប្រាក់",
   "Payments": "ការបង់ប្រាក់",
+  "Payment history": "ប្រវត្តិបង់ប្រាក់",
   "Payment method": "វិធីបង់ប្រាក់",
+  "Change payment method": "ប្ដូរវិធីបង់ប្រាក់",
+  "Change method": "ប្ដូរវិធីបង់ប្រាក់",
   "Cash": "សាច់ប្រាក់",
   "Pay at school": "បង់នៅសាលា",
   "Course fee": "ថ្លៃវគ្គសិក្សា",
@@ -295,7 +328,6 @@ const khmerTranslations = <String, String>{
   "Log out?": "ចាកចេញពីគណនី?",
   "You can sign in again anytime.": "អ្នកអាចចូលគណនីម្ដងទៀតបានគ្រប់ពេល។",
   "Student": "សិស្ស",
-  "Staff": "បុគ្គលិក",
   "Admin": "អ្នកគ្រប់គ្រង",
   "Administration": "រដ្ឋបាល",
   "Enroll in courses and make payments.": "ចុះឈ្មោះចូលរៀន និងបង់ប្រាក់។",
@@ -390,8 +422,8 @@ const khmerTranslations = <String, String>{
   "Review payment": "ត្រួតពិនិត្យការបង់ប្រាក់",
   "Payment verified.": "បានផ្ទៀងផ្ទាត់ការបង់ប្រាក់។",
   "Payment rejected.": "បានបដិសេធការបង់ប្រាក់។",
-  "ABA PayWay confirms this payment automatically. Cash and legacy transfers use staff review.":
-      "ABA PayWay បញ្ជាក់ការបង់ប្រាក់នេះដោយស្វ័យប្រវត្តិ។ សាច់ប្រាក់ និងការផ្ទេរចាស់ត្រូវត្រួតពិនិត្យដោយបុគ្គលិក។",
+  "ABA PayWay confirms this payment automatically. The school reviews cash and bank transfers.":
+      "ABA PayWay បញ្ជាក់ការបង់ប្រាក់នេះដោយស្វ័យប្រវត្តិ។ សាច់ប្រាក់ និងការផ្ទេរចាស់ត្រូវត្រួតពិនិត្យដោយសាលា។",
   "New": "បង្កើតថ្មី",
   "Edit": "កែប្រែ",
   "Delete": "លុប",
@@ -412,6 +444,8 @@ const khmerTranslations = <String, String>{
   "No categories yet.": "មិនទាន់មានប្រភេទវគ្គសិក្សា។",
   "Create a category to organize courses.":
       "បង្កើតប្រភេទដើម្បីរៀបចំវគ្គសិក្សា។",
+  "Ask an administrator to add a category.":
+      "សូមស្នើសុំអ្នកគ្រប់គ្រងឱ្យបន្ថែមប្រភេទវគ្គសិក្សា។",
   "Category created.": "បានបង្កើតប្រភេទវគ្គសិក្សា។",
   "Category updated.": "បានកែប្រែប្រភេទវគ្គសិក្សា។",
   "Category deleted.": "បានលុបប្រភេទវគ្គសិក្សា។",
@@ -436,9 +470,8 @@ const khmerTranslations = <String, String>{
   "1 month": "១ ខែ",
   "Enter a number": "បញ្ចូលលេខ",
   "per course": "ក្នុងមួយវគ្គ",
-  "e.g. 3": "ឧ. ៣",
-  "e.g. 100.00": "ឧ. ១០០.០០",
-  "e.g. Mathematics": "ឧ. គណិតវិទ្យា",
+  "Enter months": "បញ្ចូលចំនួនខែ",
+  "Enter fee": "បញ្ចូលថ្លៃសិក្សា",
   "Draft": "សេចក្ដីព្រាង",
   "Published": "បានផ្សាយ",
   "Publish": "ផ្សាយ",
@@ -513,7 +546,7 @@ const khmerTranslations = <String, String>{
   "Schedule updated.": "បានកែប្រែកាលវិភាគ។",
   "Schedule deleted.": "បានលុបកាលវិភាគ។",
   "Room name": "ឈ្មោះបន្ទប់",
-  "Enter a room name (e.g. A101)": "បញ្ចូលឈ្មោះបន្ទប់ (ឧ. A101)",
+  "Enter a room name": "បញ្ចូលឈ្មោះបន្ទប់",
   "Enter the teacher’s name": "បញ្ចូលឈ្មោះគ្រូបង្រៀន",
   "Location (optional)": "ទីតាំង (មិនចាំបាច់)",
   "Enter the building or floor": "បញ្ចូលអគារ ឬជាន់",
@@ -550,12 +583,12 @@ const khmerTranslations = <String, String>{
   "Enter the announcement title": "បញ្ចូលចំណងជើងសេចក្ដីជូនដំណឹង",
   "Enter a title": "បញ្ចូលចំណងជើង",
   "Message": "សារ",
-  "Write your announcement": "សរសេរសេចក្ដីជូនដំណឹងរបស់អ្នក",
+  "Enter your announcement": "បញ្ចូលសេចក្ដីជូនដំណឹងរបស់អ្នក",
   "Enter the message": "បញ្ចូលសារ",
   "Public": "សាធារណៈ",
   "Hidden": "លាក់",
   "Public · Visible to students": "សាធារណៈ · សិស្សអាចមើលឃើញ",
-  "Hidden · Staff and admins only": "លាក់ · សម្រាប់តែបុគ្គលិក និងអ្នកគ្រប់គ្រង",
+  "Hidden · Teachers and admins only": "លាក់ · សម្រាប់តែគ្រូ និងអ្នកគ្រប់គ្រង",
   "Save hidden": "រក្សាទុកដោយលាក់",
   "Make public": "បង្ហាញជាសាធារណៈ",
   "Hide": "លាក់",
@@ -630,12 +663,13 @@ const khmerTranslations = <String, String>{
   "Requested on {0}": "បានស្នើនៅថ្ងៃទី {0}",
   "Note: {0}": "កំណត់សម្គាល់៖ {0}",
   "Note": "កំណត់សម្គាល់",
+  "Enter a note": "បញ្ចូលកំណត់សម្គាល់",
   "Read more": "អានបន្ថែម",
   "Close": "បិទ",
   "Class details": "ព័ត៌មានលម្អិតថ្នាក់",
   "Paid {0} of {1}": "បានបង់ {0} ក្នុងចំណោម {1}",
   "Balance {0}": "ប្រាក់នៅសល់ {0}",
-  "{0} waiting for staff to confirm": "{0} កំពុងរង់ចាំបុគ្គលិកបញ្ជាក់",
+  "{0} waiting for school confirmation": "{0} កំពុងរង់ចាំសាលាបញ្ជាក់",
   "Transaction: {0}": "ប្រតិបត្តិការ៖ {0}",
   "Confirmed by {0}": "បានបញ្ជាក់ដោយ {0}",
   "Reason: {0}": "មូលហេតុ៖ {0}",
@@ -672,8 +706,8 @@ const khmerTranslations = <String, String>{
   "{0} updated.": "បានកែប្រែ{0}។",
   "{0} · Choose Cash or ABA PayWay next.":
       "{0} · ជ្រើសរើសសាច់ប្រាក់ ឬ ABA PayWay នៅជំហានបន្ទាប់។",
-  "Free · Staff will review your request.":
-      "ឥតគិតថ្លៃ · បុគ្គលិកនឹងពិនិត្យសំណើរបស់អ្នក។",
+  "Free · The school will review your request.":
+      "ឥតគិតថ្លៃ · សាលានឹងពិនិត្យសំណើរបស់អ្នក។",
   "this course": "វគ្គសិក្សានេះ",
   "an option": "ជម្រើសមួយ",
   "current password": "ពាក្យសម្ងាត់បច្ចុប្បន្ន",

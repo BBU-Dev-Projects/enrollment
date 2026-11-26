@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -12,7 +13,7 @@ class DemoUserSeeder extends Seeder
      */
     public function run(): void
     {
-        foreach (['admin', 'staff', 'student'] as $role) {
+        foreach (['admin', 'student', 'teacher'] as $role) {
             User::updateOrCreate(
                 ['email' => $role.'@gmail.com'],
                 [
@@ -22,5 +23,10 @@ class DemoUserSeeder extends Seeder
                 ],
             );
         }
+
+        Teacher::firstOrCreate(
+            ['email' => 'teacher@gmail.com'],
+            ['name' => 'Teacher', 'is_active' => true],
+        );
     }
 }

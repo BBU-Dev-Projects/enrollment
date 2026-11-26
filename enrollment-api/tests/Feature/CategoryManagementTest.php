@@ -17,6 +17,9 @@ class CategoryManagementTest extends TestCase
 
     public function test_existing_categories_are_available_without_authentication(): void
     {
+        Category::factory()->create(['name' => 'Computer', 'slug' => 'computer']);
+        Category::factory()->create(['name' => 'English', 'slug' => 'english']);
+
         $this->getJson('/api/categories')->assertOk()
             ->assertJsonPath('data.0.name', 'Computer')
             ->assertJsonPath('data.1.name', 'English');
@@ -61,7 +64,7 @@ class CategoryManagementTest extends TestCase
     {
         $category = Category::factory()->create();
         $course = Course::factory()->create();
-        Sanctum::actingAs(User::factory()->staff()->create());
+        Sanctum::actingAs(User::factory()->teacher()->create());
 
         $this->postJson("/api/admin/courses/{$course->id}", ['category' => $category->slug])
             ->assertOk()->assertJsonPath('data.category_name', $category->name);
@@ -96,16 +99,18 @@ class CategoryManagementTest extends TestCase
     #[TestWith(['Computer'])]
     public function test_empty_or_duplicate_category_names_return_422(string $name): void
     {
+        Category::factory()->create(['name' => 'Computer']);
         Sanctum::actingAs(User::factory()->admin()->create());
 
         $this->postJson('/api/admin/categories', ['name' => $name])
             ->assertUnprocessable()->assertJsonValidationErrors('name');
 
-        $this->assertDatabaseCount('categories', 2);
+        $this->assertDatabaseCount('categories', 1);
     }
 
     public function test_renaming_to_an_existing_category_returns_422(): void
     {
+        Category::factory()->create(['name' => 'Computer']);
         $category = Category::factory()->create(['name' => 'Mathematics']);
         Sanctum::actingAs(User::factory()->admin()->create());
 
@@ -116,7 +121,7 @@ class CategoryManagementTest extends TestCase
     }
 
     #[TestWith(['student'])]
-    #[TestWith(['staff'])]
+    #[TestWith(['teacher'])]
     public function test_non_admin_category_mutations_return_403(string $role): void
     {
         $category = Category::factory()->create();

@@ -85,7 +85,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
-                    hintText: context.tr('Enter your Gmail address'),
+                    hintText: context.tr('Enter your email'),
                     prefixIcon: Icon(Icons.email_outlined),
                   ),
                   validator: (v) {

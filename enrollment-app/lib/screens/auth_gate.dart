@@ -7,7 +7,7 @@ import 'auth/login_screen.dart';
 import 'student/student_home_screen.dart';
 
 /// Shows the right screen for the current login state:
-/// checking -> splash, signed out -> login, staff/admin -> admin home, else student home.
+/// checking -> splash, signed out -> login, teacher/admin -> management home.
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
@@ -22,6 +22,8 @@ class AuthGate extends StatelessWidget {
     final user = auth.user;
     if (user == null) return const LoginScreen();
 
-    return user.isStaff ? const AdminHomeScreen() : const StudentHomeScreen();
+    return user.canManageSchool
+        ? const AdminHomeScreen()
+        : const StudentHomeScreen();
   }
 }

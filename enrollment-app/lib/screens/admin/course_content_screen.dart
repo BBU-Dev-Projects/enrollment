@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/api_exception.dart';
@@ -10,18 +11,24 @@ import '../../services/course_content_service.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/confirmation_dialog.dart';
 import '../../widgets/course_outline.dart' show materialIcon;
-import '../../widgets/empty_state.dart';
+import '../../widgets/dialog_actions.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/form_section_heading.dart';
 import '../../widgets/gradient_scaffold.dart';
 import '../../widgets/switch_card.dart';
+import 'manage_schedules_screen.dart';
 
 /// What students get for their fee: outcomes, preview, certificate, and the
 /// lesson outline with files and links that unlock after approval.
 class CourseContentScreen extends StatefulWidget {
   final Course course;
+  final bool courseSetup;
 
-  const CourseContentScreen({super.key, required this.course});
+  const CourseContentScreen({
+    super.key,
+    required this.course,
+    this.courseSetup = false,
+  });
 
   @override
   State<CourseContentScreen> createState() => _CourseContentScreenState();
@@ -58,11 +65,13 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
   String? _error;
   bool _loading = true;
   bool _working = false;
+  late Course _savedCourse;
 
   @override
   void initState() {
     super.initState();
     final course = widget.course;
+    _savedCourse = course;
     _outcomesCtrl = TextEditingController(
       text: course.learningOutcomes.join('\n'),
     );
@@ -134,15 +143,40 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
       .where((line) => line.isNotEmpty)
       .toList();
 
-  Future<void> _saveDetails() async {
+  bool get _detailsChanged =>
+      !listEquals(_outcomes, _savedCourse.learningOutcomes) ||
+      !listEquals(_includedItems, _savedCourse.includedItems) ||
+      _videoCtrl.text.trim() != (_savedCourse.previewVideoUrl ?? '') ||
+      _certificate != _savedCourse.hasCertificate;
+
+  Future<void> _continueSetup() async {
+    if (_working || _savingDetails) return;
+    if (_detailsChanged && !await _saveDetails()) return;
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => ManageSchedulesScreen(
+          course: _savedCourse,
+          setUpFirstClass: true,
+          courseSetup: true,
+        ),
+      ),
+    );
+  }
+
+  Future<bool> _saveDetails() async {
     final tr = context.translations.tr;
-    if (_savingDetails || !_detailsKey.currentState!.validate()) return;
+    if (_savingDetails) return false;
+    if (!_detailsKey.currentState!.validate()) {
+      await Scrollable.ensureVisible(_detailsKey.currentContext!);
+      return false;
+    }
     FocusScope.of(context).unfocus();
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _savingDetails = true);
     try {
       final video = _videoCtrl.text.trim();
-      await _service.saveLearningDetails(
+      _savedCourse = await _service.saveLearningDetails(
         widget.course.id,
         outcomes: _outcomes,
         includedItems: _includedItems,
@@ -150,8 +184,10 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
         hasCertificate: _certificate,
       );
       messenger.showSnackBar(AppToast(tr('Course details saved.')));
+      return true;
     } catch (e) {
       messenger.showSnackBar(AppToast(_message(e), isError: true));
+      return false;
     } finally {
       if (mounted) setState(() => _savingDetails = false);
     }
@@ -167,14 +203,14 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
       fields: [
         _Field(
           label: tr('Lesson title'),
-          hint: tr('e.g. Week 1: HTML basics'),
+          hint: tr('Enter a lesson title'),
           initial: lesson?.title,
           maxLength: 150,
           required: true,
         ),
         _Field(
           label: tr('Summary (optional)'),
-          hint: tr('What students practise in this lesson'),
+          hint: tr('Enter a lesson summary'),
           initial: lesson?.summary,
           maxLength: 2000,
           maxLines: 3,
@@ -231,13 +267,13 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
       fields: [
         _Field(
           label: tr('Title'),
-          hint: tr('e.g. Lesson 1 recording'),
+          hint: tr('Enter a material title'),
           maxLength: 150,
           required: true,
         ),
         _Field(
           label: tr('Link'),
-          hint: 'https://youtube.com/…',
+          hint: tr('Enter a link'),
           maxLength: 2048,
           keyboardType: TextInputType.url,
           required: true,
@@ -259,13 +295,26 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
   Future<void> _addFile(CourseLesson lesson) async {
     final tr = context.translations.tr;
     final messenger = ScaffoldMessenger.of(context);
-    final file = await FilePicker.pickFile(
-      type: FileType.custom,
-      allowedExtensions: _fileTypes,
-    );
-    if (file == null || !mounted) return;
-    // Check the size before reading so a huge file is never loaded.
-    final length = await file.length();
+    final PlatformFile? file;
+    final int? length;
+    try {
+      file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: _fileTypes,
+      );
+      if (file == null || !mounted) return;
+      // Check the size before reading so a huge file is never loaded.
+      length = await file.length();
+    } catch (_) {
+      if (mounted) {
+        messenger.showSnackBar(
+          AppToast(tr('Could not open the file picker.'), isError: true),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
+    final fileName = file.name;
     if (length != null && length > _maxFileBytes) {
       messenger.showSnackBar(
         AppToast(tr('Files can be up to 50 MB.'), isError: true),
@@ -288,19 +337,20 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
       return;
     }
     if (!mounted) return;
-    final dot = file.name.lastIndexOf('.');
+    final dot = fileName.lastIndexOf('.');
     final values = await _showFieldsDialog(
       title: tr('Add file'),
       confirmLabel: tr('Upload'),
       fields: [
         _Field(
           label: tr('Title'),
-          initial: dot > 0 ? file.name.substring(0, dot) : file.name,
+          hint: tr('Enter a file title'),
+          initial: dot > 0 ? fileName.substring(0, dot) : fileName,
           maxLength: 150,
           required: true,
         ),
       ],
-      note: file.name,
+      note: fileName,
     );
     if (values == null) return;
     await _run(
@@ -308,7 +358,7 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
         lessonId: lesson.id,
         title: values[0],
         bytes: bytes,
-        fileName: file.name,
+        fileName: fileName,
       ),
       tr('Material added.'),
     );
@@ -391,8 +441,6 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      _details(context),
-                      const SizedBox(height: 28),
                       _outlineHeader(context),
                       if (_loading && _lessons == null)
                         const Padding(
@@ -407,18 +455,21 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
                           label: Text(context.tr('Try again')),
                         ),
                       ] else if (lessons.isEmpty)
-                        EmptyState(
-                          icon: Icons.menu_book_outlined,
-                          message: context.tr('No lessons yet'),
-                          description: context.tr(
-                            'Add lessons so students can see what the course covers.',
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 24),
+                          child: Text(
+                            context.tr('No lessons yet'),
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: AppColors.muted,
+                            ),
                           ),
-                          actionLabel: context.tr('Add lesson'),
-                          onAction: _working ? null : () => _editLesson(),
                         )
                       else
                         for (final (index, lesson) in lessons.indexed)
                           _lessonCard(context, index, lesson, lessons.length),
+                      const SizedBox(height: 28),
+                      _details(context),
                     ],
                   ),
                 ),
@@ -435,10 +486,7 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FormSectionHeading(
-          title: context.tr('What students get'),
-          description: context.tr('Shown on the course page before enrolling.'),
-        ),
+        FormSectionHeading(title: context.tr('What students get')),
         TextFormField(
           controller: _includedCtrl,
           enabled: !_savingDetails,
@@ -447,13 +495,10 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
           textInputAction: TextInputAction.newline,
           decoration: InputDecoration(
             labelText: context.tr("What's included"),
-            hintText: context.tr('e.g. Textbook\nPractice sessions'),
-            helperText: context.tr(
-              'One item per line, up to 12. Remove a line to delete it.',
-            ),
+            hintText: context.tr('Enter included items'),
+            helperText: context.tr('One per line · max 12'),
             helperMaxLines: 3,
             alignLabelWithHint: true,
-            prefixIcon: const Icon(Icons.checklist_rounded),
           ),
           validator: (_) {
             final items = _includedItems;
@@ -472,15 +517,9 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
           textInputAction: TextInputAction.newline,
           decoration: InputDecoration(
             labelText: context.tr("What you'll learn"),
-            hintText: context.tr(
-              'One point per line, e.g.\nBuild a website with HTML and CSS',
-            ),
-            helperText: context.tr('One point per line, up to 12.'),
+            hintText: context.tr('Enter learning outcomes'),
+            helperText: context.tr('One per line · max 12'),
             alignLabelWithHint: true,
-            prefixIcon: const Padding(
-              padding: EdgeInsets.only(bottom: 48),
-              child: Icon(Icons.checklist_rounded),
-            ),
           ),
           validator: (_) {
             final outcomes = _outcomes;
@@ -499,8 +538,7 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
           keyboardType: TextInputType.url,
           decoration: InputDecoration(
             labelText: context.tr('Preview video (optional)'),
-            hintText: 'https://youtube.com/…',
-            prefixIcon: const Icon(Icons.play_circle_outline_rounded),
+            hintText: context.tr('Enter a video link'),
           ),
           validator: (value) {
             final text = value?.trim() ?? '';
@@ -529,6 +567,17 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
                 )
               : Text(context.tr('Save details')),
         ),
+        if (widget.courseSetup) ...[
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: _working || _savingDetails ? null : _continueSetup,
+            icon: const Icon(Icons.calendar_month_outlined),
+            label: Text(
+              context.tr('Next: class schedule'),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ],
       ],
     ),
   );
@@ -539,29 +588,18 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                context.tr('Course outline'),
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                context.tr(
-                  'Files and links unlock for students after approval.',
-                ),
-                style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
-              ),
-            ],
+          child: Text(
+            context.tr('Course outline'),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
         ),
         const SizedBox(width: 12),
         FilledButton.icon(
           key: const ValueKey('add-lesson'),
           style: FilledButton.styleFrom(
+            shape: const RoundedRectangleBorder(),
             minimumSize: const Size(0, 36),
             padding: const EdgeInsets.symmetric(horizontal: 12),
             visualDensity: VisualDensity.compact,
@@ -869,11 +907,11 @@ class _FieldsDialogState extends State<_FieldsDialog> {
       ),
     ),
     actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: Text(context.tr('Cancel')),
+      DialogActions(
+        onCancel: () => Navigator.of(context).pop(),
+        onConfirm: _submit,
+        confirmLabel: widget.confirmLabel,
       ),
-      FilledButton(onPressed: _submit, child: Text(widget.confirmLabel)),
     ],
   );
 }

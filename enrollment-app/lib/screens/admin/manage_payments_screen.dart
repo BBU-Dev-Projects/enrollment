@@ -121,7 +121,12 @@ class _ManagePaymentsScreenState extends State<ManagePaymentsScreen> {
                   onTap: () => _setStatus(null),
                 ),
                 const SizedBox(width: 10),
-                for (final s in const ['pending', 'verified', 'rejected']) ...[
+                for (final s in const [
+                  'pending',
+                  'verified',
+                  'rejected',
+                  'cancelled',
+                ]) ...[
                   CategoryChip(
                     label: context.tr(paymentStatusStyle(s).label),
                     icon: paymentStatusStyle(s).icon,
@@ -217,7 +222,7 @@ class _ManagePaymentsScreenState extends State<ManagePaymentsScreen> {
 
   Widget _card(BuildContext context, Payment p) {
     final theme = Theme.of(context);
-    final status = paymentStatusStyle(p.status);
+    final status = paymentStatusStyle(p.status, method: p.method);
     final method = paymentMethodStyle(p.method);
 
     return Card(

@@ -14,7 +14,7 @@ class PaymentReceiptController extends Controller
     {
         $user = $request->user();
         $payment = Payment::query()
-            ->when(! in_array($user->role, ['admin', 'staff'], true), fn ($query) => $query
+            ->when(! $user->canManageSchool(), fn ($query) => $query
                 ->whereHas('enrollment', fn ($query) => $query->where('student_id', $user->id)))
             ->findOrFail($id);
 

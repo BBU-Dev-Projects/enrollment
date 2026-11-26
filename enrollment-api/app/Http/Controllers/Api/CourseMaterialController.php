@@ -19,7 +19,7 @@ class CourseMaterialController extends Controller
     /**
      * GET /api/courses/{id}/materials
      * The full outline with links and short-lived download URLs. Students need an
-     * approved (fully paid) enrollment in the course; staff can always preview.
+     * approved (fully paid) enrollment in the course; teacher can always preview.
      */
     public function index(Request $request, int $id): JsonResponse
     {

@@ -279,7 +279,7 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
                       textCapitalization: TextCapitalization.sentences,
                       decoration: InputDecoration(
                         labelText: context.tr('Message'),
-                        hintText: context.tr('Write your announcement'),
+                        hintText: context.tr('Enter your announcement'),
                         alignLabelWithHint: true,
                       ),
                       validator: (v) => (v == null || v.trim().isEmpty)
@@ -290,7 +290,7 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
                     SwitchCard(
                       label: _isActive
                           ? context.tr('Public · Visible to students')
-                          : context.tr('Hidden · Staff and admins only'),
+                          : context.tr('Hidden · Teachers and admins only'),
                       value: _isActive,
                       onChanged: _saving
                           ? null

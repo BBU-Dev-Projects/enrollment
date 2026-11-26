@@ -24,7 +24,7 @@ class PaymentController extends Controller
     public function index(Request $request): JsonResponse
     {
         $request->validate([
-            'status' => ['nullable', 'in:pending,verified,rejected'],
+            'status' => ['nullable', 'in:pending,verified,rejected,cancelled'],
         ]);
 
         $payments = Payment::whereHas('enrollment', fn ($q) => $q->where('student_id', $request->user()->id))
@@ -66,7 +66,7 @@ class PaymentController extends Controller
      *   amount          required, USD, must not exceed the remaining balance
      *   payment_method  required: cash (ABA PayWay uses its own checkout endpoint)
      *   receipt_image   optional supporting cash receipt (jpg, png, webp, max 5 MB)
-     *   paid_at         set by staff when cash is received
+     *   paid_at         set by teacher when cash is received
      */
     public function store(Request $request): JsonResponse
     {
@@ -136,12 +136,48 @@ class PaymentController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Cash payment recorded. Staff will confirm after receiving the cash.',
+            'message' => 'Cash payment recorded. The school will confirm after receiving the cash.',
             'data' => (new PaymentResource($payment))->resolve(),
         ], 201);
     }
 
     /** Stop the request and answer with a JSON error (rolls back any open transaction). */
+    /**
+     * POST /api/payments/{id}/cancel
+     * Withdraws the student's own cash payment while it is still waiting for teacher,
+     * so they can choose another method such as ABA PayWay.
+     */
+    public function cancel(Request $request, int $id): JsonResponse
+    {
+        $user = $request->user();
+
+        $payment = DB::transaction(function () use ($user, $id) {
+            $payment = Payment::whereHas('enrollment', fn ($q) => $q->where('student_id', $user->id))
+                ->lockForUpdate()
+                ->find($id);
+
+            if (! $payment) {
+                $this->fail('Payment not found.', 404);
+            }
+            if ($payment->payment_method !== 'cash') {
+                $this->fail('Only a cash payment can be cancelled here.', 409);
+            }
+            if ($payment->status !== 'pending') {
+                $this->fail("This payment is already {$payment->status}.", 409);
+            }
+
+            $payment->update(['status' => 'cancelled']);
+
+            return $payment;
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Cash payment cancelled. You can choose another payment method.',
+            'data' => (new PaymentResource($payment->load(['enrollment.course', 'verifier'])))->resolve(),
+        ]);
+    }
+
     private function fail(string $message, int $status): never
     {
         throw new HttpResponseException(response()->json([

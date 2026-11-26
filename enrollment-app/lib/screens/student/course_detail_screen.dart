@@ -12,12 +12,14 @@ import '../../services/course_service.dart';
 import '../../services/enrollment_service.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/course_outline.dart';
+import '../../widgets/course_price.dart';
 import '../../widgets/course_thumb.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/enrollment_confirmation_dialog.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
 import '../../widgets/paginated_list.dart';
+import '../../widgets/responsive_row.dart';
 import '../../widgets/schedule_card.dart';
 import 'course_materials_screen.dart';
 import 'pay_screen.dart';
@@ -80,6 +82,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         await showDialog<void>(
           context: context,
           builder: (ctx) => AlertDialog(
+            scrollable: true,
             title: Text(tr(enrollment.nextStepTitle)),
             content: Text(tr(enrollment.nextStepMessage)),
             actions: [
@@ -159,7 +162,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     final mine = context.watch<EnrollmentsProvider>().items.where(
       (item) => item.course?.id == course.id,
     );
-    final enrolled = mine.any((item) => item.canDrop);
+    final enrolled = mine.any((item) => item.isActive);
     final approved = mine.any((item) => item.status == 'approved');
 
     return ListView(
@@ -194,9 +197,11 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 24),
-        _sectionTitle(context, context.tr("What's included")),
-        _includes(context, course),
+        if (course.includedItems.isNotEmpty || course.hasCertificate) ...[
+          const SizedBox(height: 24),
+          _sectionTitle(context, context.tr("What's included")),
+          _includes(context, course),
+        ],
         if (course.learningOutcomes.isNotEmpty) ...[
           const SizedBox(height: 24),
           _sectionTitle(context, context.tr("What you'll learn")),
@@ -229,9 +234,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      context.tr(
-                        'Files and videos unlock after your enrollment is approved.',
-                      ),
+                      context.tr('Materials unlock after approval.'),
                       style: const TextStyle(
                         fontSize: 12.5,
                         color: AppColors.muted,
@@ -308,7 +311,32 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
               ),
               const SizedBox(height: 20),
             ],
-            Text(course.title, style: theme.textTheme.headlineSmall),
+            ResponsiveRow(
+              leading: Text(course.title, style: theme.textTheme.headlineSmall),
+              trailing: course.previewVideoUrl == null
+                  ? null
+                  : Align(
+                      widthFactor: 1,
+                      alignment: Alignment.centerRight,
+                      child: Tooltip(
+                        message: context.tr('Watch preview'),
+                        child: OutlinedButton.icon(
+                          onPressed: () =>
+                              _openPreview(course.previewVideoUrl!),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.ink,
+                            minimumSize: const Size(0, 40),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                          ),
+                          icon: const Icon(
+                            Icons.play_circle_outline_rounded,
+                            size: 18,
+                          ),
+                          label: Text(context.tr('Preview')),
+                        ),
+                      ),
+                    ),
+            ),
             const SizedBox(height: 14),
             Text(
               '${context.tr(course.categoryLabel)} · ${context.tr(course.level)} · ${context.courseDuration(course.durationMonths)}',
@@ -317,25 +345,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 6,
-              children: [
-                Text(course.feeText, style: theme.textTheme.headlineSmall),
-                Text(
-                  context.tr('per course'),
-                  style: TextStyle(color: AppColors.muted, fontSize: 13),
-                ),
-              ],
-            ),
-            if (course.previewVideoUrl != null) ...[
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: () => _openPreview(course.previewVideoUrl!),
-                icon: const Icon(Icons.play_circle_outline_rounded),
-                label: Text(context.tr('Watch preview')),
-              ),
-            ],
+            CoursePrice(price: course.feeText),
           ],
         ),
       ),
@@ -366,45 +376,22 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     ),
   );
 
-  /// Editable benefits followed by facts derived from the course content.
+  /// Benefits use the same simple checklist treatment as learning outcomes.
   Widget _includes(BuildContext context, Course course) {
-    final lessons = course.lessonsCount ?? course.lessons.length;
-    final materials = course.materialsCount ?? 0;
-    final facts = <(IconData, String)>[
-      (
-        Icons.calendar_month_outlined,
-        context.courseDuration(course.durationMonths),
-      ),
-      if (lessons > 0)
-        (
-          Icons.menu_book_outlined,
-          lessons == 1
-              ? context.tr('1 lesson')
-              : context.tr('{0} lessons', [lessons]),
-        ),
-      if (materials > 0)
-        (
-          Icons.folder_open_outlined,
-          materials == 1
-              ? context.tr('1 file or video')
-              : context.tr('{0} files and videos', [materials]),
-        ),
-      if (course.hasCertificate)
-        (
-          Icons.workspace_premium_outlined,
-          context.tr('Certificate of completion'),
-        ),
+    final benefits = [
+      ...course.includedItems,
+      if (course.hasCertificate) context.tr('Certificate of completion'),
     ];
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final item in course.includedItems)
+            for (final item in benefits)
               Padding(
-                padding: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -420,54 +407,12 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                     Expanded(
                       child: Text(
                         item,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                        ),
+                        style: const TextStyle(fontSize: 14, height: 1.4),
                       ),
                     ),
                   ],
                 ),
               ),
-            if (course.includedItems.isNotEmpty) ...[
-              const Divider(),
-              const SizedBox(height: 12),
-            ],
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final (icon, label) in facts)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(icon, size: 16, color: AppColors.muted),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            label,
-                            strutStyle: const StrutStyle(
-                              fontFamily: 'NotoSansKhmer',
-                              fontSize: 12,
-                              forceStrutHeight: true,
-                            ),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
           ],
         ),
       ),
@@ -512,7 +457,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
   Widget _scheduleCard(BuildContext context, Course course, Schedule s) {
     final enrolling = _enrollingId == s.id;
     final enrolled = context.read<EnrollmentsProvider>().items.any(
-      (item) => item.course?.id == course.id && item.canDrop,
+      (item) => item.course?.id == course.id && item.isActive,
     );
 
     return ScheduleCard(

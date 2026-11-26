@@ -189,7 +189,7 @@ class AppTheme {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        constraints: const BoxConstraints(maxWidth: 360),
+        constraints: const BoxConstraints(minWidth: 480, maxWidth: 480),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         titleTextStyle: const TextStyle(
           color: AppColors.ink,

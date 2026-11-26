@@ -94,7 +94,7 @@ class EnrollmentReviewController extends Controller
     /**
      * POST /api/admin/enrollments/{id}/reject
      * Body: { "remarks": "reason shown to the student" }   (required)
-     * Pending or approved enrollments can be rejected. Any payments still waiting
+     * Only pending enrollments can be rejected. Any payments still waiting
      * for review are rejected too. Verified payments are left alone (refunds are manual).
      */
     public function reject(Request $request, int $id): JsonResponse
@@ -109,7 +109,7 @@ class EnrollmentReviewController extends Controller
                 $this->fail('Enrollment not found.', 404);
             }
 
-            if (! in_array($enrollment->status, ['pending', 'approved'], true)) {
+            if ($enrollment->status !== 'pending') {
                 $this->fail("An enrollment that is {$enrollment->status} cannot be rejected.", 409);
             }
 

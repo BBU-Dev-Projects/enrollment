@@ -10,10 +10,10 @@ import 'app_colors.dart';
         color: AppColors.muted,
         label: 'Admin',
       ),
-      'staff' => (
+      'teacher' => (
         icon: Icons.badge_rounded,
         color: AppColors.muted,
-        label: 'Staff',
+        label: 'Teacher',
       ),
       _ => (
         icon: Icons.school_rounded,

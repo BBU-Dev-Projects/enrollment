@@ -117,7 +117,7 @@ class UserStatusTest extends TestCase
     }
 
     #[TestWith(['student'])]
-    #[TestWith(['staff'])]
+    #[TestWith(['teacher'])]
     public function test_non_admins_cannot_change_another_users_status(string $role): void
     {
         $target = User::factory()->create();

@@ -40,6 +40,12 @@ class PaymentService {
     return PayWaySession.fromJson(response['data'] as Map<String, dynamic>);
   }
 
+  /// Withdraws a pending cash payment so another method can be chosen.
+  Future<String> cancelCash(int id) async {
+    final res = await _api.post('/payments/$id/cancel');
+    return (res['message'] ?? 'Cash payment cancelled.') as String;
+  }
+
   /// POST /payments (multipart). Returns the server's message.
   /// Throws ApiException, e.g. "Amount exceeds the remaining balance of $20.00."
   Future<String> submit({

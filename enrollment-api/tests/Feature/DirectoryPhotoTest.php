@@ -16,7 +16,7 @@ class DirectoryPhotoTest extends TestCase
 
     public static function directories(): array
     {
-        return ['users' => ['users', 'admin'], 'teachers' => ['teachers', 'staff']];
+        return ['users' => ['users', 'admin'], 'teachers' => ['teachers', 'teacher']];
     }
 
     #[DataProvider('directories')]

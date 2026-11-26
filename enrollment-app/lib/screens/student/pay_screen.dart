@@ -267,7 +267,7 @@ class _PayScreenState extends State<PayScreen> {
                           Text(
                             _isCash
                                 ? context.tr(
-                                    'Pay at the school office. Staff will confirm when received.',
+                                    'Pay at the school office. The school will confirm receipt.',
                                   )
                                 : context.tr(
                                     'Payment is confirmed after ABA verifies your transaction.',

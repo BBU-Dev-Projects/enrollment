@@ -19,11 +19,11 @@ class UserManageController extends Controller
 {
     use ApiResponses;
 
-    /** GET /api/admin/users?role=staff&search=sok&per_page=20 */
+    /** GET /api/admin/users?role=teacher&search=sok&per_page=20 */
     public function index(Request $request): JsonResponse
     {
         $request->validate([
-            'role' => ['nullable', 'in:student,staff,admin'],
+            'role' => ['nullable', 'in:student,teacher,admin'],
             'search' => ['nullable', 'string', 'max:100'],
             'per_page' => ['nullable', 'integer'],
         ]);
@@ -49,7 +49,7 @@ class UserManageController extends Controller
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:20'],
             'password' => ['required', 'string', 'min:6', 'max:100', 'confirmed'],
-            'role' => ['required', 'in:student,staff,admin'],
+            'role' => ['required', 'in:student,teacher,admin'],
             'is_active' => ['sometimes', 'boolean'],
             'image' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
@@ -88,7 +88,7 @@ class UserManageController extends Controller
             'name' => ['sometimes', 'required', 'string', 'max:100'],
             'email' => ['sometimes', 'required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => ['sometimes', 'nullable', 'string', 'max:20'],
-            'role' => ['sometimes', 'required', 'in:student,staff,admin'],
+            'role' => ['sometimes', 'required', 'in:student,teacher,admin'],
             'is_active' => ['sometimes', 'boolean'],
             'password' => ['sometimes', 'nullable', 'string', 'min:6', 'max:100', 'confirmed'],
             'image' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],

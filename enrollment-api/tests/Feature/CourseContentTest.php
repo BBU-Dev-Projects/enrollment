@@ -104,10 +104,10 @@ class CourseContentTest extends TestCase
         $this->get($downloadUrl.'0')->assertForbidden();
     }
 
-    public function test_staff_can_preview_materials_without_an_enrollment(): void
+    public function test_teachers_can_preview_materials_without_an_enrollment(): void
     {
         $course = $this->publishedCourseWithMaterials();
-        Sanctum::actingAs(User::factory()->staff()->create());
+        Sanctum::actingAs(User::factory()->teacher()->create());
 
         $this->getJson("/api/courses/{$course->id}/materials")->assertOk()
             ->assertJsonPath('data.0.materials.0.url', 'https://youtu.be/secret');
@@ -133,8 +133,8 @@ class CourseContentTest extends TestCase
     }
 
     #[TestWith(['admin'])]
-    #[TestWith(['staff'])]
-    public function test_staff_can_create_edit_and_clear_course_inclusions(string $role): void
+    #[TestWith(['teacher'])]
+    public function test_teachers_can_create_edit_and_clear_course_inclusions(string $role): void
     {
         $category = Category::factory()->create();
         Sanctum::actingAs(User::factory()->create(['role' => $role]));

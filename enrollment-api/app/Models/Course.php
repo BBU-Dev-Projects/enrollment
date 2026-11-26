@@ -70,14 +70,14 @@ class Course extends Model
 
     // ---- Helpers ----
 
-    /** Staff, and students whose enrollment was approved (fully paid), can open materials. */
+    /** Teachers, admins, and students with approved enrollment can open materials. */
     public function materialsUnlockedFor(?User $user): bool
     {
         if (! $user) {
             return false;
         }
 
-        return in_array($user->role, ['admin', 'staff'], true)
+        return $user->canManageSchool()
             || $this->enrollments()->where('student_id', $user->id)->where('status', 'approved')->exists();
     }
 

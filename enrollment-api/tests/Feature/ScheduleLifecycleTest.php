@@ -17,7 +17,7 @@ class ScheduleLifecycleTest extends TestCase
     {
         $this->travelTo(now()->setDate(2026, 11, 24));
         $schedule = Schedule::factory()->create(['start_date' => '2026-12-01', 'end_date' => '2027-02-28']);
-        Sanctum::actingAs(User::factory()->staff()->create());
+        Sanctum::actingAs(User::factory()->teacher()->create());
 
         $this->postJson('/api/admin/schedules', $this->payload($schedule, ['start_date' => null, 'end_date' => null]))
             ->assertUnprocessable()->assertJsonValidationErrors(['start_date', 'end_date']);
@@ -32,7 +32,7 @@ class ScheduleLifecycleTest extends TestCase
     public function test_same_teacher_and_room_can_be_booked_in_non_overlapping_terms(): void
     {
         $schedule = Schedule::factory()->create(['start_date' => '2026-12-01', 'end_date' => '2027-02-28']);
-        Sanctum::actingAs(User::factory()->staff()->create());
+        Sanctum::actingAs(User::factory()->teacher()->create());
 
         $this->postJson('/api/admin/schedules', $this->payload($schedule, ['start_date' => '2027-03-01', 'end_date' => '2027-05-31']))
             ->assertCreated()->assertJsonPath('data.start_date', '2027-03-01');
@@ -45,7 +45,7 @@ class ScheduleLifecycleTest extends TestCase
     public function test_closing_enrollment_keeps_the_teacher_and_room_reserved_for_existing_students(): void
     {
         $schedule = Schedule::factory()->create(['is_active' => false]);
-        Sanctum::actingAs(User::factory()->staff()->create());
+        Sanctum::actingAs(User::factory()->teacher()->create());
 
         $this->postJson('/api/admin/schedules', $this->payload($schedule))->assertConflict();
 

@@ -137,21 +137,34 @@ class EnrollmentController extends Controller
 
     /**
      * POST /api/enrollments/{id}/drop
-     * Student cancels a pending or approved enrollment.
+     * Student cancels a pending enrollment without a pending or verified payment.
      */
     public function drop(Request $request, int $id): JsonResponse
     {
-        $enrollment = Enrollment::where('student_id', $request->user()->id)->find($id);
+        $enrollment = DB::transaction(function () use ($request, $id) {
+            $enrollment = Enrollment::where('student_id', $request->user()->id)
+                ->lockForUpdate()->find($id);
 
-        if (! $enrollment) {
-            $this->fail('Enrollment not found.', 404);
-        }
+            if (! $enrollment) {
+                $this->fail('Enrollment not found.', 404);
+            }
 
-        if (! in_array($enrollment->status, ['pending', 'approved'], true)) {
-            $this->fail("An enrollment that is {$enrollment->status} cannot be dropped.", 409);
-        }
+            if ($enrollment->status !== 'pending') {
+                $this->fail('Only pending enrollments can be cancelled. Contact the school for an approved enrollment.', 409);
+            }
 
-        $enrollment->update(['status' => 'dropped']);
+            if ($enrollment->payments()->where('status', 'verified')->exists()) {
+                $this->fail('This enrollment has a verified payment. Contact the school to cancel.', 409);
+            }
+
+            if ($enrollment->payments()->where('status', 'pending')->exists()) {
+                $this->fail('Cancel the pending payment from Payments before cancelling this enrollment.', 409);
+            }
+
+            $enrollment->update(['status' => 'dropped']);
+
+            return $enrollment;
+        });
         $enrollment->load(self::WITH);
 
         return response()->json([

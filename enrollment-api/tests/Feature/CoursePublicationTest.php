@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\Course;
 use App\Models\Schedule;
 use App\Models\User;
@@ -16,6 +17,7 @@ class CoursePublicationTest extends TestCase
 
     public function test_a_course_must_be_created_as_a_draft_before_adding_classes(): void
     {
+        Category::factory()->create(['name' => 'Computer', 'slug' => 'computer']);
         Sanctum::actingAs(User::factory()->admin()->create());
         $fields = ['title' => 'Computer basics', 'category' => 'computer', 'level' => 'Beginner', 'fee' => 100, 'duration_months' => 3];
 

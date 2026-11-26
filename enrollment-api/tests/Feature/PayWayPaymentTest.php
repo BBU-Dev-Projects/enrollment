@@ -179,7 +179,7 @@ class PayWayPaymentTest extends TestCase
     public function test_cash_remains_available_and_manual_gateway_verification_is_blocked(): void
     {
         $payment = $this->payment();
-        Sanctum::actingAs(User::factory()->staff()->create());
+        Sanctum::actingAs(User::factory()->teacher()->create());
 
         $this->postJson("/api/admin/payments/{$payment->id}/verify")->assertConflict();
         $this->postJson("/api/admin/payments/{$payment->id}/reject", ['remarks' => 'Not received'])->assertConflict();
@@ -277,9 +277,9 @@ class PayWayPaymentTest extends TestCase
         $this->assertDatabaseCount('payments', 1);
     }
 
-    #[TestWith(['staff'])]
+    #[TestWith(['teacher'])]
     #[TestWith(['admin'])]
-    public function test_staff_and_admin_cannot_start_student_checkouts(string $role): void
+    public function test_teachers_and_admin_cannot_start_student_checkouts(string $role): void
     {
         Sanctum::actingAs(User::factory()->create(['role' => $role]));
 

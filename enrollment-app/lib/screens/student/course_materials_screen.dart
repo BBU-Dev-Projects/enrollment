@@ -12,6 +12,7 @@ import '../../widgets/course_outline.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
+import '../../widgets/list_page_view.dart';
 
 /// Lessons with their files and links, for students whose enrollment is approved.
 class CourseMaterialsScreen extends StatefulWidget {
@@ -101,10 +102,8 @@ class _CourseMaterialsScreenState extends State<CourseMaterialsScreen> {
       appBar: AppBar(title: Text(context.tr('Class materials'))),
       body: RefreshIndicator(
         onRefresh: _load,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-          children: [
+        child: ListPageView(
+          header: [
             Text(
               widget.course.title,
               style: theme.textTheme.titleLarge?.copyWith(
@@ -128,6 +127,16 @@ class _CourseMaterialsScreenState extends State<CourseMaterialsScreen> {
               ),
             ],
             const SizedBox(height: 16),
+          ],
+          emptyState: !_loading && _error == null && lessons.isEmpty
+              ? EmptyState(
+                  message: context.tr('No materials yet'),
+                  description: context.tr(
+                    'Your teacher will add lessons and files here.',
+                  ),
+                )
+              : null,
+          children: [
             if (_loading && _lessons == null)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 48),
@@ -140,15 +149,7 @@ class _CourseMaterialsScreenState extends State<CourseMaterialsScreen> {
                 icon: const Icon(Icons.refresh),
                 label: Text(context.tr('Try again')),
               ),
-            ] else if (lessons.isEmpty)
-              EmptyState(
-                icon: Icons.menu_book_outlined,
-                message: context.tr('No materials yet'),
-                description: context.tr(
-                  'Your teacher will add lessons and files here.',
-                ),
-              )
-            else
+            ] else if (lessons.isNotEmpty)
               CourseOutline(
                 lessons: lessons,
                 onOpenMaterial: _open,

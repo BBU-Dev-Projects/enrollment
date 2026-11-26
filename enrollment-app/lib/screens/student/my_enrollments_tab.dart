@@ -326,60 +326,98 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
               const SizedBox(height: 10),
               EnrollmentNote(note: e.remarks!),
             ],
-            if (e.canPay || e.payments.isNotEmpty || e.canDrop) ...[
+            if (e.canPay ||
+                e.payments.isNotEmpty ||
+                e.canDrop ||
+                (e.status == 'approved' && e.course != null)) ...[
               const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  alignment: WrapAlignment.end,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (e.status == 'approved' && e.course != null)
-                      FilledButton.icon(
-                        onPressed: () => Navigator.of(context).push<void>(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                CourseMaterialsScreen(course: e.course!),
-                          ),
-                        ),
-                        icon: const Icon(Icons.folder_open_rounded),
-                        label: Text(context.tr('Class materials')),
-                      ),
-                    if (e.payments.isNotEmpty)
-                      TextButton.icon(
-                        onPressed: () => _history(e),
-                        icon: const Icon(Icons.receipt_long_outlined),
-                        label: Text(context.tr('Payments')),
-                      ),
-                    if (e.canPay)
-                      FilledButton.icon(
-                        onPressed: () => _pay(e),
-                        icon: const Icon(Icons.payments_rounded),
-                        label: Text(context.tr('Make payment')),
-                      ),
-                    if (e.canDrop)
-                      OutlinedButton.icon(
-                        onPressed: () => _drop(e),
-                        icon: const Icon(Icons.cancel_outlined),
-                        label: Text(context.tr('Cancel enrollment')),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: theme.colorScheme.error,
-                          side: BorderSide(
-                            color: theme.colorScheme.error.withValues(
-                              alpha: 0.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+              _actions(context, e),
             ],
           ],
         ),
       ),
+    );
+  }
+
+  Widget _actions(BuildContext context, Enrollment enrollment) {
+    final error = Theme.of(context).colorScheme.error;
+    final secondaryStyle = OutlinedButton.styleFrom(
+      minimumSize: const Size(0, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (enrollment.status == 'approved' && enrollment.course != null) ...[
+          FilledButton.icon(
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) =>
+                    CourseMaterialsScreen(course: enrollment.course!),
+              ),
+            ),
+            icon: const Icon(Icons.folder_open_rounded),
+            label: Text(
+              context.tr('Class materials'),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (enrollment.canPay) ...[
+          FilledButton.icon(
+            onPressed: () => _pay(enrollment),
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            ),
+            icon: const Icon(Icons.payments_rounded),
+            label: Text(
+              context.tr('Make payment'),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (enrollment.payments.isNotEmpty || enrollment.canDrop)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (enrollment.payments.isNotEmpty)
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _history(enrollment),
+                      style: secondaryStyle,
+                      icon: const Icon(Icons.receipt_long_outlined, size: 16),
+                      label: Text(
+                        context.tr('Payment history'),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+                if (enrollment.payments.isNotEmpty && enrollment.canDrop)
+                  const SizedBox(width: 8),
+                if (enrollment.canDrop)
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _drop(enrollment),
+                      style: secondaryStyle.copyWith(
+                        foregroundColor: WidgetStatePropertyAll(error),
+                        side: WidgetStatePropertyAll(
+                          BorderSide(color: error.withValues(alpha: 0.5)),
+                        ),
+                      ),
+                      icon: const Icon(Icons.cancel_outlined, size: 16),
+                      label: Text(
+                        context.tr('Cancel'),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 

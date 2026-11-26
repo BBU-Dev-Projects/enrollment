@@ -34,9 +34,9 @@ class SchedulingResourcesTest extends TestCase
         $this->postJson("/api/admin/{$resource}", [])->assertForbidden();
     }
 
-    public function test_staff_can_manage_a_teacher_and_renames_are_reflected_in_schedules(): void
+    public function test_teachers_can_manage_a_teacher_and_renames_are_reflected_in_schedules(): void
     {
-        Sanctum::actingAs(User::factory()->staff()->create());
+        Sanctum::actingAs(User::factory()->teacher()->create());
         $id = $this->postJson('/api/admin/teachers', ['name' => 'Teacher', 'email' => 'teacher@example.com'])
             ->assertCreated()->assertJsonPath('data.is_active', true)->assertJsonPath('data.schedules_count', 0)->json('data.id');
         $this->assertDatabaseHas('teachers', ['id' => $id, 'name' => 'Teacher']);
@@ -80,7 +80,7 @@ class SchedulingResourcesTest extends TestCase
 
     public function test_a_schedule_saves_managed_resource_ids_and_labels(): void
     {
-        Sanctum::actingAs(User::factory()->staff()->create());
+        Sanctum::actingAs(User::factory()->teacher()->create());
         $payload = $this->scheduleData();
         $id = $this->postJson('/api/admin/schedules', $payload)->assertCreated()
             ->assertJsonPath('data.teacher_id', $payload['teacher_id'])
@@ -92,7 +92,7 @@ class SchedulingResourcesTest extends TestCase
 
     public function test_inactive_resources_and_excessive_room_capacity_are_rejected(): void
     {
-        Sanctum::actingAs(User::factory()->staff()->create());
+        Sanctum::actingAs(User::factory()->teacher()->create());
         $payload = $this->scheduleData();
         $teacher = Teacher::findOrFail($payload['teacher_id']);
         $teacher->update(['is_active' => false]);
@@ -108,7 +108,7 @@ class SchedulingResourcesTest extends TestCase
 
     public function test_overlapping_teacher_and_room_bookings_are_rejected_but_adjacent_times_are_allowed(): void
     {
-        Sanctum::actingAs(User::factory()->staff()->create());
+        Sanctum::actingAs(User::factory()->teacher()->create());
         $payload = $this->scheduleData();
         $this->postJson('/api/admin/schedules', $payload)->assertCreated();
         $this->postJson('/api/admin/schedules', array_replace($payload, ['room_id' => Room::factory()->create()->id]))
@@ -122,7 +122,7 @@ class SchedulingResourcesTest extends TestCase
 
     public function test_partial_updates_check_resource_conflicts_and_invalid_times(): void
     {
-        Sanctum::actingAs(User::factory()->staff()->create());
+        Sanctum::actingAs(User::factory()->teacher()->create());
         $first = Schedule::factory()->create();
         $second = Schedule::factory()->for($first->teacher)->create(['days' => ['Tue']]);
         $this->patchJson("/api/admin/schedules/{$second->id}", ['days' => ['Mon']])->assertConflict();
@@ -134,7 +134,7 @@ class SchedulingResourcesTest extends TestCase
 
     public function test_existing_enrollments_preserve_capacity_and_course_assignment(): void
     {
-        Sanctum::actingAs(User::factory()->staff()->create());
+        Sanctum::actingAs(User::factory()->teacher()->create());
         $schedule = Schedule::factory()->create();
         Enrollment::factory()->for($schedule)->create();
         $this->patchJson("/api/admin/schedules/{$schedule->id}", ['course_id' => Course::factory()->create()->id])

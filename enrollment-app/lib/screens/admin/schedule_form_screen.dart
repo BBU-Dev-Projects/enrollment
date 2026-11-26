@@ -209,7 +209,9 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
     style: const TextStyle(fontWeight: FontWeight.w600),
     decoration: InputDecoration(
       labelText: label,
-      hintText: context.tr('Select a start date'),
+      hintText: name == 'start'
+          ? context.tr('Select a start date')
+          : context.tr('Select an end date'),
       floatingLabelBehavior: FloatingLabelBehavior.always,
       prefixIcon: Icon(icon),
     ),

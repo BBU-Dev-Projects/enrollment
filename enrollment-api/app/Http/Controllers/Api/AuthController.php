@@ -15,7 +15,7 @@ class AuthController extends Controller
 {
     /**
      * POST /api/auth/register
-     * Public sign-up always creates a "student". Staff/admin accounts are made by an admin.
+     * Public sign-up always creates a student. Teacher/admin accounts are made by an admin.
      */
     public function register(RegisterRequest $request): JsonResponse
     {

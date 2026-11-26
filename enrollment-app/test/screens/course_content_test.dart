@@ -1,16 +1,23 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:enrollment_sys_app/core/app_theme.dart';
 import 'package:enrollment_sys_app/models/course.dart';
 import 'package:enrollment_sys_app/models/user.dart';
 import 'package:enrollment_sys_app/providers/auth_provider.dart';
 import 'package:enrollment_sys_app/providers/enrollments_provider.dart';
+import 'package:enrollment_sys_app/providers/manage_courses_provider.dart';
 import 'package:enrollment_sys_app/screens/admin/course_content_screen.dart';
+import 'package:enrollment_sys_app/screens/admin/manage_courses_screen.dart';
+import 'package:enrollment_sys_app/screens/admin/manage_schedules_screen.dart';
+import 'package:enrollment_sys_app/screens/admin/schedule_form_screen.dart';
 import 'package:enrollment_sys_app/screens/student/course_detail_screen.dart';
 import 'package:enrollment_sys_app/screens/student/course_materials_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
@@ -62,10 +69,47 @@ class _Auth extends AuthProvider {
       User(id: 2, name: 'Dara', email: 'dara@example.com', role: 'student');
 }
 
+final class _Worksheet extends PlatformFile {
+  final Uint8List bytes = Uint8List.fromList(utf8.encode('%PDF-1.4 worksheet'));
+
+  @override
+  String get name => 'worksheet.pdf';
+  @override
+  Uri get uri => Uri.dataFromBytes(bytes, mimeType: 'application/pdf');
+  @override
+  XFile get xFile => XFile.fromData(bytes, name: name);
+  @override
+  int lengthSync() => bytes.length;
+  @override
+  Future<int?> length() async => bytes.length;
+  @override
+  Future<Uint8List> readAsBytes() async => bytes;
+  @override
+  Stream<Uint8List> readAsByteStream() => Stream.value(bytes);
+}
+
+class _Picker extends FilePickerPlatform {
+  @override
+  Future<PlatformFile?> pickFile({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async => _Worksheet();
+}
+
 Widget _app(Widget home, {EnrollmentsProvider? enrollments}) => MultiProvider(
   providers: [
     ChangeNotifierProvider<AuthProvider>(create: (_) => _Auth()),
     ChangeNotifierProvider(create: (_) => enrollments ?? EnrollmentsProvider()),
+    ChangeNotifierProvider(create: (_) => ManageCoursesProvider()),
   ],
   child: MaterialApp(
     theme: AppTheme.light,
@@ -82,6 +126,138 @@ http.Response _json(Object data, [int status = 200]) => http.Response(
 );
 
 void main() {
+  testWidgets(
+    'course setup uploads a worksheet and saves details before class setup',
+    (tester) async {
+      final originalPicker = FilePickerPlatform.instance;
+      FilePickerPlatform.instance = _Picker();
+      addTearDown(() => FilePickerPlatform.instance = originalPicker);
+      final lessons = <Map<String, dynamic>>[];
+      String? uploaded;
+      Map<String, dynamic>? details;
+      await http.runWithClient(
+        () async {
+          await tester.pumpWidget(
+            _app(
+              CourseContentScreen(
+                course: Course.fromJson(_course),
+                courseSetup: true,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const ValueKey('add-lesson')));
+          await tester.pumpAndSettle();
+          await tester.enterText(
+            find.widgetWithText(TextFormField, 'Lesson title'),
+            'Introduction',
+          );
+          await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+          await tester.pumpAndSettle();
+          final addFile = find.widgetWithText(TextButton, 'Add file');
+          await tester.ensureVisible(addFile);
+          await tester.pumpAndSettle();
+          await tester.tap(addFile);
+          await tester.pumpAndSettle();
+          expect(find.text('worksheet.pdf'), findsOneWidget);
+          await tester.tap(find.widgetWithText(FilledButton, 'Upload'));
+          await tester.pumpAndSettle();
+          expect(uploaded, contains('filename="worksheet.pdf"'));
+          expect(uploaded, contains('%PDF-1.4 worksheet'));
+          expect(find.text('worksheet'), findsOneWidget);
+          final inclusions = find.widgetWithText(
+            TextFormField,
+            "What's included",
+          );
+          await tester.ensureVisible(inclusions);
+          await tester.enterText(inclusions, 'Class worksheets');
+          FocusManager.instance.primaryFocus?.unfocus();
+          ScaffoldMessenger.of(
+            tester.element(find.byType(CourseContentScreen)),
+          ).clearSnackBars();
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.text('Next: class schedule'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Next: class schedule'));
+          await tester.pumpAndSettle();
+          expect(details?['included_items'], ['Class worksheets']);
+          expect(find.byType(ScheduleFormScreen), findsOneWidget);
+          await tester.pageBack();
+          await tester.pumpAndSettle();
+          expect(find.byType(ManageSchedulesScreen), findsOneWidget);
+          await tester.tap(
+            find.widgetWithText(OutlinedButton, 'Lessons & materials'),
+          );
+          await tester.pumpAndSettle();
+          expect(find.byType(CourseContentScreen), findsOneWidget);
+          expect(find.text('worksheet'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+        () => MockClient((request) async {
+          if (request.url.path.endsWith('/lessons')) {
+            if (request.method == 'POST') {
+              lessons.add({
+                'id': 5,
+                'position': 1,
+                ...jsonDecode(request.body) as Map<String, dynamic>,
+                'materials': [],
+              });
+              return _json({'data': lessons.single}, 201);
+            }
+            return _json({'data': lessons});
+          }
+          if (request.method == 'POST' &&
+              request.url.path.endsWith('/materials')) {
+            uploaded = request.body;
+            final material = {
+              'id': 6,
+              'type': 'file',
+              'title': 'worksheet',
+              'extension': 'pdf',
+              'size': 18,
+            };
+            (lessons.single['materials'] as List).add(material);
+            return _json({'data': material}, 201);
+          }
+          if (request.method == 'POST' &&
+              request.url.path.endsWith('/courses/1')) {
+            details = jsonDecode(request.body) as Map<String, dynamic>;
+            return _json({
+              'data': {..._course, ...details!},
+            });
+          }
+          return _json({'data': []});
+        }),
+      );
+    },
+  );
+
+  testWidgets('existing courses expose a visible materials editor button', (
+    tester,
+  ) async {
+    await http.runWithClient(
+      () async {
+        await tester.pumpWidget(_app(const ManageCoursesScreen()));
+        await tester.pumpAndSettle();
+        final materials = find.widgetWithText(
+          OutlinedButton,
+          'Lessons & materials',
+        );
+        await tester.ensureVisible(materials);
+        await tester.tap(materials);
+        await tester.pumpAndSettle();
+        expect(find.byType(CourseContentScreen), findsOneWidget);
+        expect(find.byKey(const ValueKey('add-lesson')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+      () => MockClient(
+        (request) async => _json({
+          'data': request.url.path.endsWith('/lessons') ? [] : [_course],
+        }),
+      ),
+    );
+  });
+
   test('course JSON carries outcomes, counts, and a locked outline', () {
     final course = Course.fromJson(_course);
 
@@ -111,15 +287,12 @@ void main() {
       expect(find.text('Textbook'), findsOneWidget);
       expect(find.text('Practice sessions'), findsOneWidget);
       expect(find.text('Taught in class by a teacher'), findsNothing);
-      expect(find.text('2 files and videos'), findsOneWidget);
+      expect(find.text('2 files and videos'), findsNothing);
       expect(find.text('Certificate of completion'), findsOneWidget);
       expect(find.text('Style it with CSS'), findsOneWidget);
-      expect(find.text('Watch preview'), findsOneWidget);
+      expect(find.text('Preview'), findsOneWidget);
       expect(find.text('HTML basics'), findsOneWidget);
-      expect(
-        find.text('Files and videos unlock after your enrollment is approved.'),
-        findsOneWidget,
-      );
+      expect(find.text('Materials unlock after approval.'), findsOneWidget);
       expect(find.text('Open class materials'), findsNothing);
 
       await tester.tap(find.text('HTML basics'));

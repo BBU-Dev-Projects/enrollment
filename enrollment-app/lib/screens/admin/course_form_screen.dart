@@ -18,7 +18,7 @@ import '../../widgets/course_thumb.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
 import 'category_form_dialog.dart';
-import 'manage_schedules_screen.dart';
+import 'course_content_screen.dart';
 
 class CourseFormScreen extends StatefulWidget {
   /// null = create a new course, otherwise edit this one.
@@ -183,11 +183,8 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
     if (result.error == null && result.course != null) {
       navigator.pushReplacement(
         MaterialPageRoute(
-          builder: (_) => ManageSchedulesScreen(
-            course: result.course!,
-            setUpFirstClass: true,
-            courseSetup: true,
-          ),
+          builder: (_) =>
+              CourseContentScreen(course: result.course!, courseSetup: true),
         ),
       );
       messenger.showSnackBar(
@@ -201,8 +198,30 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
     }
   }
 
+  Widget _emptyCategories({required bool canAdd}) {
+    if (!canAdd) {
+      return Text(
+        context.tr('Ask an administrator to add a category.'),
+        style: const TextStyle(color: AppColors.muted, height: 1.6),
+      );
+    }
+    return Tooltip(
+      message: context.tr('Add category'),
+      child: OutlinedButton.icon(
+        onPressed: _saving ? null : _newCategory,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        ),
+        icon: const Icon(Icons.add, size: 20),
+        label: Text(context.tr('Add category'), textAlign: TextAlign.center),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final canAddCategory = context.watch<AuthProvider>().user?.isAdmin == true;
     final levels = {..._levelOptions, _level}.toList();
     final hasImage = _bytes != null || widget.course?.thumbnailUrl != null;
     final canSave =
@@ -286,65 +305,67 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                           : null,
                     ),
                     const SizedBox(height: 16),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (_loadingCategories)
-                                const LinearProgressIndicator()
-                              else if (_categoryError != null) ...[
-                                ErrorBanner(_categoryError!),
-                                TextButton(
-                                  onPressed: _loadCategories,
-                                  child: Text(context.tr('Retry categories')),
-                                ),
-                              ] else if (_categories.isEmpty)
-                                Text(context.tr('No categories yet.'))
-                              else
-                                AppDropdownField<String>(
-                                  key: ValueKey(_category),
-                                  initialValue: _category,
-                                  decoration: InputDecoration(
-                                    labelText: context.tr('Category'),
-                                    prefixIcon: Icon(Icons.category_outlined),
+                    if (!_loadingCategories &&
+                        _categoryError == null &&
+                        _categories.isEmpty)
+                      _emptyCategories(canAdd: canAddCategory)
+                    else
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (_loadingCategories)
+                                  const LinearProgressIndicator()
+                                else if (_categoryError != null) ...[
+                                  ErrorBanner(_categoryError!),
+                                  TextButton(
+                                    onPressed: _loadCategories,
+                                    child: Text(context.tr('Retry categories')),
                                   ),
-                                  items: [
-                                    for (final category in _categories)
-                                      DropdownMenuItem(
-                                        value: category.slug,
-                                        child: Text(category.name),
-                                      ),
-                                  ],
-                                  validator: (value) => value == null
-                                      ? context.tr('Select a category')
-                                      : null,
-                                  onChanged: _saving
-                                      ? null
-                                      : (value) =>
-                                            setState(() => _category = value),
-                                ),
-                            ],
-                          ),
-                        ),
-                        if (context.read<AuthProvider>().user?.isAdmin ==
-                            true) ...[
-                          const SizedBox(width: 8),
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: IconButton.filledTonal(
-                              tooltip: context.tr('Add category'),
-                              onPressed: _saving || _loadingCategories
-                                  ? null
-                                  : _newCategory,
-                              icon: const Icon(Icons.add),
+                                ] else
+                                  AppDropdownField<String>(
+                                    key: ValueKey(_category),
+                                    initialValue: _category,
+                                    decoration: InputDecoration(
+                                      labelText: context.tr('Category'),
+                                      prefixIcon: Icon(Icons.category_outlined),
+                                    ),
+                                    items: [
+                                      for (final category in _categories)
+                                        DropdownMenuItem(
+                                          value: category.slug,
+                                          child: Text(category.name),
+                                        ),
+                                    ],
+                                    validator: (value) => value == null
+                                        ? context.tr('Select a category')
+                                        : null,
+                                    onChanged: _saving
+                                        ? null
+                                        : (value) =>
+                                              setState(() => _category = value),
+                                  ),
+                              ],
                             ),
                           ),
+                          if (canAddCategory) ...[
+                            const SizedBox(width: 8),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: IconButton.filledTonal(
+                                tooltip: context.tr('Add category'),
+                                onPressed: _saving || _loadingCategories
+                                    ? null
+                                    : _newCategory,
+                                icon: const Icon(Icons.add),
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
-                    ),
+                      ),
                     const SizedBox(height: 16),
                     AppDropdownField<String>(
                       initialValue: _level,
@@ -374,7 +395,7 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                             textInputAction: TextInputAction.next,
                             decoration: InputDecoration(
                               labelText: context.tr('Fee (USD)'),
-                              hintText: context.tr('e.g. 100.00'),
+                              hintText: context.tr('Enter fee'),
                               prefixIcon: Icon(Icons.attach_money),
                             ),
                             validator: (v) {
@@ -397,7 +418,7 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                             textInputAction: TextInputAction.next,
                             decoration: InputDecoration(
                               labelText: context.tr('Duration (months)'),
-                              hintText: context.tr('e.g. 3'),
+                              hintText: context.tr('Enter months'),
                               prefixIcon: Icon(Icons.schedule),
                             ),
                             validator: (v) {

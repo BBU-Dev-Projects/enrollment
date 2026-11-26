@@ -16,8 +16,8 @@ class UserFactory extends Factory
         return $this->state(fn () => ['role' => 'admin']);
     }
 
-    public function staff(): static
+    public function teacher(): static
     {
-        return $this->state(fn () => ['role' => 'staff']);
+        return $this->state(fn () => ['role' => 'teacher']);
     }
 }

@@ -32,7 +32,7 @@ class EnrollmentApprovalTest extends TestCase
         if ($amount > 0) {
             $enrollment->payments()->create(['amount' => $amount, 'status' => $status, 'payment_method' => 'cash']);
         }
-        Sanctum::actingAs(User::factory()->staff()->create());
+        Sanctum::actingAs(User::factory()->teacher()->create());
 
         $this->postJson("/api/admin/enrollments/{$enrollment->id}/approve", ['remarks' => 'Override'])
             ->assertConflict()->assertJsonPath('message', 'Full verified payment is required before enrollment approval.');
@@ -43,13 +43,13 @@ class EnrollmentApprovalTest extends TestCase
     public function test_partial_payment_stays_pending_until_the_verified_balance_is_complete(): void
     {
         $enrollment = $this->enrollment(0.30);
-        $staff = User::factory()->staff()->create();
+        $teacher = User::factory()->teacher()->create();
         Sanctum::actingAs($enrollment->student);
         $firstId = $this->postJson('/api/payments', [
             'enrollment_id' => $enrollment->id, 'amount' => 0.10, 'payment_method' => 'cash',
         ])->assertCreated()->json('data.id');
 
-        Sanctum::actingAs($staff);
+        Sanctum::actingAs($teacher);
         $this->postJson("/api/admin/payments/{$firstId}/verify")->assertOk();
         $this->assertDatabaseHas('payments', ['id' => $firstId, 'status' => 'verified']);
         $this->assertDatabaseHas('enrollments', ['id' => $enrollment->id, 'status' => 'pending']);
@@ -60,7 +60,7 @@ class EnrollmentApprovalTest extends TestCase
         $secondId = $this->postJson('/api/payments', [
             'enrollment_id' => $enrollment->id, 'amount' => 0.20, 'payment_method' => 'cash',
         ])->assertCreated()->json('data.id');
-        Sanctum::actingAs($staff);
+        Sanctum::actingAs($teacher);
         $this->postJson("/api/admin/payments/{$secondId}/verify")->assertOk();
 
         $this->assertDatabaseHas('payments', ['id' => $secondId, 'status' => 'verified']);
@@ -73,12 +73,12 @@ class EnrollmentApprovalTest extends TestCase
     public function test_rejected_payment_can_be_resubmitted_without_approving_the_enrollment_early(): void
     {
         $enrollment = $this->enrollment();
-        $staff = User::factory()->staff()->create();
+        $teacher = User::factory()->teacher()->create();
         Sanctum::actingAs($enrollment->student);
         $firstId = $this->postJson('/api/payments', [
             'enrollment_id' => $enrollment->id, 'amount' => 100, 'payment_method' => 'cash',
         ])->assertCreated()->json('data.id');
-        Sanctum::actingAs($staff);
+        Sanctum::actingAs($teacher);
         $this->postJson("/api/admin/payments/{$firstId}/reject", ['remarks' => 'Payment not received.'])->assertOk();
         $this->assertDatabaseHas('payments', ['id' => $firstId, 'status' => 'rejected']);
         $this->assertDatabaseHas('enrollments', ['id' => $enrollment->id, 'status' => 'pending']);
@@ -87,18 +87,18 @@ class EnrollmentApprovalTest extends TestCase
         $secondId = $this->postJson('/api/payments', [
             'enrollment_id' => $enrollment->id, 'amount' => 100, 'payment_method' => 'cash',
         ])->assertCreated()->json('data.id');
-        Sanctum::actingAs($staff);
+        Sanctum::actingAs($teacher);
         $this->postJson("/api/admin/payments/{$secondId}/verify")->assertOk();
 
         $this->assertDatabaseHas('payments', ['id' => $secondId, 'status' => 'verified']);
         $this->assertDatabaseHas('enrollments', ['id' => $enrollment->id, 'status' => 'approved']);
     }
 
-    public function test_staff_can_approve_an_enrollment_with_full_verified_payment(): void
+    public function test_teachers_can_approve_an_enrollment_with_full_verified_payment(): void
     {
         $enrollment = $this->enrollment();
         $enrollment->payments()->create(['amount' => 100, 'status' => 'verified', 'payment_method' => 'cash']);
-        Sanctum::actingAs(User::factory()->staff()->create());
+        Sanctum::actingAs(User::factory()->teacher()->create());
 
         $this->postJson("/api/admin/enrollments/{$enrollment->id}/approve")
             ->assertOk()->assertJsonPath('data.status', 'approved');
@@ -109,7 +109,7 @@ class EnrollmentApprovalTest extends TestCase
     public function test_free_course_can_be_approved_without_a_payment(): void
     {
         $enrollment = $this->enrollment(0);
-        Sanctum::actingAs(User::factory()->staff()->create());
+        Sanctum::actingAs(User::factory()->teacher()->create());
 
         $this->postJson("/api/admin/enrollments/{$enrollment->id}/approve")->assertOk();
 

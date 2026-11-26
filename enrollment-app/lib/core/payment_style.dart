@@ -2,26 +2,35 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-const _okColor = AppColors.ink;
-const _badColor = AppColors.error;
-
-/// Icon, color and label for a payment status.
+/// Icon, color and label for a payment status. Pass [method] so a failed ABA
+/// checkout reads "Not completed" instead of looking like the school rejected it.
 ({IconData icon, Color color, String label}) paymentStatusStyle(
-  String status,
-) => switch (status) {
+  String status, {
+  String? method,
+}) => switch (status) {
+  'rejected' when method == 'aba_payway' => (
+    icon: Icons.remove_circle_outline_rounded,
+    color: AppColors.error,
+    label: 'Not completed',
+  ),
+  'cancelled' => (
+    icon: Icons.block_rounded,
+    color: AppColors.muted,
+    label: 'Cancelled',
+  ),
   'verified' => (
     icon: Icons.check_circle_rounded,
-    color: _okColor,
+    color: AppColors.success,
     label: 'Verified',
   ),
   'rejected' => (
     icon: Icons.cancel_rounded,
-    color: _badColor,
+    color: AppColors.error,
     label: 'Rejected',
   ),
   _ => (
     icon: Icons.hourglass_top_rounded,
-    color: AppColors.muted,
+    color: AppColors.warning,
     label: 'Pending',
   ),
 };

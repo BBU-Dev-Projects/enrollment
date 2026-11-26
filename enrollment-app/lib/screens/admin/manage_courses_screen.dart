@@ -54,6 +54,13 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
     if (mounted) context.read<ManageCoursesProvider>().load();
   }
 
+  Future<void> _openContent(Course course) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => CourseContentScreen(course: course)),
+    );
+    if (mounted) context.read<ManageCoursesProvider>().load();
+  }
+
   Future<void> _toggle(Course c) async {
     final tr = context.translations.tr;
     final messenger = ScaffoldMessenger.of(context);
@@ -251,126 +258,135 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
         onTap: () => _openForm(c),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 14, 4, 14),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Opacity(
-                opacity: c.isActive ? 1 : 0.5,
-                child: CourseThumb(
-                  category: c.category,
-                  url: c.thumbnailUrl,
-                  width: 60,
-                  height: 60,
-                  accent: AppColors.muted,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      c.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+              Row(
+                children: [
+                  Opacity(
+                    opacity: c.isActive ? 1 : 0.5,
+                    child: CourseThumb(
+                      category: c.category,
+                      url: c.thumbnailUrl,
+                      width: 60,
+                      height: 60,
+                      accent: AppColors.muted,
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${context.tr(c.categoryLabel)} · ${context.tr(c.level)}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.muted,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 4,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          c.feeText,
-                          style: theme.textTheme.bodySmall?.copyWith(
+                          c.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                         ),
+                        const SizedBox(height: 6),
                         Text(
-                          scheduleText,
+                          '${context.tr(c.categoryLabel)} · ${context.tr(c.level)}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: AppColors.muted,
                           ),
                         ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 4,
+                          children: [
+                            Text(
+                              c.feeText,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              scheduleText,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: AppColors.muted,
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
-                  ],
-                ),
-              ),
-              PopupMenuButton<String>(
-                onSelected: (v) {
-                  switch (v) {
-                    case 'edit':
-                      _openForm(c);
-                    case 'schedules':
-                      Navigator.of(context)
-                          .push(
-                            MaterialPageRoute(
-                              builder: (_) => ManageSchedulesScreen(course: c),
-                            ),
-                          )
-                          .then((_) {
-                            // schedule counts may have changed
-                            if (mounted) {
-                              // ignore: use_build_context_synchronously
-                              context.read<ManageCoursesProvider>().load();
-                            }
-                          });
-                    case 'content':
-                      Navigator.of(context)
-                          .push(
-                            MaterialPageRoute(
-                              builder: (_) => CourseContentScreen(course: c),
-                            ),
-                          )
-                          .then((_) {
-                            if (mounted) {
-                              // ignore: use_build_context_synchronously
-                              context.read<ManageCoursesProvider>().load();
-                            }
-                          });
-                    case 'toggle':
-                      _toggle(c);
-                    case 'delete':
-                      _delete(c);
-                  }
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(value: 'edit', child: Text(context.tr('Edit'))),
-                  PopupMenuItem(
-                    value: 'schedules',
-                    child: Text(context.tr('Manage schedules')),
                   ),
-                  PopupMenuItem(
-                    value: 'content',
-                    child: Text(context.tr('Lessons & materials')),
-                  ),
-                  PopupMenuItem(
-                    value: 'toggle',
-                    child: Text(
-                      c.isActive
-                          ? context.tr('Move to draft')
-                          : context.tr('Publish course'),
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Text(
-                      context.tr('Delete'),
-                      style: TextStyle(color: AppColors.error),
-                    ),
+                  PopupMenuButton<String>(
+                    onSelected: (v) {
+                      switch (v) {
+                        case 'edit':
+                          _openForm(c);
+                        case 'schedules':
+                          Navigator.of(context)
+                              .push(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      ManageSchedulesScreen(course: c),
+                                ),
+                              )
+                              .then((_) {
+                                // schedule counts may have changed
+                                if (mounted) {
+                                  // ignore: use_build_context_synchronously
+                                  context.read<ManageCoursesProvider>().load();
+                                }
+                              });
+                        case 'content':
+                          _openContent(c);
+                        case 'toggle':
+                          _toggle(c);
+                        case 'delete':
+                          _delete(c);
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      PopupMenuItem(
+                        value: 'edit',
+                        child: Text(context.tr('Edit')),
+                      ),
+                      PopupMenuItem(
+                        value: 'schedules',
+                        child: Text(context.tr('Manage schedules')),
+                      ),
+                      PopupMenuItem(
+                        value: 'content',
+                        child: Text(context.tr('Lessons & materials')),
+                      ),
+                      PopupMenuItem(
+                        value: 'toggle',
+                        child: Text(
+                          c.isActive
+                              ? context.tr('Move to draft')
+                              : context.tr('Publish course'),
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: Text(
+                          context.tr('Delete'),
+                          style: TextStyle(color: AppColors.error),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 12, right: 10),
+                child: OutlinedButton.icon(
+                  onPressed: () => _openContent(c),
+                  icon: const Icon(Icons.upload_file_outlined, size: 20),
+                  label: Text(
+                    context.tr('Lessons & materials'),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
               ),
             ],
           ),

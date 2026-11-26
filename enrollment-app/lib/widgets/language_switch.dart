@@ -134,59 +134,70 @@ class _Segment extends StatelessWidget {
 /// Bottom sheet used from the profile page.
 Future<void> showLanguageSheet(BuildContext context) => showModalBottomSheet(
   context: context,
+  isScrollControlled: true,
   showDragHandle: true,
   useSafeArea: true,
   backgroundColor: Colors.white,
   constraints: const BoxConstraints(maxWidth: 560),
   builder: (sheetContext) {
     final current = Localizations.localeOf(sheetContext).languageCode;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-            child: Text(
-              sheetContext.tr('Choose language'),
-              style: Theme.of(
-                sheetContext,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ),
-          for (final language in _languages) ...[
-            ListTile(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(
-                  color: language.code == current
-                      ? AppColors.ink
-                      : AppColors.line,
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.75,
+      ),
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+                child: Text(
+                  sheetContext.tr('Choose language'),
+                  style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-              tileColor: language.code == current
-                  ? AppColors.selected
-                  : Colors.white,
-              leading: FlagIcon(language: language.code, width: 36),
-              title: Text(
-                language.name,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              subtitle: language.name == language.english
-                  ? null
-                  : Text(language.english),
-              trailing: language.code == current
-                  ? const Icon(Icons.check_circle_rounded, color: AppColors.ink)
-                  : null,
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                context.read<LanguageProvider>().setLanguage(language.code);
-              },
-            ),
-            const SizedBox(height: 8),
-          ],
-        ],
+              for (final language in _languages) ...[
+                ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(
+                      color: language.code == current
+                          ? AppColors.ink
+                          : AppColors.line,
+                    ),
+                  ),
+                  tileColor: language.code == current
+                      ? AppColors.selected
+                      : Colors.white,
+                  leading: FlagIcon(language: language.code, width: 36),
+                  title: Text(
+                    language.name,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: language.name == language.english
+                      ? null
+                      : Text(language.english),
+                  trailing: language.code == current
+                      ? const Icon(
+                          Icons.check_circle_rounded,
+                          color: AppColors.ink,
+                        )
+                      : null,
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    context.read<LanguageProvider>().setLanguage(language.code);
+                  },
+                ),
+                const SizedBox(height: 8),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   },

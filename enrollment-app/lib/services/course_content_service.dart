@@ -15,7 +15,7 @@ class CourseContentService {
   Future<List<CourseLesson>> fetchMaterials(int courseId) async =>
       _lessons(await _api.get('/courses/$courseId/materials'));
 
-  // ---- Admin and staff ----
+  // ---- Admin and teachers ----
 
   Future<List<CourseLesson>> fetchLessons(int courseId) async =>
       _lessons(await _api.get('/admin/courses/$courseId/lessons'));

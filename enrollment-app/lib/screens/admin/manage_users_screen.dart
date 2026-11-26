@@ -191,7 +191,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                   selected: _role == null,
                   onTap: () => _setRole(null),
                 ),
-                for (final r in const ['student', 'staff', 'admin']) ...[
+                for (final r in const ['student', 'teacher', 'admin']) ...[
                   const SizedBox(width: 10),
                   CategoryChip(
                     label: context.tr(roleStyle(r).label),
@@ -250,7 +250,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
       if (_loading) const LinearProgressIndicator(),
 
       if (_role == null)
-        for (final role in const ['admin', 'staff', 'student']) ...[
+        for (final role in const ['admin', 'teacher', 'student']) ...[
           if (_items.any((user) => user.role == role)) ...[
             Padding(
               padding: const EdgeInsets.only(top: 12, bottom: 12),

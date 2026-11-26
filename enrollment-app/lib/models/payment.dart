@@ -17,7 +17,7 @@ class Payment {
   final String? gatewayTransactionId;
   final String? gatewayStatus;
 
-  /// Only sent on the staff endpoints (the enrollment's student and course).
+  /// Only sent on the management endpoints (the enrollment's student and course).
   final String? studentName;
   final String? studentEmail;
   final String? courseTitle;

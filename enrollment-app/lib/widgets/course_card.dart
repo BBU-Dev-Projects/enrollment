@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
 import '../core/app_localizations.dart';
 import '../models/course.dart';
+import 'course_price.dart';
 import 'course_thumb.dart';
 
 class CourseCard extends StatelessWidget {
@@ -76,26 +77,7 @@ class CourseCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              const Divider(),
-              const SizedBox(height: 12),
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 6,
-                children: [
-                  Text(
-                    course.feeText,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    context.tr('per course'),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.muted,
-                    ),
-                  ),
-                ],
-              ),
+              CoursePrice(price: course.feeText),
             ],
           ),
         ),

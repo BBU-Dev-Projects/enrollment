@@ -17,6 +17,7 @@ import '../../widgets/gradient_scaffold.dart';
 import '../../widgets/list_page_view.dart';
 import '../../widgets/paginated_list.dart';
 import '../../widgets/schedule_card.dart';
+import 'course_content_screen.dart';
 import 'schedule_form_screen.dart';
 
 class ManageSchedulesScreen extends StatefulWidget {
@@ -285,6 +286,19 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
                     : context.tr('Add a class, then publish when ready.'),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: AppColors.muted,
+                ),
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => CourseContentScreen(course: widget.course),
+                  ),
+                ),
+                icon: const Icon(Icons.upload_file_outlined),
+                label: Text(
+                  context.tr('Lessons & materials'),
+                  textAlign: TextAlign.center,
                 ),
               ),
               const SizedBox(height: 16),
