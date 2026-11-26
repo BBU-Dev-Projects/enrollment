@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-
-import '../../widgets/app_toast.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/app_localizations.dart';
 import '../../providers/auth_provider.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/error_banner.dart';
-import '../../widgets/profile_photo_field.dart';
 import '../../widgets/gradient_scaffold.dart';
+import '../../widgets/profile_photo_field.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -42,6 +42,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _save() async {
+    final tr = context.translations.tr;
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
 
@@ -64,7 +65,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     if (error == null) {
       navigator.pop();
-      messenger.showSnackBar(AppToast('Profile updated.'));
+      messenger.showSnackBar(AppToast(tr('Profile updated.')));
     } else {
       setState(() {
         _saving = false;
@@ -78,7 +79,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final user = context.watch<AuthProvider>().user!;
 
     return GradientScaffold(
-      appBar: AppBar(title: const Text('Edit profile')),
+      appBar: AppBar(title: Text(context.tr('Edit profile'))),
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
@@ -111,14 +112,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       onChanged: (_) => setState(() {}),
                       textInputAction: TextInputAction.next,
                       textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Full name',
-                        hintText: 'Enter your full name',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Full name'),
+                        hintText: context.tr('Enter your full name'),
                         prefixIcon: Icon(Icons.person_outline),
                         border: OutlineInputBorder(),
                       ),
                       validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Enter your name'
+                          ? context.tr('Enter your name')
                           : null,
                     ),
                     const SizedBox(height: 16),
@@ -126,9 +127,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       controller: _phoneCtrl,
                       keyboardType: TextInputType.phone,
                       textInputAction: TextInputAction.done,
-                      decoration: const InputDecoration(
-                        labelText: 'Phone',
-                        hintText: 'Enter your phone number',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Phone'),
+                        hintText: context.tr('Enter your phone number'),
                         prefixIcon: Icon(Icons.phone_outlined),
                         border: OutlineInputBorder(),
                       ),
@@ -137,10 +138,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     TextFormField(
                       initialValue: user.email,
                       enabled: false,
-                      decoration: const InputDecoration(
-                        labelText: 'Email',
-                        hintText: 'Enter your Gmail address',
-                        helperText: 'Email cannot be changed',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Email'),
+                        hintText: context.tr('Enter your Gmail address'),
+                        helperText: context.tr('Email cannot be changed'),
                         prefixIcon: Icon(Icons.email_outlined),
                         border: OutlineInputBorder(),
                       ),
@@ -154,7 +155,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               width: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Text('Save'),
+                          : Text(context.tr('Save')),
                     ),
                   ],
                 ),

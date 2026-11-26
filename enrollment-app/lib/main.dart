@@ -9,11 +9,13 @@ import 'providers/catalog_provider.dart';
 import 'providers/enrollments_provider.dart';
 import 'providers/admin_enrollments_provider.dart';
 import 'providers/dashboard_provider.dart';
+import 'providers/language_provider.dart';
 import 'providers/manage_courses_provider.dart';
 
 void main() => runApp(
   MultiProvider(
     providers: [
+      ChangeNotifierProvider(create: (_) => LanguageProvider()..restore()),
       ChangeNotifierProvider(create: (_) => AuthProvider()..restore()),
       ChangeNotifierProvider(create: (_) => CatalogProvider()),
       ChangeNotifierProvider(create: (_) => EnrollmentsProvider()),

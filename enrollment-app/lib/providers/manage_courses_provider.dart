@@ -17,6 +17,7 @@ class ManageCoursesProvider extends ChangeNotifier {
   bool get isLoading => _loading;
   String? get error => _error;
   String get status => _status;
+  String get search => _search;
   int get total => _all.length;
 
   /// The list after the status chip and the search box are applied.

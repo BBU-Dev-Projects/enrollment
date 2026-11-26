@@ -1,3 +1,4 @@
+import 'course_lesson.dart';
 import 'schedule.dart';
 
 class Course {
@@ -13,6 +14,13 @@ class Course {
   final bool isActive;
   final int? schedulesCount;
   final List<Schedule> schedules; // only filled by GET /courses/{id}
+  final List<String> learningOutcomes;
+  final List<String> includedItems;
+  final String? previewVideoUrl;
+  final bool hasCertificate;
+  final int? lessonsCount;
+  final int? materialsCount;
+  final List<CourseLesson> lessons; // public outline from GET /courses/{id}
 
   const Course({
     required this.id,
@@ -27,6 +35,13 @@ class Course {
     this.isActive = true,
     this.schedulesCount,
     this.schedules = const [],
+    this.learningOutcomes = const [],
+    this.includedItems = const [],
+    this.previewVideoUrl,
+    this.hasCertificate = false,
+    this.lessonsCount,
+    this.materialsCount,
+    this.lessons = const [],
   });
 
   bool get isEnglish => category == 'english';
@@ -65,6 +80,25 @@ class Course {
     schedulesCount: (json['schedules_count'] as num?)?.toInt(),
     schedules: ((json['schedules'] as List?) ?? const [])
         .map((e) => Schedule.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    learningOutcomes: ((json['learning_outcomes'] as List?) ?? const [])
+        .whereType<String>()
+        .where((e) => e.trim().isNotEmpty)
+        .toList(),
+    includedItems: ((json['included_items'] as List?) ?? const [])
+        .whereType<String>()
+        .map((item) => item.trim())
+        .where((item) => item.isNotEmpty)
+        .toList(),
+    previewVideoUrl:
+        (json['preview_video_url'] as String?)?.trim().isEmpty == true
+        ? null
+        : json['preview_video_url'] as String?,
+    hasCertificate: _asBool(json['has_certificate'], false),
+    lessonsCount: (json['lessons_count'] as num?)?.toInt(),
+    materialsCount: (json['materials_count'] as num?)?.toInt(),
+    lessons: ((json['lessons'] as List?) ?? const [])
+        .map((e) => CourseLesson.fromJson(e as Map<String, dynamic>))
         .toList(),
   );
 }

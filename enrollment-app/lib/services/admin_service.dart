@@ -1,4 +1,5 @@
 import '../core/api_client.dart';
+import '../core/constants.dart';
 import '../models/dashboard_stats.dart';
 import '../models/enrollment.dart';
 
@@ -21,7 +22,7 @@ class AdminService {
         'status': ?status,
         if (search != null && search.isNotEmpty) 'search': search,
         'page': '$page',
-        'per_page': '20',
+        'per_page': '${AppConstants.pageSize}',
       },
     );
 

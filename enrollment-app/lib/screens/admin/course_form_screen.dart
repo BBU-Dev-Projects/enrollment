@@ -1,23 +1,23 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-
-import '../../widgets/app_toast.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/api_exception.dart';
 import '../../core/app_colors.dart';
+import '../../core/app_localizations.dart';
 import '../../models/course.dart';
 import '../../models/course_category.dart';
 import '../../providers/auth_provider.dart';
-import '../../services/category_service.dart';
-import '../../core/api_exception.dart';
 import '../../providers/manage_courses_provider.dart';
+import '../../services/category_service.dart';
+import '../../widgets/app_dropdown_field.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/course_thumb.dart';
 import '../../widgets/error_banner.dart';
-import '../../widgets/app_dropdown_field.dart';
 import '../../widgets/gradient_scaffold.dart';
-import 'category_form_screen.dart';
+import 'category_form_dialog.dart';
 import 'manage_schedules_screen.dart';
 
 class CourseFormScreen extends StatefulWidget {
@@ -98,15 +98,13 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
         _loadingCategories = false;
         _categoryError = error is ApiException
             ? error.message
-            : 'Could not load categories.';
+            : context.tr('Could not load categories.');
       });
     }
   }
 
   Future<void> _newCategory() async {
-    final category = await Navigator.of(context).push<CourseCategory>(
-      MaterialPageRoute(builder: (_) => const CategoryFormScreen()),
-    );
+    final category = await showCategoryFormDialog(context);
     if (category != null && mounted) {
       await _loadCategories(selected: category.slug);
     }
@@ -122,6 +120,7 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
   }
 
   Future<void> _pickPhoto() async {
+    final tr = context.translations.tr;
     try {
       final file = await _picker.pickImage(
         source: ImageSource.gallery,
@@ -134,7 +133,7 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
       if (!mounted) return;
 
       if (bytes.length > 5 * 1024 * 1024) {
-        setState(() => _error = 'That photo is too large (max 5 MB).');
+        setState(() => _error = tr('That photo is too large (max 5 MB).'));
         return;
       }
 
@@ -144,11 +143,14 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
         _error = null;
       });
     } catch (_) {
-      if (mounted) setState(() => _error = 'Could not open the photo picker.');
+      if (mounted) {
+        setState(() => _error = tr('Could not open the photo picker.'));
+      }
     }
   }
 
-  Future<void> _save({bool setUpClass = false}) async {
+  Future<void> _next() async {
+    final tr = context.translations.tr;
     if (_saving) return;
     if (_loadingCategories || _categoryError != null || _categories.isEmpty) {
       return;
@@ -179,20 +181,17 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
     if (!mounted) return;
 
     if (result.error == null && result.course != null) {
-      if (_isEdit && !setUpClass) {
-        navigator.pop(true);
-      } else {
-        navigator.pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => ManageSchedulesScreen(
-              course: result.course!,
-              setUpFirstClass: true,
-            ),
+      navigator.pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => ManageSchedulesScreen(
+            course: result.course!,
+            setUpFirstClass: true,
+            courseSetup: true,
           ),
-        );
-      }
+        ),
+      );
       messenger.showSnackBar(
-        AppToast(_isEdit ? 'Course updated.' : 'Course created.'),
+        AppToast(_isEdit ? tr('Course updated.') : tr('Course created.')),
       );
     } else {
       setState(() {
@@ -206,9 +205,18 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
   Widget build(BuildContext context) {
     final levels = {..._levelOptions, _level}.toList();
     final hasImage = _bytes != null || widget.course?.thumbnailUrl != null;
+    final canSave =
+        !_saving &&
+        !_loadingCategories &&
+        _categoryError == null &&
+        _categories.isNotEmpty;
 
     return GradientScaffold(
-      appBar: AppBar(title: Text(_isEdit ? 'Edit course' : 'New course')),
+      appBar: AppBar(
+        title: Text(
+          _isEdit ? context.tr('Edit course') : context.tr('New course'),
+        ),
+      ),
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
@@ -251,7 +259,9 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                             onPressed: _saving ? null : _pickPhoto,
                             icon: const Icon(Icons.photo_camera_outlined),
                             label: Text(
-                              hasImage ? 'Change photo' : 'Add photo',
+                              hasImage
+                                  ? context.tr('Change photo')
+                                  : context.tr('Add photo'),
                             ),
                           ),
                         ),
@@ -266,13 +276,13 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                       controller: _titleCtrl,
                       textInputAction: TextInputAction.next,
                       textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Course title',
-                        hintText: 'Enter the course title',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Course title'),
+                        hintText: context.tr('Enter the course title'),
                         prefixIcon: Icon(Icons.title),
                       ),
                       validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Enter a title'
+                          ? context.tr('Enter a title')
                           : null,
                     ),
                     const SizedBox(height: 16),
@@ -289,16 +299,16 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                                 ErrorBanner(_categoryError!),
                                 TextButton(
                                   onPressed: _loadCategories,
-                                  child: const Text('Retry categories'),
+                                  child: Text(context.tr('Retry categories')),
                                 ),
                               ] else if (_categories.isEmpty)
-                                const Text('No categories yet.')
+                                Text(context.tr('No categories yet.'))
                               else
                                 AppDropdownField<String>(
                                   key: ValueKey(_category),
                                   initialValue: _category,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Category',
+                                  decoration: InputDecoration(
+                                    labelText: context.tr('Category'),
                                     prefixIcon: Icon(Icons.category_outlined),
                                   ),
                                   items: [
@@ -309,7 +319,7 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                                       ),
                                   ],
                                   validator: (value) => value == null
-                                      ? 'Select a category'
+                                      ? context.tr('Select a category')
                                       : null,
                                   onChanged: _saving
                                       ? null
@@ -325,7 +335,7 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                           Padding(
                             padding: const EdgeInsets.only(top: 4),
                             child: IconButton.filledTonal(
-                              tooltip: 'Add category',
+                              tooltip: context.tr('Add category'),
                               onPressed: _saving || _loadingCategories
                                   ? null
                                   : _newCategory,
@@ -338,13 +348,16 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                     const SizedBox(height: 16),
                     AppDropdownField<String>(
                       initialValue: _level,
-                      decoration: const InputDecoration(
-                        labelText: 'Level',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Level'),
                         prefixIcon: Icon(Icons.stairs_outlined),
                       ),
                       items: [
                         for (final l in levels)
-                          DropdownMenuItem(value: l, child: Text(l)),
+                          DropdownMenuItem(
+                            value: l,
+                            child: Text(context.tr(l)),
+                          ),
                       ],
                       onChanged: (v) => setState(() => _level = v ?? _level),
                     ),
@@ -359,15 +372,19 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                               decimal: true,
                             ),
                             textInputAction: TextInputAction.next,
-                            decoration: const InputDecoration(
-                              labelText: 'Fee (USD)',
-                              hintText: 'e.g. 100.00',
+                            decoration: InputDecoration(
+                              labelText: context.tr('Fee (USD)'),
+                              hintText: context.tr('e.g. 100.00'),
                               prefixIcon: Icon(Icons.attach_money),
                             ),
                             validator: (v) {
                               final n = double.tryParse((v ?? '').trim());
-                              if (n == null) return 'Enter a number';
-                              if (n < 0 || n > 99999) return '0 to 99999';
+                              if (n == null) {
+                                return context.tr('Enter a number');
+                              }
+                              if (n < 0 || n > 99999) {
+                                return context.tr('0 to 99999');
+                              }
                               return null;
                             },
                           ),
@@ -378,15 +395,17 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                             controller: _durationCtrl,
                             keyboardType: TextInputType.number,
                             textInputAction: TextInputAction.next,
-                            decoration: const InputDecoration(
-                              labelText: 'Duration (months)',
-                              hintText: 'e.g. 3',
+                            decoration: InputDecoration(
+                              labelText: context.tr('Duration (months)'),
+                              hintText: context.tr('e.g. 3'),
                               prefixIcon: Icon(Icons.schedule),
                             ),
                             validator: (v) {
                               final n = int.tryParse((v ?? '').trim());
-                              if (n == null) return 'Enter a number';
-                              if (n < 1 || n > 60) return '1 to 60';
+                              if (n == null) {
+                                return context.tr('Enter a number');
+                              }
+                              if (n < 1 || n > 60) return context.tr('1 to 60');
                               return null;
                             },
                           ),
@@ -394,57 +413,21 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    if (_isEdit) ...[
-                      Card(
-                        margin: EdgeInsets.zero,
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(
-                                'Teacher & class dates',
-                                style: Theme.of(context).textTheme.titleSmall,
-                              ),
-                              const SizedBox(height: 12),
-                              OutlinedButton.icon(
-                                onPressed:
-                                    _saving ||
-                                        _loadingCategories ||
-                                        _categoryError != null ||
-                                        _categories.isEmpty
-                                    ? null
-                                    : () => _save(setUpClass: true),
-                                icon: const Icon(Icons.event_outlined),
-                                label: const Text('Save and set up class'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
                     TextFormField(
                       controller: _descCtrl,
                       minLines: 3,
                       maxLines: 6,
                       maxLength: 5000,
                       textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        labelText: 'Description',
-                        hintText: 'Enter a course description',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Description'),
+                        hintText: context.tr('Enter a course description'),
                         alignLabelWithHint: true,
                       ),
                     ),
                     const SizedBox(height: 24),
                     FilledButton(
-                      onPressed:
-                          _saving ||
-                              _loadingCategories ||
-                              _categoryError != null ||
-                              _categories.isEmpty
-                          ? null
-                          : () => _save(),
+                      onPressed: canSave ? _next : null,
                       child: _saving
                           ? const SizedBox(
                               height: 20,
@@ -454,7 +437,7 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                                 color: Colors.white,
                               ),
                             )
-                          : Text(_isEdit ? 'Save' : 'Next'),
+                          : Text(context.tr('Next')),
                     ),
                   ],
                 ),

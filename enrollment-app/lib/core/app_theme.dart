@@ -27,7 +27,11 @@ class AppTheme {
           surfaceContainerHighest: AppColors.surface,
           surfaceTint: Colors.transparent,
         );
-    final base = ThemeData(useMaterial3: true, colorScheme: scheme);
+    final base = ThemeData(
+      useMaterial3: true,
+      colorScheme: scheme,
+      fontFamilyFallback: const ['NotoSansKhmer'],
+    );
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
     );

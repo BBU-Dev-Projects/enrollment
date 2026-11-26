@@ -99,7 +99,7 @@ void main() {
       ),
     );
     final logout = find.widgetWithText(OutlinedButton, 'Log out');
-    await tester.ensureVisible(logout);
+    await tester.scrollUntilVisible(logout, 200);
     await tester.pumpAndSettle();
     await tester.tap(logout);
     await tester.pumpAndSettle();

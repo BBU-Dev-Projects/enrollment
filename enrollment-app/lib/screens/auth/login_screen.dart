@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-
-import '../../widgets/app_toast.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/app_localizations.dart';
 import '../../providers/auth_provider.dart';
-import '../../widgets/error_banner.dart';
-import '../../widgets/auth_layout.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/auth_field.dart';
+import '../../widgets/auth_layout.dart';
+import '../../widgets/error_banner.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -39,6 +39,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _submit() async {
+    final tr = context.translations.tr;
     if (context.read<AuthProvider>().isBusy) return;
     setState(() => _submitted = true);
     if (!_formKey.currentState!.validate()) return;
@@ -51,7 +52,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _passwordCtrl.text,
     );
     if (success && messenger.mounted) {
-      messenger.showSnackBar(AppToast('Signed in successfully'));
+      messenger.showSnackBar(AppToast(tr('Signed in successfully')));
     }
   }
 
@@ -59,8 +60,8 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     return AuthLayout(
-      title: 'Welcome back',
-      subtitle: 'Sign in to continue.',
+      title: context.tr('Welcome back'),
+      subtitle: context.tr('Sign in to continue.'),
       child: AutofillGroup(
         child: Form(
           key: _formKey,
@@ -75,7 +76,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 16),
               ],
               AuthField(
-                label: 'Email address',
+                label: context.tr('Email address'),
                 child: TextFormField(
                   controller: _emailCtrl,
                   autofillHints: const [AutofillHints.email],
@@ -83,21 +84,23 @@ class _LoginScreenState extends State<LoginScreen> {
                   enableSuggestions: false,
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    hintText: 'Enter your Gmail address',
+                  decoration: InputDecoration(
+                    hintText: context.tr('Enter your Gmail address'),
                     prefixIcon: Icon(Icons.email_outlined),
                   ),
                   validator: (v) {
                     final t = v?.trim() ?? '';
-                    if (t.isEmpty) return 'Enter your email';
-                    if (!t.contains('@')) return 'Enter a valid email';
+                    if (t.isEmpty) return context.tr('Enter your email');
+                    if (!t.contains('@')) {
+                      return context.tr('Enter a valid email');
+                    }
                     return null;
                   },
                 ),
               ),
               const SizedBox(height: 16),
               AuthField(
-                label: 'Password',
+                label: context.tr('Password'),
                 child: TextFormField(
                   controller: _passwordCtrl,
                   autofillHints: const [AutofillHints.password],
@@ -107,11 +110,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   textInputAction: TextInputAction.done,
                   onFieldSubmitted: (_) => _submit(),
                   decoration: InputDecoration(
-                    hintText: 'Enter your password',
+                    hintText: context.tr('Enter your password'),
 
                     prefixIcon: const Icon(Icons.lock_outline),
                     suffixIcon: IconButton(
-                      tooltip: _obscure ? 'Show password' : 'Hide password',
+                      tooltip: _obscure
+                          ? context.tr('Show password')
+                          : context.tr('Hide password'),
                       icon: Icon(
                         _obscure
                             ? Icons.visibility_outlined
@@ -120,8 +125,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       onPressed: () => setState(() => _obscure = !_obscure),
                     ),
                   ),
-                  validator: (v) =>
-                      (v == null || v.isEmpty) ? 'Enter your password' : null,
+                  validator: (v) => (v == null || v.isEmpty)
+                      ? context.tr('Enter your password')
+                      : null,
                 ),
               ),
               const SizedBox(height: 24),
@@ -136,11 +142,11 @@ class _LoginScreenState extends State<LoginScreen> {
                           color: Colors.white,
                         ),
                       )
-                    : const Text('Sign in'),
+                    : Text(context.tr('Sign in')),
               ),
               const SizedBox(height: 24),
-              const Text(
-                "Don't have an account?",
+              Text(
+                context.tr("Don't have an account?"),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Color(0xFF737373)),
               ),
@@ -152,7 +158,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           builder: (_) => const RegisterScreen(),
                         ),
                       ),
-                child: const Text('Sign up'),
+                child: Text(context.tr('Sign up')),
               ),
             ],
           ),

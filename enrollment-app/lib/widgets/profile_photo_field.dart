@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../core/app_colors.dart';
+import '../core/app_localizations.dart';
 import 'user_avatar.dart';
 
 class ProfilePhotoField extends StatefulWidget {
@@ -33,6 +34,7 @@ class _ProfilePhotoFieldState extends State<ProfilePhotoField> {
   String? _error;
 
   Future<void> _pick() async {
+    final tr = context.translations.tr;
     if (_picking) return;
     setState(() => _picking = true);
     try {
@@ -45,7 +47,7 @@ class _ProfilePhotoFieldState extends State<ProfilePhotoField> {
       final bytes = await file.readAsBytes();
       if (!mounted) return;
       if (bytes.length > 5 * 1024 * 1024) {
-        setState(() => _error = 'Choose a photo under 5 MB.');
+        setState(() => _error = tr('Choose a photo under 5 MB.'));
         return;
       }
       setState(() {
@@ -55,7 +57,7 @@ class _ProfilePhotoFieldState extends State<ProfilePhotoField> {
       });
       widget.onChanged(file, false);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Could not open photos.');
+      if (mounted) setState(() => _error = tr('Could not open photos.'));
     } finally {
       if (mounted) setState(() => _picking = false);
     }
@@ -66,7 +68,9 @@ class _ProfilePhotoFieldState extends State<ProfilePhotoField> {
     final hasPhoto =
         _bytes != null || (!_removed && widget.url?.trim().isNotEmpty == true);
     final canEdit = widget.enabled && !_picking;
-    final label = hasPhoto ? 'Change photo' : 'Add photo';
+    final label = hasPhoto
+        ? context.tr('Change photo')
+        : context.tr('Add photo');
     final showOverlay = widget.enabled && (_hovered || _focused || _picking);
 
     return Column(
@@ -204,7 +208,7 @@ class _ProfilePhotoFieldState extends State<ProfilePhotoField> {
                     widget.onChanged(null, true);
                   }
                 : null,
-            child: const Text('Remove photo'),
+            child: Text(context.tr('Remove photo')),
           ),
         if (_error != null)
           Padding(

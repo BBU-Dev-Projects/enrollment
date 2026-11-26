@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/app_localizations.dart';
 import '../../providers/enrollments_provider.dart';
 import '../../widgets/gradient_background.dart';
 import '../../widgets/pill_nav_bar.dart';
@@ -49,7 +50,9 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         // The Home tab has its own greeting header instead of an app bar.
-        appBar: _index == 0 ? null : AppBar(title: Text(_titles[_index])),
+        appBar: _index == 0
+            ? null
+            : AppBar(title: Text(context.tr(_titles[_index]))),
         body: SafeArea(
           bottom: false,
           child: IndexedStack(

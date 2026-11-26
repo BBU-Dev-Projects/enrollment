@@ -1,6 +1,7 @@
 import 'package:image_picker/image_picker.dart';
 
 import '../core/api_client.dart';
+import '../core/constants.dart';
 import '../models/user.dart';
 
 class UserManageService {
@@ -14,7 +15,12 @@ class UserManageService {
   }) async {
     final res = await _api.get(
       '/admin/users',
-      query: {'role': role, 'search': search, 'page': page, 'per_page': 20},
+      query: {
+        'role': role,
+        'search': search,
+        'page': page,
+        'per_page': AppConstants.pageSize,
+      },
     );
 
     final items = (res['data'] as List)
@@ -36,6 +42,7 @@ class UserManageService {
     required String password,
     required String passwordConfirmation,
     required String role,
+    bool isActive = true,
     XFile? image,
   }) => _save('/admin/users', {
     'name': name,
@@ -43,6 +50,7 @@ class UserManageService {
     'password': password,
     'password_confirmation': passwordConfirmation,
     'role': role,
+    'is_active': isActive,
     if (phone.isNotEmpty) 'phone': phone,
   }, image: image);
 
@@ -53,6 +61,7 @@ class UserManageService {
     required String email,
     required String phone,
     required String role,
+    bool? isActive,
     String? password,
     String? passwordConfirmation,
     String? currentPassword,
@@ -65,6 +74,7 @@ class UserManageService {
       'email': email,
       'phone': phone,
       'role': role,
+      'is_active': ?isActive,
       if (password?.isNotEmpty == true) ...{
         'password': password,
         'password_confirmation': passwordConfirmation,
@@ -87,7 +97,10 @@ class UserManageService {
         : await _api.postMultipart(
             path,
             fields: {
-              for (final entry in fields.entries) entry.key: '${entry.value}',
+              for (final entry in fields.entries)
+                entry.key: entry.value is bool
+                    ? (entry.value as bool ? '1' : '0')
+                    : '${entry.value}',
               if (removeImage && image == null) 'remove_image': '1',
             },
             fileField: image == null ? null : 'image',

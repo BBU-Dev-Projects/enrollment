@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_colors.dart';
+import '../core/app_localizations.dart';
 import '../models/course.dart';
 import 'course_thumb.dart';
 
@@ -48,7 +49,7 @@ class CourseCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          course.categoryLabel,
+                          context.tr(course.categoryLabel),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: AppColors.muted,
                           ),
@@ -63,12 +64,12 @@ class CourseCard extends StatelessWidget {
               const SizedBox(height: 16),
               Text(
                 [
-                  course.level,
-                  course.durationText,
+                  context.tr(course.level),
+                  context.courseDuration(course.durationMonths),
                   if (count != null)
                     count == 0
-                        ? 'No schedules yet'
-                        : '$count ${count == 1 ? 'schedule' : 'schedules'}',
+                        ? context.tr('No schedules yet')
+                        : '$count ${count == 1 ? context.tr('schedule') : context.tr('schedules')}',
                 ].join(' · '),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: AppColors.muted,
@@ -88,7 +89,7 @@ class CourseCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'per course',
+                    context.tr('per course'),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: AppColors.muted,
                     ),
@@ -105,21 +106,28 @@ class CourseCard extends StatelessWidget {
 
 class Tag extends StatelessWidget {
   final String text;
+  final Color backgroundColor;
+  final Color textColor;
 
-  const Tag(this.text, {super.key});
+  const Tag(
+    this.text, {
+    super.key,
+    this.backgroundColor = AppColors.surface,
+    this.textColor = AppColors.muted,
+  });
 
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
-      color: AppColors.surface,
+      color: backgroundColor,
       borderRadius: BorderRadius.circular(6),
     ),
     child: Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 12,
-        color: AppColors.muted,
+        color: textColor,
         fontWeight: FontWeight.w500,
       ),
     ),

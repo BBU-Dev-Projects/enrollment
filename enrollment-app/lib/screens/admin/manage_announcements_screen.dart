@@ -1,18 +1,17 @@
+import '../../widgets/paginated_list.dart';
 import 'package:flutter/material.dart';
-
-import '../../widgets/app_toast.dart';
-
-import '../../widgets/confirmation_dialog.dart';
-
-import '../../widgets/empty_state.dart';
-import '../../widgets/list_page_view.dart';
 
 import '../../core/api_exception.dart';
 import '../../core/app_colors.dart';
+import '../../core/app_localizations.dart';
 import '../../models/managed_announcement.dart';
 import '../../services/announcement_manage_service.dart';
+import '../../widgets/app_toast.dart';
+import '../../widgets/confirmation_dialog.dart';
+import '../../widgets/empty_state.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
+import '../../widgets/list_page_view.dart';
 import 'announcement_form_screen.dart';
 
 class ManageAnnouncementsScreen extends StatefulWidget {
@@ -58,7 +57,7 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load announcements.';
+        _error = context.tr('Could not load announcements.');
         _loading = false;
       });
     }
@@ -72,12 +71,15 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
   }
 
   Future<void> _toggle(ManagedAnnouncement a) async {
+    final tr = context.translations.tr;
     final messenger = ScaffoldMessenger.of(context);
     try {
       await _service.setActive(a.id, !a.isActive);
       messenger.showSnackBar(
         AppToast(
-          a.isActive ? 'Announcement hidden.' : 'Announcement is public.',
+          a.isActive
+              ? tr('Announcement hidden.')
+              : tr('Announcement is public.'),
         ),
       );
       _load();
@@ -85,17 +87,18 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
       messenger.showSnackBar(AppToast(e.message, isError: true));
     } catch (_) {
       messenger.showSnackBar(
-        AppToast('Something went wrong. Please try again.', isError: true),
+        AppToast(tr('Something went wrong. Please try again.'), isError: true),
       );
     }
   }
 
   Future<void> _delete(ManagedAnnouncement a) async {
+    final tr = context.translations.tr;
     final confirmed = await showConfirmationDialog(
       context,
-      title: 'Delete announcement?',
-      message: 'Remove “${a.title}”? This cannot be undone.',
-      confirmLabel: 'Delete',
+      title: tr('Delete announcement?'),
+      message: tr("Remove “{0}”? This cannot be undone.", [a.title]),
+      confirmLabel: tr('Delete'),
       destructive: true,
     );
 
@@ -104,13 +107,13 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await _service.delete(a.id);
-      messenger.showSnackBar(AppToast('Announcement deleted.'));
+      messenger.showSnackBar(AppToast(tr('Announcement deleted.')));
       _load();
     } on ApiException catch (e) {
       messenger.showSnackBar(AppToast(e.message, isError: true));
     } catch (_) {
       messenger.showSnackBar(
-        AppToast('Something went wrong. Please try again.', isError: true),
+        AppToast(tr('Something went wrong. Please try again.'), isError: true),
       );
     }
   }
@@ -118,21 +121,23 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
   @override
   Widget build(BuildContext context) {
     return GradientScaffold(
-      appBar: AppBar(title: const Text('Announcements')),
+      appBar: AppBar(title: Text(context.tr('Announcements'))),
       floatingActionButton: FloatingActionButton.extended(
-        tooltip: 'New announcement',
+        tooltip: context.tr('New announcement'),
         onPressed: () => _openForm(),
         icon: const Icon(Icons.add),
-        label: const Text('New'),
+        label: Text(context.tr('New')),
       ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListPageView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
           emptyState: _error == null && !_loading && _items.isEmpty
-              ? const EmptyState(
-                  message: 'No announcements yet',
-                  description: 'Create an announcement to share an update.',
+              ? EmptyState(
+                  message: context.tr('No announcements yet'),
+                  description: context.tr(
+                    'Create an announcement to share an update.',
+                  ),
                 )
               : null,
           children: [
@@ -141,7 +146,7 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
               TextButton.icon(
                 onPressed: _load,
                 icon: const Icon(Icons.refresh),
-                label: const Text('Try again'),
+                label: Text(context.tr('Try again')),
               ),
             ] else if (_loading && _items.isEmpty)
               const Padding(
@@ -149,26 +154,37 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
                 child: Center(child: CircularProgressIndicator()),
               )
             else
-              for (final isPublic in const [true, false]) ...[
-                if (_items.any((item) => item.isActive == isPublic)) ...[
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12, bottom: 12),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        isPublic ? 'Public' : 'Hidden',
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
+              PaginatedList(
+                items: _items,
+                pageBuilder: (context, pageItems) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final isPublic in const [true, false]) ...[
+                      if (pageItems.any(
+                        (item) => item.isActive == isPublic,
+                      )) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12, bottom: 12),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              isPublic
+                                  ? context.tr('Public')
+                                  : context.tr('Hidden'),
+                              style: Theme.of(context).textTheme.titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
-                  for (final item in _items.where(
-                    (item) => item.isActive == isPublic,
-                  ))
-                    _card(context, item),
-                ],
-              ],
+                        for (final item in pageItems.where(
+                          (item) => item.isActive == isPublic,
+                        ))
+                          _card(context, item),
+                      ],
+                    ],
+                  ],
+                ),
+              ),
           ],
         ),
       ),
@@ -215,7 +231,7 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        a.dateText,
+                        context.tr(a.dateText),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: AppColors.muted,
                         ),
@@ -235,15 +251,22 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
                     }
                   },
                   itemBuilder: (_) => [
-                    const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Text(context.tr('Edit')),
+                    ),
                     PopupMenuItem(
                       value: 'toggle',
-                      child: Text(a.isActive ? 'Hide' : 'Make public'),
+                      child: Text(
+                        a.isActive
+                            ? context.tr('Hide')
+                            : context.tr('Make public'),
+                      ),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'delete',
                       child: Text(
-                        'Delete',
+                        context.tr('Delete'),
                         style: TextStyle(color: AppColors.error),
                       ),
                     ),

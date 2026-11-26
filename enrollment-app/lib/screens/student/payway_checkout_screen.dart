@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api_exception.dart';
 import '../../core/app_colors.dart';
+import '../../core/app_localizations.dart';
 import '../../models/payment.dart';
 import '../../models/payway_session.dart';
 import '../../services/payment_service.dart';
@@ -79,7 +80,7 @@ class _PayWayCheckoutScreenState extends State<PayWayCheckoutScreen>
         setState(
           () => _error = error is ApiException
               ? error.message
-              : 'Could not check payment. Please try again.',
+              : context.tr('Could not check payment. Please try again.'),
         );
       }
     } finally {
@@ -88,6 +89,7 @@ class _PayWayCheckoutScreenState extends State<PayWayCheckoutScreen>
   }
 
   Future<void> _open(String url) async {
+    final tr = context.translations.tr;
     final uri = Uri.tryParse(url);
     final safe =
         uri != null &&
@@ -95,8 +97,9 @@ class _PayWayCheckoutScreenState extends State<PayWayCheckoutScreen>
             (uri.scheme == 'abamobilebank' && uri.host == 'ababank.com'));
     if (!safe) {
       setState(
-        () => _error =
-            'The checkout link is invalid. Check payment status or contact the school.',
+        () => _error = tr(
+          'The checkout link is invalid. Check payment status or contact the school.',
+        ),
       );
       return;
     }
@@ -106,27 +109,31 @@ class _PayWayCheckoutScreenState extends State<PayWayCheckoutScreen>
           : await widget.openUrl!(uri);
       if (!opened && mounted) {
         setState(
-          () => _error =
-              'Could not open this link. Try the checkout in your browser.',
+          () => _error = tr(
+            'Could not open this link. Try the checkout in your browser.',
+          ),
         );
       }
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error =
-              'Could not open checkout. Try again or use your browser.',
+          () => _error = tr(
+            'Could not open checkout. Try again or use your browser.',
+          ),
         );
       }
     }
   }
 
   Future<void> _cancel() async {
+    final tr = context.translations.tr;
     final confirmed = await showConfirmationDialog(
       context,
-      title: 'Cancel this payment?',
-      message:
-          'PayWay must confirm the transaction is closed before you can start another payment. Your enrollment is kept.',
-      confirmLabel: 'Cancel payment',
+      title: tr('Cancel this payment?'),
+      message: tr(
+        'PayWay must confirm the transaction is closed before you can start another payment. Your enrollment is kept.',
+      ),
+      confirmLabel: tr('Cancel payment'),
       destructive: true,
     );
     if (confirmed == true && mounted) {
@@ -153,7 +160,7 @@ class _PayWayCheckoutScreenState extends State<PayWayCheckoutScreen>
           if (payment == null)
             TextButton(
               onPressed: _busy ? null : _load,
-              child: const Text('Load payment'),
+              child: Text(context.tr('Load payment')),
             )
           else ...[
             Card(
@@ -179,19 +186,25 @@ class _PayWayCheckoutScreenState extends State<PayWayCheckoutScreen>
                     const SizedBox(height: 8),
                     Text(
                       paid
-                          ? 'Payment confirmed'
+                          ? context.tr('Payment confirmed')
                           : ended
-                          ? 'Payment closed'
-                          : 'Waiting for payment',
+                          ? context.tr('Payment closed')
+                          : context.tr('Waiting for payment'),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 8),
                     Text(
                       paid
-                          ? 'Your payment has been verified with ABA PayWay. Your enrollment updates when the full fee is paid.'
+                          ? context.tr(
+                              'Your payment has been verified with ABA PayWay. Your enrollment updates when the full fee is paid.',
+                            )
                           : ended
-                          ? 'This checkout is closed. Return to your enrollment to choose a payment method again.'
-                          : 'Complete checkout in ABA Mobile or your browser, then return here to check payment status. No receipt upload is needed.',
+                          ? context.tr(
+                              'This checkout is closed. Return to your enrollment to choose a payment method again.',
+                            )
+                          : context.tr(
+                              'Complete checkout in ABA Mobile or your browser, then return here to check payment status. No receipt upload is needed.',
+                            ),
                       style: const TextStyle(
                         color: AppColors.muted,
                         height: 1.5,
@@ -200,7 +213,9 @@ class _PayWayCheckoutScreenState extends State<PayWayCheckoutScreen>
                     if (payment.gatewayTransactionId != null) ...[
                       const SizedBox(height: 16),
                       SelectableText(
-                        'Transaction: ${payment.gatewayTransactionId}',
+                        context.tr("Transaction: {0}", [
+                          payment.gatewayTransactionId,
+                        ]),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
@@ -214,7 +229,7 @@ class _PayWayCheckoutScreenState extends State<PayWayCheckoutScreen>
                 FilledButton.icon(
                   onPressed: _busy ? null : () => _open(session.abaDeeplink!),
                   icon: const Icon(Icons.open_in_new),
-                  label: const Text('Open ABA Mobile'),
+                  label: Text(context.tr('Open ABA Mobile')),
                 ),
                 const SizedBox(height: 12),
               ],
@@ -222,23 +237,23 @@ class _PayWayCheckoutScreenState extends State<PayWayCheckoutScreen>
                 OutlinedButton.icon(
                   onPressed: _busy ? null : () => _open(session.checkoutUrl!),
                   icon: const Icon(Icons.language),
-                  label: const Text('Open PayWay checkout'),
+                  label: Text(context.tr('Open PayWay checkout')),
                 ),
                 const SizedBox(height: 12),
               ],
               FilledButton(
                 onPressed: _busy ? null : _check,
-                child: const Text('Check payment status'),
+                child: Text(context.tr('Check payment status')),
               ),
               const SizedBox(height: 12),
               TextButton(
                 onPressed: _busy ? null : _cancel,
-                child: const Text('Cancel payment'),
+                child: Text(context.tr('Cancel payment')),
               ),
             ] else
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(true),
-                child: const Text('Back to enrollment'),
+                child: Text(context.tr('Back to enrollment')),
               ),
           ],
         ],

@@ -1,3 +1,5 @@
+import 'package:enrollment_sys_app/screens/auth/login_screen.dart';
+import 'package:enrollment_sys_app/screens/auth/register_screen.dart';
 import 'dart:convert';
 
 import 'package:enrollment_sys_app/core/app_theme.dart';
@@ -19,6 +21,7 @@ import 'package:enrollment_sys_app/providers/enrollments_provider.dart';
 import 'package:enrollment_sys_app/providers/manage_courses_provider.dart';
 import 'package:enrollment_sys_app/screens/admin/admin_home_screen.dart';
 import 'package:enrollment_sys_app/screens/admin/announcement_form_screen.dart';
+import 'package:enrollment_sys_app/screens/admin/course_content_screen.dart';
 import 'package:enrollment_sys_app/screens/admin/course_form_screen.dart';
 import 'package:enrollment_sys_app/screens/admin/manage_announcements_screen.dart';
 import 'package:enrollment_sys_app/screens/admin/manage_courses_screen.dart';
@@ -26,13 +29,13 @@ import 'package:enrollment_sys_app/screens/admin/manage_payments_screen.dart';
 import 'package:enrollment_sys_app/screens/admin/manage_schedules_screen.dart';
 import 'package:enrollment_sys_app/screens/admin/manage_users_screen.dart';
 import 'package:enrollment_sys_app/screens/admin/manage_categories_screen.dart';
-import 'package:enrollment_sys_app/screens/admin/category_form_screen.dart';
 import 'package:enrollment_sys_app/screens/admin/payment_review_screen.dart';
 import 'package:enrollment_sys_app/screens/admin/schedule_form_screen.dart';
 import 'package:enrollment_sys_app/screens/admin/user_form_screen.dart';
 import 'package:enrollment_sys_app/screens/profile/change_password_screen.dart';
 import 'package:enrollment_sys_app/screens/profile/edit_profile_screen.dart';
 import 'package:enrollment_sys_app/screens/student/course_detail_screen.dart';
+import 'package:enrollment_sys_app/screens/student/course_materials_screen.dart';
 import 'package:enrollment_sys_app/screens/student/announcements_screen.dart';
 import 'package:enrollment_sys_app/screens/student/announcement_detail_screen.dart';
 import 'package:enrollment_sys_app/models/announcement.dart';
@@ -42,11 +45,16 @@ import 'package:enrollment_sys_app/screens/student/payway_checkout_screen.dart';
 import 'package:enrollment_sys_app/models/payway_session.dart';
 import 'package:enrollment_sys_app/screens/student/payment_history_screen.dart';
 import 'package:enrollment_sys_app/screens/student/student_home_screen.dart';
+import 'package:enrollment_sys_app/screens/student/my_enrollments_tab.dart';
 import 'package:enrollment_sys_app/screens/student/profile_tab.dart';
 import 'package:enrollment_sys_app/widgets/user_avatar.dart';
 import 'package:enrollment_sys_app/widgets/category_chip.dart';
 import 'package:enrollment_sys_app/widgets/enrollment_illustration.dart';
+import 'package:enrollment_sys_app/widgets/enrollment_note.dart';
+import 'package:enrollment_sys_app/widgets/option_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -63,6 +71,47 @@ const _courseJson = <String, dynamic>{
   'duration_months': 5,
   'schedules_count': 1,
   'schedules': [_scheduleJson],
+};
+const _lessonsJson = <Map<String, dynamic>>[
+  {
+    'id': 1,
+    'position': 1,
+    'title': 'Week 1: Flutter setup and your first widget tree',
+    'summary': 'Install the SDK, run the counter app, and read its code.',
+    'materials': [
+      {
+        'id': 1,
+        'type': 'file',
+        'title': 'Setup guide with screenshots for Windows and macOS',
+        'extension': 'pdf',
+        'size': 1048576,
+        'download_url': 'https://example.com/materials/1',
+      },
+      {
+        'id': 2,
+        'type': 'link',
+        'title': 'Lesson recording',
+        'link_host': 'youtube.com',
+        'url': 'https://youtube.com/watch?v=1',
+      },
+    ],
+  },
+  {'id': 2, 'position': 2, 'title': 'Week 2: Layouts', 'materials': []},
+];
+const _contentJson = <String, dynamic>{
+  'included_items': [
+    'Practical sessions with guided projects and individual feedback',
+    'សៀវភៅសិក្សា និងឯកសារសម្រាប់អនុវត្ត',
+  ],
+  'learning_outcomes': [
+    'Build and publish a mobile app for Android and iOS',
+    'Manage state with Provider',
+  ],
+  'preview_video_url': 'https://youtube.com/watch?v=preview',
+  'has_certificate': true,
+  'lessons_count': 2,
+  'materials_count': 2,
+  'lessons': _lessonsJson,
 };
 const _scheduleJson = <String, dynamic>{
   'id': 1,
@@ -133,7 +182,9 @@ class _Auth extends AuthProvider {
 http.Response _response(http.Request request, {bool empty = false}) {
   final path = request.url.path.replaceFirst('/api', '');
   Object data = switch (path) {
-    '/courses/1' => _courseJson,
+    '/courses/1' => {..._courseJson, ..._contentJson},
+    '/courses/1/materials' ||
+    '/admin/courses/1/lessons' => empty ? [] : _lessonsJson,
     '/payments/options' => {'cash': true, 'aba_payway': false},
     '/announcements/1' => {
       'id': 1,
@@ -225,20 +276,714 @@ http.Response _response(http.Request request, {bool empty = false}) {
   );
 }
 
-Widget _app(Widget screen, {String role = 'admin'}) => MultiProvider(
-  providers: [
-    ChangeNotifierProvider<AuthProvider>(create: (_) => _Auth(role)),
-    ChangeNotifierProvider(create: (_) => CatalogProvider()),
-    ChangeNotifierProvider(create: (_) => EnrollmentsProvider()),
-    ChangeNotifierProvider(create: (_) => AdminEnrollmentsProvider()),
-    ChangeNotifierProvider(create: (_) => DashboardProvider()),
-    ChangeNotifierProvider(create: (_) => ManageCoursesProvider()),
-  ],
-  child: MaterialApp(theme: AppTheme.light, home: screen),
-);
+Widget _app(Widget screen, {String role = 'admin', Locale? locale}) =>
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthProvider>(create: (_) => _Auth(role)),
+        ChangeNotifierProvider(create: (_) => CatalogProvider()),
+        ChangeNotifierProvider(create: (_) => EnrollmentsProvider()),
+        ChangeNotifierProvider(create: (_) => AdminEnrollmentsProvider()),
+        ChangeNotifierProvider(create: (_) => DashboardProvider()),
+        ChangeNotifierProvider(create: (_) => ManageCoursesProvider()),
+      ],
+      child: Builder(
+        builder: (context) => MaterialApp(
+          theme: AppTheme.light,
+          locale: locale ?? const Locale('en'),
+          supportedLocales: const [Locale('en'), Locale('km')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: screen,
+        ),
+      ),
+    );
+
+Map<String, dynamic> _record(Map<String, dynamic> source, int id) => {
+  ...source,
+  'id': id,
+  if (source.containsKey('title')) 'title': 'Record $id',
+  if (source.containsKey('name')) 'name': 'Record $id',
+  if (source.containsKey('amount')) 'amount': id,
+  if (source.containsKey('teacher_name')) 'teacher_name': 'Record $id',
+  if (source['course'] is Map)
+    'course': {...source['course'] as Map, 'title': 'Record $id'},
+  if (source['enrollment'] is Map)
+    'enrollment': {
+      ...source['enrollment'] as Map,
+      'course': {..._courseJson, 'title': 'Record $id'},
+    },
+};
+
+http.Response _manyResponse(http.Request request) {
+  final base = jsonDecode(_response(request).body) as Map<String, dynamic>;
+  final data = base['data'];
+  if (data is List && data.isNotEmpty) {
+    final records = List.generate(
+      11,
+      (i) => _record(data.first as Map<String, dynamic>, i + 1),
+    );
+    final serverPaged = request.url.queryParameters.containsKey('page');
+    final page = int.tryParse(request.url.queryParameters['page'] ?? '') ?? 1;
+    base['data'] = serverPaged
+        ? records.skip((page - 1) * 10).take(10).toList()
+        : records;
+    base['meta'] = {'last_page': serverPaged ? 2 : 1, 'total': 11};
+  } else if (data is Map && request.url.path.endsWith('/courses/1')) {
+    base['data'] = {
+      ...data,
+      'schedules': List.generate(11, (i) => _record(_scheduleJson, i + 1)),
+    };
+  }
+  return http.Response(
+    jsonEncode(base),
+    200,
+    headers: {'content-type': 'application/json'},
+  );
+}
+
+List<Widget> _responsiveScreens() {
+  final course = Course.fromJson(_courseJson);
+  final enrollment = Enrollment.fromJson(_enrollmentJson);
+  return <Widget>[
+    const LoginScreen(),
+    const RegisterScreen(),
+    CourseDetailScreen(course: course),
+    CourseMaterialsScreen(course: course),
+    CourseContentScreen(
+      course: Course.fromJson({..._courseJson, ..._contentJson}),
+    ),
+    PayScreen(enrollment: enrollment),
+    const PayWayCheckoutScreen(
+      session: PayWaySession(
+        payment: Payment(
+          id: 1,
+          enrollmentId: 1,
+          amount: 100,
+          method: 'aba_payway',
+          status: 'pending',
+          gatewayTransactionId: 'ABC12345678901234567',
+        ),
+        checkoutUrl: 'https://checkout-sandbox.payway.com.kh/checkout/test',
+      ),
+    ),
+    PaymentHistoryScreen(enrollment: enrollment),
+    const EditProfileScreen(),
+    const ChangePasswordScreen(),
+    const ManageCoursesScreen(),
+    const CourseFormScreen(),
+    const ManageCategoriesScreen(),
+    ManageSchedulesScreen(course: course),
+    ScheduleFormScreen(course: course),
+    for (final kind in SchoolResourceKind.values) ...[
+      ManageSchoolResourcesScreen(kind: kind),
+      SchoolResourceFormScreen(kind: kind),
+    ],
+    const ManageUsersScreen(),
+    const UserFormScreen(),
+    const ManageAnnouncementsScreen(),
+    const AnnouncementFormScreen(),
+    const AnnouncementsScreen(),
+    const AnnouncementDetailScreen(
+      announcement: Announcement(
+        id: 1,
+        title: 'Enrollment update',
+        content: 'New classes are available.',
+      ),
+    ),
+    const ManagePaymentsScreen(),
+    PaymentReviewScreen(payment: Payment.fromJson(_paymentJson)),
+  ];
+}
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  for (final language in ['en', 'km']) {
+    testWidgets('enrollment notes truncate and open in full in $language', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 740);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final note = List.filled(
+        20,
+        language == 'en'
+            ? 'Please contact the school to confirm the requested class and dates.'
+            : 'សូមទាក់ទងសាលាដើម្បីបញ្ជាក់ថ្នាក់ និងកាលបរិច្ឆេទដែលបានស្នើសុំ។',
+      ).join(' ');
+      await http.runWithClient(
+        () async {
+          await tester.pumpWidget(
+            _app(
+              const Scaffold(body: AdminEnrollmentsTab()),
+              locale: Locale(language),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester
+              .element(find.byType(AdminEnrollmentsTab))
+              .read<AdminEnrollmentsProvider>()
+              .setStatus(null);
+          await tester.pumpAndSettle();
+          expect(find.text('Walkthrough Teacher'), findsNothing);
+          expect(
+            find.text(language == 'en' ? 'Every day' : 'រៀងរាល់ថ្ងៃ'),
+            findsOneWidget,
+          );
+          final preview = find
+              .descendant(
+                of: find.byType(EnrollmentNote),
+                matching: find.byType(Text),
+              )
+              .first;
+          expect(
+            tester.renderObject<RenderParagraph>(preview).didExceedMaxLines,
+            isTrue,
+          );
+          final more = find.widgetWithText(
+            TextButton,
+            language == 'en' ? 'Read more' : 'អានបន្ថែម',
+          );
+          await tester.ensureVisible(more);
+          await tester.pumpAndSettle();
+          await tester.tap(more);
+          await tester.pumpAndSettle();
+          expect(find.byType(AlertDialog), findsOneWidget);
+          expect(
+            tester.widget<SelectableText>(find.byType(SelectableText)).data,
+            note,
+          );
+          final close = find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(TextButton),
+          );
+          await tester.tap(close);
+          await tester.pumpAndSettle();
+          expect(find.byType(AlertDialog), findsNothing);
+          final details = find.byType(ExpansionTile);
+          await tester.ensureVisible(details);
+          await tester.pumpAndSettle();
+          await tester.tap(details);
+          await tester.pumpAndSettle();
+          expect(find.text('Walkthrough Teacher'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+        () => MockClient((request) async {
+          if (request.url.path.endsWith('/admin/enrollments')) {
+            return http.Response(
+              jsonEncode({
+                'data': [
+                  {
+                    ..._enrollmentJson,
+                    'status': 'rejected',
+                    'enrolled_date': '2026-11-25',
+                    'remarks': note,
+                    'schedule': {
+                      ..._scheduleJson,
+                      'teacher_name': 'Walkthrough Teacher',
+                      'days': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    },
+                  },
+                ],
+                'meta': {'last_page': 1},
+              }),
+              200,
+              headers: {'content-type': 'application/json; charset=utf-8'},
+            );
+          }
+          return _response(request);
+        }),
+      );
+    });
+  }
+  for (final size in const [Size(320, 740), Size(844, 390)]) {
+    testWidgets('home tabs support large Khmer text at $size', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await http.runWithClient(() async {
+        for (final role in ['student', 'staff', 'admin']) {
+          await tester.pumpWidget(
+            _app(
+              role == 'student'
+                  ? const StudentHomeScreen()
+                  : const AdminHomeScreen(),
+              role: role,
+              locale: const Locale('km'),
+            ),
+          );
+          await tester.pumpAndSettle();
+          for (var index = 0; index < (role == 'student' ? 3 : 4); index++) {
+            await tester.tap(find.byType(NavigationDestination).at(index));
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull, reason: '$role tab $index');
+            final scroll = find
+                .byWidgetPredicate(
+                  (widget) =>
+                      widget is Scrollable &&
+                      widget.axisDirection == AxisDirection.down,
+                )
+                .hitTestable()
+                .first;
+            await tester.drag(scroll, const Offset(0, -1800));
+            await tester.pumpAndSettle();
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: '$role tab $index scrolled',
+            );
+          }
+          await tester.pumpWidget(const SizedBox());
+          await tester.pumpAndSettle();
+        }
+      }, () => MockClient((request) async => _response(request)));
+    });
+  }
+  for (final size in const [Size(320, 740), Size(844, 390)]) {
+    for (final scale in [1.5, 2.0]) {
+      testWidgets('pages support Khmer text scale $scale at $size', (
+        tester,
+      ) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final failures = <String>[];
+        await http.runWithClient(() async {
+          for (final screen in _responsiveScreens()) {
+            await tester.pumpWidget(_app(screen, locale: const Locale('km')));
+            await tester.pumpAndSettle();
+            final error = tester.takeException();
+            if (error != null) {
+              failures.add('${screen.runtimeType}: $error');
+            }
+            final scroll = find
+                .byWidgetPredicate(
+                  (widget) =>
+                      widget is Scrollable &&
+                      widget.axisDirection == AxisDirection.down,
+                )
+                .hitTestable();
+            if (scroll.evaluate().isNotEmpty) {
+              await tester.drag(scroll.first, const Offset(0, -1800));
+              await tester.pumpAndSettle();
+              final error = tester.takeException();
+              if (error != null) {
+                failures.add('${screen.runtimeType} scrolled: $error');
+              }
+            }
+            await tester.pumpWidget(const SizedBox());
+            await tester.pumpAndSettle();
+          }
+        }, () => MockClient((request) async => _response(request)));
+        expect(failures, isEmpty);
+      });
+    }
+
+    testWidgets('form actions remain reachable above the keyboard at $size', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      final keyboard = size.height < 500 ? 180.0 : 300.0;
+      await http.runWithClient(() async {
+        for (final screen in _responsiveScreens().where(
+          (screen) =>
+              screen is LoginScreen ||
+              screen is RegisterScreen ||
+              screen is UserFormScreen ||
+              screen is CourseFormScreen ||
+              screen is SchoolResourceFormScreen ||
+              screen is ScheduleFormScreen ||
+              screen is AnnouncementFormScreen ||
+              screen is EditProfileScreen ||
+              screen is ChangePasswordScreen ||
+              screen is PayScreen,
+        )) {
+          await tester.pumpWidget(_app(screen, locale: const Locale('km')));
+          await tester.pumpAndSettle();
+          final editable = find
+              .byWidgetPredicate(
+                (widget) => widget is TextField && !widget.readOnly,
+              )
+              .first;
+          await tester.ensureVisible(editable);
+          await tester.pumpAndSettle();
+          await tester.tap(editable);
+          tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+          await tester.pumpAndSettle();
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: '${screen.runtimeType} keyboard',
+          );
+          final submit = find.byType(FilledButton).last;
+          await tester.ensureVisible(submit);
+          await tester.pumpAndSettle();
+          expect(
+            tester.getRect(submit).bottom,
+            lessThanOrEqualTo(size.height - keyboard),
+            reason: '${screen.runtimeType} submit',
+          );
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox());
+          tester.view.resetViewInsets();
+          await tester.pumpAndSettle();
+        }
+      }, () => MockClient((request) async => _response(request)));
+    });
+  }
+  for (final size in const [
+    Size(320, 568),
+    Size(430, 932),
+    Size(844, 390),
+    Size(768, 1024),
+    Size(1440, 900),
+  ]) {
+    testWidgets('start date picker stays within safe bounds at $size', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(top: 44, bottom: 34);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewInsets);
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          _app(
+            ScheduleFormScreen(course: Course.fromJson(_courseJson)),
+            locale: const Locale('km'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final field = find.widgetWithText(TextFormField, 'ថ្ងៃចាប់ផ្ដើម');
+        await tester.ensureVisible(field);
+        await tester.pumpAndSettle();
+        await tester.tap(field);
+        await tester.pumpAndSettle();
+        final dialog = find.byType(DatePickerDialog);
+        final material = find
+            .descendant(
+              of: dialog,
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is Material &&
+                    widget.type != MaterialType.transparency,
+              ),
+            )
+            .first;
+        final rect = tester.getRect(material);
+        expect(rect.left, greaterThanOrEqualTo(16));
+        expect(rect.right, lessThanOrEqualTo(size.width - 16));
+        expect(rect.top, greaterThanOrEqualTo(44 + 16));
+        expect(rect.bottom, lessThanOrEqualTo(size.height - 34 - 16));
+        expect(rect.width, lessThanOrEqualTo(560));
+        expect(rect.height, lessThanOrEqualTo(640));
+        expect(tester.takeException(), isNull);
+        final labels = MaterialLocalizations.of(tester.element(dialog));
+        await tester.tap(find.byTooltip(labels.inputDateModeButtonLabel));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'date input mode');
+        final keyboard = size.height < 500 ? 180.0 : 260.0;
+        tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'date input keyboard');
+        final confirm = find.widgetWithText(TextButton, 'រួចរាល់');
+        await tester.ensureVisible(confirm);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getRect(confirm).bottom,
+          lessThanOrEqualTo(size.height - keyboard),
+        );
+      }, () => MockClient((request) async => _response(request)));
+    });
+
+    testWidgets('time picker remains usable at $size', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(top: 44, bottom: 34);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewInsets);
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          _app(
+            ScheduleFormScreen(course: Course.fromJson(_courseJson)),
+            locale: const Locale('km'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final field = find.widgetWithText(InkWell, 'ម៉ោងចាប់ផ្ដើម').first;
+        await tester.ensureVisible(field);
+        await tester.pumpAndSettle();
+        await tester.tap(field);
+        await tester.pumpAndSettle();
+        final dialog = find.byType(TimePickerDialog);
+        final labels = MaterialLocalizations.of(tester.element(dialog));
+        final confirm = find.widgetWithText(TextButton, labels.okButtonLabel);
+        expect(
+          tester.getRect(confirm).bottom,
+          lessThanOrEqualTo(size.height - 34),
+        );
+        expect(
+          tester.getRect(confirm).right,
+          lessThanOrEqualTo(size.width - 16),
+        );
+        expect(tester.takeException(), isNull, reason: 'time dial');
+        await tester.tap(find.byTooltip(labels.inputTimeModeButtonLabel));
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(of: dialog, matching: find.byType(TextField)),
+          findsWidgets,
+        );
+        expect(tester.takeException(), isNull, reason: 'time input');
+        final keyboard = size.height < 500 ? 180.0 : 260.0;
+        tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'time input keyboard');
+        await tester.ensureVisible(confirm);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getRect(confirm).bottom,
+          lessThanOrEqualTo(size.height - keyboard),
+        );
+      }, () => MockClient((request) async => _response(request)));
+    });
+  }
+  for (final width in [320.0, 430.0]) {
+    testWidgets('all form dropdowns stay aligned at $width points', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await http.runWithClient(() async {
+        for (final screen in <Widget>[
+          const UserFormScreen(),
+          const CourseFormScreen(),
+          ScheduleFormScreen(course: Course.fromJson(_courseJson)),
+        ]) {
+          await tester.pumpWidget(_app(screen, locale: const Locale('km')));
+          await tester.pumpAndSettle();
+          final fields = find.byWidgetPredicate(
+            (widget) => widget is DropdownButtonFormField,
+          );
+          final count = fields.evaluate().length;
+          if (screen is! ScheduleFormScreen) expect(count, greaterThan(0));
+          for (var index = 0; index < count; index++) {
+            final field = fields.at(index);
+            await tester.ensureVisible(field);
+            await tester.pumpAndSettle();
+            final fieldRect = tester.getRect(field);
+            await tester.tap(field);
+            await tester.pumpAndSettle();
+            final menu = tester.getRect(find.byType(ListView).last);
+            expect(
+              menu.left,
+              closeTo(fieldRect.left, 1),
+              reason: '${screen.runtimeType} field $index',
+            );
+            expect(menu.width, closeTo(fieldRect.width, 1));
+            expect(menu.height, lessThanOrEqualTo(300));
+            expect(tester.takeException(), isNull);
+            await tester.tapAt(const Offset(2, 2));
+            await tester.pumpAndSettle();
+          }
+          if (screen is ScheduleFormScreen) {
+            final field = find.byKey(const ValueKey('schedule-days'));
+            await tester.ensureVisible(field);
+            await tester.pumpAndSettle();
+            final fieldRect = tester.getRect(field);
+            await tester.tap(field);
+            await tester.pumpAndSettle();
+            final panel = find
+                .ancestor(
+                  of: find.byType(CheckboxMenuButton).first,
+                  matching: find.byWidgetPredicate(
+                    (widget) => widget is Material && widget.elevation > 0,
+                  ),
+                )
+                .first;
+            final menuRect = tester.getRect(panel);
+            expect(menuRect.left, closeTo(fieldRect.left, 1));
+            expect(menuRect.width, closeTo(fieldRect.width, 1));
+            expect(menuRect.height, lessThanOrEqualTo(420));
+            expect(tester.takeException(), isNull);
+          }
+          await tester.pumpWidget(const SizedBox());
+          await tester.pumpAndSettle();
+        }
+      }, () => MockClient((request) async => _response(request)));
+    });
+
+    testWidgets('all record action menus stay inset at $width points', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await http.runWithClient(() async {
+        for (final screen in <Widget>[
+          const ManageUsersScreen(),
+          const ManageCategoriesScreen(),
+          const ManageCoursesScreen(),
+          const ManageAnnouncementsScreen(),
+          ManageSchedulesScreen(course: Course.fromJson(_courseJson)),
+          for (final kind in SchoolResourceKind.values)
+            ManageSchoolResourcesScreen(kind: kind),
+        ]) {
+          await tester.pumpWidget(_app(screen, locale: const Locale('km')));
+          await tester.pumpAndSettle();
+          final trigger = find.byType(PopupMenuButton<String>).first;
+          await tester.ensureVisible(trigger);
+          await tester.pumpAndSettle();
+          await tester.tap(trigger);
+          await tester.pumpAndSettle();
+          final panel = find
+              .ancestor(
+                of: find.byType(PopupMenuItem<String>).first,
+                matching: find.byType(Material),
+              )
+              .first;
+          final rect = tester.getRect(panel);
+          expect(rect.left, greaterThanOrEqualTo(8));
+          expect(rect.right, lessThanOrEqualTo(width - 8));
+          expect(rect.width, lessThan(width));
+          expect(rect.bottom, lessThanOrEqualTo(740));
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: '${screen.runtimeType}',
+          );
+          await tester.pumpWidget(const SizedBox());
+          await tester.pumpAndSettle();
+        }
+      }, () => MockClient((request) async => _response(request)));
+    });
+  }
+  final paginationScreens = <String, Widget>{
+    'student courses': const StudentHomeScreen(),
+    'student enrollments': const Scaffold(body: MyEnrollmentsTab()),
+    'student announcements': const AnnouncementsScreen(),
+    'payment history': PaymentHistoryScreen(
+      enrollment: Enrollment.fromJson({
+        ..._enrollmentJson,
+        'payments': List.generate(11, (i) => _record(_paymentJson, i + 1)),
+      }),
+    ),
+    'course schedules': CourseDetailScreen(
+      course: Course.fromJson(_courseJson),
+    ),
+    'admin courses': const ManageCoursesScreen(),
+    'categories': const ManageCategoriesScreen(),
+    'teachers': const ManageSchoolResourcesScreen(
+      kind: SchoolResourceKind.teacher,
+    ),
+    'rooms': const ManageSchoolResourcesScreen(kind: SchoolResourceKind.room),
+    'admin announcements': const ManageAnnouncementsScreen(),
+    'admin schedules': ManageSchedulesScreen(
+      course: Course.fromJson(_courseJson),
+    ),
+    'users': const ManageUsersScreen(),
+    'payments': const ManagePaymentsScreen(),
+    'admin enrollments': const AdminHomeScreen(),
+  };
+  for (final entry in paginationScreens.entries) {
+    testWidgets('${entry.key} exposes every record through Khmer pagination', (
+      tester,
+    ) async {
+      await http.runWithClient(() async {
+        await tester.pumpWidget(_app(entry.value, locale: const Locale('km')));
+        await tester.pumpAndSettle();
+        if (entry.key == 'admin enrollments') {
+          await tester.tap(find.byType(NavigationDestination).at(1));
+          await tester.pumpAndSettle();
+        }
+        await tester.scrollUntilVisible(
+          find.widgetWithText(OutlinedButton, 'បន្ទាប់'),
+          400,
+          scrollable: find
+              .byWidgetPredicate(
+                (widget) =>
+                    widget is Scrollable &&
+                    widget.axisDirection == AxisDirection.down,
+              )
+              .hitTestable()
+              .first,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('ទំព័រ 1 នៃ 2'), findsOneWidget);
+        final lastRecord = find.text(
+          entry.key == 'payment history' ? r'$11.00' : 'Record 11',
+        );
+        expect(lastRecord, findsNothing);
+        final next = find.widgetWithText(OutlinedButton, 'បន្ទាប់');
+        await tester.ensureVisible(next);
+        await tester.pumpAndSettle();
+        await tester.tap(next);
+        await tester.pumpAndSettle();
+        expect(find.text('ទំព័រ 2 នៃ 2'), findsOneWidget);
+        expect(lastRecord, findsWidgets);
+        final previous = find.widgetWithText(OutlinedButton, 'មុន');
+        await tester.ensureVisible(previous);
+        await tester.pumpAndSettle();
+        await tester.tap(previous);
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.widgetWithText(OutlinedButton, 'បន្ទាប់'),
+          400,
+          scrollable: find
+              .byWidgetPredicate(
+                (widget) =>
+                    widget is Scrollable &&
+                    widget.axisDirection == AxisDirection.down,
+              )
+              .hitTestable()
+              .first,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('ទំព័រ 1 នៃ 2'), findsOneWidget);
+        expect(lastRecord, findsNothing);
+        expect(tester.takeException(), isNull);
+      }, () => MockClient((request) async => _manyResponse(request)));
+    });
+  }
+  testWidgets('Khmer interface keeps course names and search data', (
+    tester,
+  ) async {
+    const locale = Locale('km');
+    await http.runWithClient(() async {
+      await tester.pumpWidget(
+        _app(const StudentHomeScreen(), role: 'student', locale: locale),
+      );
+      await tester.pumpAndSettle();
+      final search = find.byType(TextField).first;
+      await tester.enterText(search, 'Flutter');
+      await tester.pumpAndSettle(const Duration(milliseconds: 500));
+      expect(find.text('វគ្គសិក្សា'), findsWidgets);
+      expect(find.text('Mobile App Development with Flutter'), findsOneWidget);
+      expect(tester.widget<TextField>(search).controller!.text, 'Flutter');
+      await tester.tap(find.byType(NavigationDestination).at(1));
+      await tester.pumpAndSettle();
+      expect(find.text('ការចុះឈ្មោះរបស់ខ្ញុំ'), findsOneWidget);
+      expect(find.byIcon(Icons.language_rounded), findsNothing);
+      expect(tester.takeException(), isNull);
+    }, () => MockClient((request) async => _response(request)));
+  });
   testWidgets(
     'existing enrollments lead back to enrollment and payment actions',
     (tester) async {
@@ -288,7 +1033,7 @@ void main() {
         find.widgetWithText(SelectableText, 'New classes are available.'),
         findsOneWidget,
       );
-      expect(find.text('2026-11-24'), findsOneWidget);
+      expect(find.text('Nov 24, 2026'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tester.pageBack();
@@ -328,45 +1073,59 @@ void main() {
     },
   );
 
-  testWidgets(
-    'admins can preview a hidden announcement without publishing it',
-    (tester) async {
-      var requests = 0;
-      await http.runWithClient(
-        () async {
-          await tester.pumpWidget(
-            _app(
-              const AnnouncementFormScreen(
-                item: ManagedAnnouncement(
-                  id: 1,
-                  title: 'Draft update',
-                  content: 'Preview message',
-                  imageUrl: null,
-                  isActive: false,
-                  createdAt: '2026-11-24',
-                ),
+  testWidgets('admins can preview a hidden announcement without publishing it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final content = List.filled(
+      12,
+      'សូមស្វាគមន៍សិស្សទាំងអស់។ New class dates and school updates are available.',
+    ).join('\n\n');
+    var requests = 0;
+    await http.runWithClient(
+      () async {
+        await tester.pumpWidget(
+          _app(
+            AnnouncementFormScreen(
+              item: ManagedAnnouncement(
+                id: 1,
+                title:
+                    'Draft update for students about classes and school events',
+                content: content,
+                imageUrl: null,
+                isActive: false,
+                createdAt: '2026-11-24',
               ),
             ),
-          );
-          await tester.pumpAndSettle();
-          await tester.ensureVisible(find.text('Preview'));
-          await tester.tap(find.text('Preview'));
-          await tester.pumpAndSettle();
-          expect(find.text('Announcement preview'), findsOneWidget);
-          expect(
-            find.widgetWithText(SelectableText, 'Preview message'),
-            findsOneWidget,
-          );
-          expect(requests, 0);
-          expect(tester.takeException(), isNull);
-        },
-        () => MockClient((request) async {
-          requests++;
-          return _response(request);
-        }),
-      );
-    },
-  );
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Preview'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Preview'));
+        await tester.pumpAndSettle();
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        await tester.pumpAndSettle();
+        expect(find.text('Announcement preview'), findsOneWidget);
+        expect(find.widgetWithText(SelectableText, content), findsOneWidget);
+        await tester.drag(
+          find.byType(Scrollable).first,
+          const Offset(0, -1800),
+        );
+        await tester.pumpAndSettle();
+        expect(requests, 0);
+        expect(tester.takeException(), isNull);
+      },
+      () => MockClient((request) async {
+        requests++;
+        return _response(request);
+      }),
+    );
+  });
   testWidgets('profile details are read only and editing opens from settings', (
     tester,
   ) async {
@@ -414,7 +1173,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('new user dropdown submits the selected role', (tester) async {
+  testWidgets('new user submits the selected role and inactive status', (
+    tester,
+  ) async {
     Map<String, dynamic>? submitted;
     await http.runWithClient(
       () async {
@@ -427,6 +1188,12 @@ void main() {
         await tester.tap(select);
         await tester.pumpAndSettle();
         await tester.tap(find.text('Student').last);
+        await tester.pumpAndSettle();
+        final status = find.byType(DropdownButtonFormField<bool>);
+        await tester.ensureVisible(status);
+        await tester.tap(status);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Inactive').last);
         await tester.pumpAndSettle();
         final fields = find.byType(TextFormField);
         await tester.enterText(fields.at(0), 'New student');
@@ -444,6 +1211,7 @@ void main() {
         await tester.tap(find.widgetWithText(FilledButton, 'Create'));
         await tester.pumpAndSettle();
         expect(submitted?['role'], 'student');
+        expect(submitted?['is_active'], isFalse);
         expect(submitted?['email'], 'newstudent@gmail.com');
         expect(submitted?['password_confirmation'], 'password');
         expect(find.text('User created.'), findsOneWidget);
@@ -477,6 +1245,12 @@ void main() {
           await tester.pumpAndSettle();
           final fields = find.byType(TextFormField);
           expect(find.text('Current password'), findsOneWidget);
+          final status = find.byType(DropdownButtonFormField<bool>);
+          await tester.ensureVisible(status);
+          await tester.tap(status);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Inactive').last);
+          await tester.pumpAndSettle();
           await tester.ensureVisible(fields.at(4));
           await tester.enterText(fields.at(4), 'new-password');
           await tester.ensureVisible(fields.at(5));
@@ -495,6 +1269,7 @@ void main() {
           await tester.tap(find.widgetWithText(FilledButton, 'Save'));
           await tester.pumpAndSettle();
           expect(submitted?['current_password'], 'student-old');
+          expect(submitted?['is_active'], isFalse);
           expect(submitted?['password'], 'new-password');
           expect(submitted?['password_confirmation'], 'new-password');
           expect(find.text('User updated.'), findsOneWidget);
@@ -537,6 +1312,14 @@ void main() {
       find.byType(DropdownButtonFormField<String>),
     );
     expect(select.onChanged, isNull);
+    expect(
+      tester
+          .widget<DropdownButtonFormField<bool>>(
+            find.byType(DropdownButtonFormField<bool>),
+          )
+          .onChanged,
+      isNull,
+    );
     expect(find.text('This account’s role cannot be changed.'), findsOneWidget);
     expect(find.text('Current password'), findsOneWidget);
     expect(find.text('Confirm new password'), findsOneWidget);
@@ -702,119 +1485,106 @@ void main() {
   }
 
   final course = Course.fromJson(_courseJson);
-  final enrollment = Enrollment.fromJson(_enrollmentJson);
-  for (final width in [320.0, 430.0]) {
-    testWidgets('student and administrator tabs fit a $width point phone', (
-      tester,
-    ) async {
-      tester.view.physicalSize = Size(width, 900);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await http.runWithClient(() async {
-        for (final role in ['student', 'staff', 'admin']) {
-          await tester.pumpWidget(
-            _app(
-              role == 'student'
-                  ? const StudentHomeScreen()
-                  : const AdminHomeScreen(),
-              role: role,
-            ),
-          );
-          await tester.pumpAndSettle();
-          final count = role == 'student' ? 3 : 4;
-          for (var i = 0; i < count; i++) {
-            await tester.tap(find.byType(NavigationDestination).at(i));
-            await tester.pumpAndSettle();
-            expect(tester.takeException(), isNull, reason: '$role tab $i');
-            final scroll = find.byType(Scrollable).hitTestable().first;
-            await tester.drag(scroll, const Offset(0, -1800));
-            await tester.pumpAndSettle();
-            expect(
-              tester.takeException(),
-              isNull,
-              reason: '$role tab $i scrolled',
+  for (final language in ['en', 'km']) {
+    for (final size in const [
+      Size(320, 740),
+      Size(430, 932),
+      Size(844, 390),
+      Size(768, 1024),
+      Size(1440, 900),
+    ]) {
+      testWidgets('student and administrator tabs fit $size in $language', (
+        tester,
+      ) async {
+        tester.view.physicalSize = size;
+        tester.view.padding = size.width > size.height
+            ? const FakeViewPadding(left: 44, right: 44, bottom: 21)
+            : const FakeViewPadding(top: 44, bottom: 34);
+        addTearDown(tester.view.resetPadding);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await http.runWithClient(() async {
+          for (final role in ['student', 'staff', 'admin']) {
+            final locale = Locale(language);
+            await tester.pumpWidget(
+              _app(
+                role == 'student'
+                    ? const StudentHomeScreen()
+                    : const AdminHomeScreen(),
+                role: role,
+                locale: locale,
+              ),
             );
+            await tester.pumpAndSettle();
+            final count = role == 'student' ? 3 : 4;
+            for (var i = 0; i < count; i++) {
+              await tester.tap(find.byType(NavigationDestination).at(i));
+              await tester.pumpAndSettle();
+              expect(tester.takeException(), isNull, reason: '$role tab $i');
+              final scroll = find.byType(Scrollable).hitTestable().first;
+              await tester.drag(scroll, const Offset(0, -1800));
+              await tester.pumpAndSettle();
+              expect(
+                tester.takeException(),
+                isNull,
+                reason: '$role tab $i scrolled',
+              );
+            }
+            await tester.pumpWidget(const SizedBox());
+            await tester.pumpAndSettle();
           }
-          await tester.pumpWidget(const SizedBox());
-          await tester.pumpAndSettle();
-        }
-      }, () => MockClient((request) async => _response(request)));
-    });
+        }, () => MockClient((request) async => _response(request)));
+      });
+    }
+
+    for (final size in const [
+      Size(320, 740),
+      Size(430, 932),
+      Size(844, 390),
+      Size(768, 1024),
+      Size(1440, 900),
+    ]) {
+      testWidgets(
+        'detail, management and form screens fit $size in $language',
+        (tester) async {
+          tester.view.physicalSize = size;
+          tester.view.padding = size.width > size.height
+              ? const FakeViewPadding(left: 44, right: 44, bottom: 21)
+              : const FakeViewPadding(top: 44, bottom: 34);
+          addTearDown(tester.view.resetPadding);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          final screens = _responsiveScreens();
+          await http.runWithClient(() async {
+            for (final screen in screens) {
+              final locale = Locale(language);
+              await tester.pumpWidget(_app(screen, locale: locale));
+              await tester.pumpAndSettle();
+              expect(
+                tester.takeException(),
+                isNull,
+                reason: '${screen.runtimeType}',
+              );
+              final scrolls = find.byType(Scrollable).hitTestable();
+              if (scrolls.evaluate().isNotEmpty) {
+                await tester.drag(scrolls.first, const Offset(0, -1800));
+                await tester.pumpAndSettle();
+                expect(
+                  tester.takeException(),
+                  isNull,
+                  reason: '${screen.runtimeType} scrolled',
+                );
+              }
+              await tester.pumpWidget(const SizedBox());
+              await tester.pumpAndSettle();
+            }
+          }, () => MockClient((request) async => _response(request)));
+        },
+      );
+    }
   }
-
-  testWidgets('detail, management and form screens fit a narrow phone', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(320, 740);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final screens = <Widget>[
-      CourseDetailScreen(course: course),
-      PayScreen(enrollment: enrollment),
-      const PayWayCheckoutScreen(
-        session: PayWaySession(
-          payment: Payment(
-            id: 1,
-            enrollmentId: 1,
-            amount: 100,
-            method: 'aba_payway',
-            status: 'pending',
-            gatewayTransactionId: 'ABC12345678901234567',
-          ),
-          checkoutUrl: 'https://checkout-sandbox.payway.com.kh/checkout/test',
-        ),
-      ),
-      PaymentHistoryScreen(enrollment: enrollment),
-      const EditProfileScreen(),
-      const ChangePasswordScreen(),
-      const ManageCoursesScreen(),
-      const CourseFormScreen(),
-      const ManageCategoriesScreen(),
-      const CategoryFormScreen(),
-      ManageSchedulesScreen(course: course),
-      ScheduleFormScreen(course: course),
-      for (final kind in SchoolResourceKind.values) ...[
-        ManageSchoolResourcesScreen(kind: kind),
-        SchoolResourceFormScreen(kind: kind),
-      ],
-      const ManageUsersScreen(),
-      const UserFormScreen(),
-      const ManageAnnouncementsScreen(),
-      const AnnouncementFormScreen(),
-      const AnnouncementsScreen(),
-      const AnnouncementDetailScreen(
-        announcement: Announcement(
-          id: 1,
-          title: 'Enrollment update',
-          content: 'New classes are available.',
-        ),
-      ),
-      const ManagePaymentsScreen(),
-      PaymentReviewScreen(payment: Payment.fromJson(_paymentJson)),
-    ];
-    await http.runWithClient(() async {
-      for (final screen in screens) {
-        await tester.pumpWidget(_app(screen));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: '${screen.runtimeType}');
-        final scrolls = find.byType(Scrollable).hitTestable();
-        if (scrolls.evaluate().isNotEmpty) {
-          await tester.drag(scrolls.first, const Offset(0, -1800));
-          await tester.pumpAndSettle();
-          expect(
-            tester.takeException(),
-            isNull,
-            reason: '${screen.runtimeType} scrolled',
-          );
-        }
-        await tester.pumpWidget(const SizedBox());
-        await tester.pumpAndSettle();
-      }
-    }, () => MockClient((request) async => _response(request)));
-  });
-
   for (final width in [320.0, 430.0]) {
     testWidgets('all list empty states fit a $width point phone', (
       tester,
@@ -979,58 +1749,91 @@ void main() {
           await tester.pumpWidget(_app(ScheduleFormScreen(course: course)));
           await tester.pumpAndSettle();
           expect(find.text(course.title), findsNothing);
-          final selects = find.byType(DropdownButtonFormField<int>);
+          final selects = find.byType(OptionSheetField<int>);
           await tester.tap(selects.first);
           await tester.pumpAndSettle();
+          expect(find.byType(BottomSheet), findsOneWidget);
           await tester.tap(find.text('Teacher').last);
           await tester.pumpAndSettle();
+          expect(find.byType(BottomSheet), findsNothing);
           await tester.ensureVisible(selects.last);
           await tester.tap(selects.last);
           await tester.pumpAndSettle();
-          await tester.tap(find.text('A101 · 40 seats').last);
+          expect(find.text('40 seats'), findsOneWidget);
+          await tester.tap(find.text('A101').last);
           await tester.pumpAndSettle();
-          final dateRange = find.widgetWithText(TextFormField, 'Date range');
-          await tester.ensureVisible(dateRange);
-          await tester.tap(dateRange);
+          expect(find.text('A101  ·  40 seats', findRichText: true), findsOne);
+
+          // Picking only the start date fills the end date from the
+          // course length (5 months): Dec 25 -> May 25.
+          final startField = find.widgetWithText(TextFormField, 'Start date');
+          await tester.ensureVisible(startField);
+          await tester.tap(startField);
           await tester.pumpAndSettle();
-          expect(find.byType(DateRangePickerDialog), findsOneWidget);
-          expect(tester.takeException(), isNull, reason: 'Calendar range picker layout');
+          expect(find.byType(DatePickerDialog), findsOneWidget);
+          expect(tester.takeException(), isNull, reason: 'Calendar layout');
           await tester.tap(find.byTooltip('Switch to input'));
           await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull, reason: 'Date input layout');
-          final dateFields = find.descendant(
-            of: find.byType(DateRangePickerDialog),
-            matching: find.byType(TextField),
+          await tester.enterText(
+            find.descendant(
+              of: find.byType(DatePickerDialog),
+              matching: find.byType(TextField),
+            ),
+            '12/25/2026',
           );
-          await tester.enterText(dateFields.first, '12/01/2026');
-          await tester.enterText(dateFields.last, '02/28/2027');
           await tester.tap(find.text('Done'));
           await tester.pumpAndSettle();
-          expect(find.text('2026-12-01 – 2027-02-28'), findsOneWidget);
-          final shift = find.byType(DropdownButtonFormField<String>);
-          await tester.ensureVisible(shift);
-          await tester.tap(shift);
+          expect(find.text('Dec 25, 2026'), findsOneWidget);
+          expect(find.text('May 25, 2027'), findsOneWidget);
+
+          // Changing the start keeps the same course length.
+          await tester.tap(startField);
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Afternoon').last);
+          await tester.tap(find.byTooltip('Switch to input'));
+          await tester.pumpAndSettle();
+          await tester.enterText(
+            find.descendant(
+              of: find.byType(DatePickerDialog),
+              matching: find.byType(TextField),
+            ),
+            '12/01/2026',
+          );
+          await tester.tap(find.text('Done'));
+          await tester.pumpAndSettle();
+          expect(find.text('Dec 1, 2026'), findsOneWidget);
+          expect(find.text('May 1, 2027'), findsOneWidget);
+
+          final afternoon = find.byKey(const ValueKey('shift-afternoon'));
+          await tester.ensureVisible(afternoon);
+          await tester.tap(afternoon);
           await tester.pumpAndSettle();
           await tester.ensureVisible(
             find.byKey(const ValueKey('schedule-days')),
           );
           await tester.tap(find.byKey(const ValueKey('schedule-days')));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Mon'));
+          await tester.tap(find.text('Select all'));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Wed'));
+          expect(find.text('Every day'), findsOneWidget);
+          await tester.tap(find.text('Select all'));
           await tester.pumpAndSettle();
-          await tester.tap(find.byKey(const ValueKey('schedule-days')));
+          expect(find.text('Every day'), findsNothing);
+          await tester.tap(find.text('Monday'));
           await tester.pumpAndSettle();
+          await tester.tap(find.text('Wednesday'));
+          await tester.pumpAndSettle();
+          await tester.tapAt(const Offset(2, 2));
+          await tester.pumpAndSettle();
+          expect(find.byType(CheckboxMenuButton), findsNothing);
+          expect(find.text('Mon'), findsOneWidget);
+          expect(find.text('Wed'), findsOneWidget);
           await tester.ensureVisible(find.text('Create'));
           await tester.tap(find.text('Create'));
           await tester.pumpAndSettle();
           expect(submitted?['teacher_id'], 1);
           expect(submitted?['room_id'], 1);
           expect(submitted?['start_date'], '2026-12-01');
-          expect(submitted?['end_date'], '2027-02-28');
+          expect(submitted?['end_date'], '2027-05-01');
           expect(submitted?['shift'], 'afternoon');
           expect(submitted?['days'], ['Mon', 'Wed']);
           expect(submitted?['start_time'], '13:30');
@@ -1077,8 +1880,8 @@ void main() {
         expect(find.byType(ScheduleFormScreen), findsOneWidget);
         expect(
           tester
-              .widget<DropdownButtonFormField<int>>(
-                find.byType(DropdownButtonFormField<int>).first,
+              .widget<OptionSheetField<int>>(
+                find.byType(OptionSheetField<int>).first,
               )
               .initialValue,
           3,
@@ -1138,7 +1941,18 @@ void main() {
             await tester.tap(find.text(_courseJson['title'] as String));
             await tester.pumpAndSettle();
             final enrollLabel = free ? 'Enroll now' : 'Enroll & pay';
-            await tester.ensureVisible(find.text(enrollLabel));
+            await tester.scrollUntilVisible(
+              find.text(enrollLabel),
+              300,
+              scrollable: find
+                  .byWidgetPredicate(
+                    (widget) =>
+                        widget is Scrollable &&
+                        widget.axisDirection == AxisDirection.down,
+                  )
+                  .hitTestable()
+                  .first,
+            );
             await tester.pumpAndSettle();
             await tester.tap(find.text(enrollLabel));
             await tester.pumpAndSettle();

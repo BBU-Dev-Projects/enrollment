@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/api_exception.dart';
+import '../../core/app_localizations.dart';
 import '../../models/school_resource.dart';
 import '../../services/school_resource_service.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/auth_field.dart';
 import '../../widgets/error_banner.dart';
-import '../../widgets/app_toast.dart';
 import '../../widgets/gradient_scaffold.dart';
-import '../../widgets/switch_card.dart';
 import '../../widgets/profile_photo_field.dart';
+import '../../widgets/switch_card.dart';
 
 class SchoolResourceFormScreen extends StatefulWidget {
   final SchoolResourceKind kind;
@@ -62,6 +63,7 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
   }
 
   Future<void> _save() async {
+    final tr = context.translations.tr;
     if (_saving || !_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
     final messenger = ScaffoldMessenger.of(context);
@@ -94,7 +96,9 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
       navigator.pop(saved);
       messenger.showSnackBar(
         AppToast(
-          '${widget.kind.label} ${widget.resource == null ? 'created' : 'updated'}.',
+          tr(widget.resource == null ? '{0} created.' : '{0} updated.', [
+            tr(widget.kind.label),
+          ]),
         ),
       );
     } on ApiException catch (e) {
@@ -107,7 +111,7 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
     } catch (_) {
       if (mounted) {
         setState(() {
-          _error = 'Could not save. Please try again.';
+          _error = tr('Could not save. Please try again.');
           _saving = false;
         });
       }
@@ -118,7 +122,7 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
   Widget build(BuildContext context) => GradientScaffold(
     appBar: AppBar(
       title: Text(
-        '${widget.resource == null ? 'New' : 'Edit'} ${widget.kind.label.toLowerCase()}',
+        '${widget.resource == null ? context.tr('New') : context.tr('Edit')} ${context.tr(widget.kind.label).toLowerCase()}',
       ),
     ),
     body: SafeArea(
@@ -151,7 +155,9 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
                     const SizedBox(height: 20),
                   ],
                   AuthField(
-                    label: _teacher ? 'Full name' : 'Room name',
+                    label: _teacher
+                        ? context.tr('Full name')
+                        : context.tr('Room name'),
                     child: TextFormField(
                       controller: _name,
                       onChanged: (_) => setState(() {}),
@@ -160,27 +166,27 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
                       decoration: InputDecoration(
                         counterText: '',
                         hintText: _teacher
-                            ? 'Enter the teacher’s name'
-                            : 'Enter a room name (e.g. A101)',
+                            ? context.tr('Enter the teacher’s name')
+                            : context.tr('Enter a room name (e.g. A101)'),
                       ),
                       maxLength: _teacher ? 100 : 20,
                       validator: (value) => value?.trim().isNotEmpty == true
                           ? null
-                          : 'Enter a name',
+                          : context.tr('Enter a name'),
                     ),
                   ),
                   const SizedBox(height: 16),
                   if (_teacher) ...[
                     AuthField(
-                      label: 'Email (optional)',
+                      label: context.tr('Email (optional)'),
                       child: TextFormField(
                         controller: _email,
                         keyboardType: TextInputType.emailAddress,
                         autocorrect: false,
                         textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           counterText: '',
-                          hintText: 'Enter your Gmail address',
+                          hintText: context.tr('Enter your Gmail address'),
                         ),
                         maxLength: 150,
                         validator: (value) =>
@@ -189,57 +195,57 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
                                   r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
                                 ).hasMatch(value.trim())
                             ? null
-                            : 'Enter a valid email',
+                            : context.tr('Enter a valid email'),
                       ),
                     ),
                     const SizedBox(height: 16),
                     AuthField(
-                      label: 'Phone (optional)',
+                      label: context.tr('Phone (optional)'),
                       child: TextFormField(
                         controller: _phone,
                         keyboardType: TextInputType.phone,
                         maxLength: 20,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           counterText: '',
-                          hintText: 'Enter a phone number',
+                          hintText: context.tr('Enter a phone number'),
                         ),
                       ),
                     ),
                   ] else ...[
                     AuthField(
-                      label: 'Room capacity',
+                      label: context.tr('Room capacity'),
                       child: TextFormField(
                         controller: _capacity,
                         keyboardType: TextInputType.number,
                         textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           counterText: '',
-                          hintText: 'Enter number of seats',
+                          hintText: context.tr('Enter number of seats'),
                         ),
                         validator: (value) {
                           final count = int.tryParse(value?.trim() ?? '');
                           return count == null || count < 1 || count > 500
-                              ? 'Enter 1 to 500 seats'
+                              ? context.tr('Enter 1 to 500 seats')
                               : null;
                         },
                       ),
                     ),
                     const SizedBox(height: 20),
                     AuthField(
-                      label: 'Location (optional)',
+                      label: context.tr('Location (optional)'),
                       child: TextFormField(
                         controller: _location,
                         maxLength: 150,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           counterText: '',
-                          hintText: 'Enter the building or floor',
+                          hintText: context.tr('Enter the building or floor'),
                         ),
                       ),
                     ),
                   ],
                   const SizedBox(height: 20),
                   SwitchCard(
-                    label: 'Active',
+                    label: context.tr('Active'),
                     value: _active,
                     onChanged: _saving
                         ? null
@@ -257,7 +263,7 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
                               color: Colors.white,
                             ),
                           )
-                        : const Text('Save'),
+                        : Text(context.tr('Save')),
                   ),
                 ],
               ),

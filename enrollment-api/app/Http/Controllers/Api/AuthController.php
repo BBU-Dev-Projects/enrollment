@@ -20,19 +20,19 @@ class AuthController extends Controller
     public function register(RegisterRequest $request): JsonResponse
     {
         $user = User::create([
-            'name'     => $request->name,
-            'email'    => $request->email,
-            'phone'    => $request->phone,
+            'name' => $request->name,
+            'email' => $request->email,
+            'phone' => $request->phone,
             'password' => $request->password,   // hashed by the model cast
-            'role'     => 'student',
+            'role' => 'student',
         ]);
 
         return response()->json([
             'success' => true,
             'message' => 'Registration successful.',
-            'token'   => $user->createToken('flutter-app')->plainTextToken,
+            'token' => $user->createToken('flutter-app')->plainTextToken,
             'user_id' => $user->id,
-            'user'    => (new UserResource($user))->resolve(),
+            'user' => (new UserResource($user))->resolve(),
         ], 201);
     }
 
@@ -51,12 +51,19 @@ class AuthController extends Controller
             ], 401);
         }
 
+        if (! $user->is_active) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Your account is inactive. Please contact an administrator.',
+            ], 403);
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Login successful.',
-            'token'   => $user->createToken('flutter-app')->plainTextToken,
+            'token' => $user->createToken('flutter-app')->plainTextToken,
             'user_id' => $user->id,
-            'user'    => (new UserResource($user))->resolve(),
+            'user' => (new UserResource($user))->resolve(),
         ]);
     }
 

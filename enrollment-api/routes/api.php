@@ -2,9 +2,11 @@
 
 use App\Http\Controllers\Api\Admin\AnnouncementManageController;
 use App\Http\Controllers\Api\Admin\CategoryManageController;
+use App\Http\Controllers\Api\Admin\CourseLessonController;
 use App\Http\Controllers\Api\Admin\CourseManageController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\EnrollmentReviewController;
+use App\Http\Controllers\Api\Admin\LessonMaterialController;
 use App\Http\Controllers\Api\Admin\PaymentReviewController;
 use App\Http\Controllers\Api\Admin\RoomManageController;
 use App\Http\Controllers\Api\Admin\ScheduleManageController;
@@ -13,6 +15,7 @@ use App\Http\Controllers\Api\Admin\UserManageController;
 use App\Http\Controllers\Api\AnnouncementController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CourseController;
+use App\Http\Controllers\Api\CourseMaterialController;
 use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PaymentReceiptController;
@@ -39,6 +42,10 @@ Route::apiResource('courses', CourseController::class)
     ->parameters(['courses' => 'id']);
 Route::get('/courses/{id}/schedules', [CourseController::class, 'schedules'])
     ->name('courses.schedules');
+// Signed, short-lived links handed out by GET /courses/{id}/materials
+Route::get('/materials/{id}/download', [CourseMaterialController::class, 'download'])
+    ->middleware(['signed', 'throttle:60,1'])
+    ->name('materials.download');
 
 Route::apiResource('schedules', ScheduleController::class)
     ->only(['show'])
@@ -51,6 +58,10 @@ Route::apiResource('announcements', AnnouncementController::class)
 // | Logged-in users (Authorization: Bearer <token>)
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [ProfileController::class, 'show']);
+
+    // Class materials (approved students and staff)
+    Route::get('/courses/{id}/materials', [CourseMaterialController::class, 'index'])
+        ->name('courses.materials');
     Route::match(['put', 'patch', 'post'], '/me', [ProfileController::class, 'update']);
     Route::post('/me/password', [ProfileController::class, 'changePassword'])->middleware('throttle:5,1');
 
@@ -109,6 +120,22 @@ Route::middleware(['auth:sanctum', 'role:admin,staff'])
             ->parameters(['courses' => 'id']);
         Route::match(['put', 'patch', 'post'], '/courses/{id}', [CourseManageController::class, 'update'])
             ->name('courses.update');
+
+        // Course outline and class materials
+        Route::get('/courses/{id}/lessons', [CourseLessonController::class, 'index'])
+            ->name('courses.lessons.index');
+        Route::post('/courses/{id}/lessons', [CourseLessonController::class, 'store'])
+            ->name('courses.lessons.store');
+        Route::post('/courses/{id}/lessons/order', [CourseLessonController::class, 'reorder'])
+            ->name('courses.lessons.order');
+        Route::match(['put', 'patch', 'post'], '/lessons/{id}', [CourseLessonController::class, 'update'])
+            ->name('lessons.update');
+        Route::delete('/lessons/{id}', [CourseLessonController::class, 'destroy'])
+            ->name('lessons.destroy');
+        Route::post('/lessons/{id}/materials', [LessonMaterialController::class, 'store'])
+            ->name('lessons.materials.store');
+        Route::delete('/materials/{id}', [LessonMaterialController::class, 'destroy'])
+            ->name('materials.destroy');
 
         Route::apiResource('teachers', TeacherManageController::class)
             ->only(['index', 'store', 'destroy'])->parameters(['teachers' => 'id']);

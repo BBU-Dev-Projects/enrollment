@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-
-import '../../widgets/app_toast.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/app_localizations.dart';
 import '../../providers/auth_provider.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
 
@@ -32,6 +32,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   }
 
   Future<void> _save() async {
+    final tr = context.translations.tr;
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
 
@@ -52,7 +53,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
     if (error == null) {
       navigator.pop();
-      messenger.showSnackBar(AppToast('Password changed.'));
+      messenger.showSnackBar(AppToast(tr('Password changed.')));
     } else {
       setState(() {
         _saving = false;
@@ -63,10 +64,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   InputDecoration _decoration(String label, {bool toggle = false}) {
     return InputDecoration(
-      labelText: label,
+      labelText: context.tr(label),
       hintText: label == 'Confirm new password'
-          ? 'Re-enter your new password'
-          : 'Enter your ${label.toLowerCase()}',
+          ? context.tr('Re-enter your new password')
+          : context.tr("Enter your {0}", [context.tr(label.toLowerCase())]),
       prefixIcon: const Icon(Icons.lock_outline),
       border: const OutlineInputBorder(),
       suffixIcon: toggle
@@ -81,7 +82,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return GradientScaffold(
-      appBar: AppBar(title: const Text('Change password')),
+      appBar: AppBar(title: Text(context.tr('Change password'))),
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
@@ -105,7 +106,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       textInputAction: TextInputAction.next,
                       decoration: _decoration('Current password', toggle: true),
                       validator: (v) => (v == null || v.isEmpty)
-                          ? 'Enter your current password'
+                          ? context.tr('Enter your current password')
                           : null,
                     ),
                     const SizedBox(height: 16),
@@ -116,10 +117,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       decoration: _decoration('New password'),
                       validator: (v) {
                         if (v == null || v.length < 6) {
-                          return 'Use at least 6 characters';
+                          return context.tr('Use at least 6 characters');
                         }
                         if (v == _currentCtrl.text) {
-                          return 'Choose a different password';
+                          return context.tr('Choose a different password');
                         }
                         return null;
                       },
@@ -131,8 +132,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => _saving ? null : _save(),
                       decoration: _decoration('Confirm new password'),
-                      validator: (v) =>
-                          v != _newCtrl.text ? 'Passwords do not match' : null,
+                      validator: (v) => v != _newCtrl.text
+                          ? context.tr('Passwords do not match')
+                          : null,
                     ),
                     const SizedBox(height: 24),
                     FilledButton(
@@ -143,7 +145,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                               width: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Text('Change password'),
+                          : Text(context.tr('Change password')),
                     ),
                   ],
                 ),

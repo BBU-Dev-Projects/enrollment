@@ -1,18 +1,18 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-
-import '../../widgets/app_toast.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/api_exception.dart';
 import '../../core/app_colors.dart';
+import '../../core/app_localizations.dart';
+import '../../models/announcement.dart';
 import '../../models/managed_announcement.dart';
 import '../../services/announcement_manage_service.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
 import '../../widgets/switch_card.dart';
-import '../../models/announcement.dart';
 import '../student/announcement_detail_screen.dart';
 
 class AnnouncementFormScreen extends StatefulWidget {
@@ -60,18 +60,21 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
   }
 
   Future<void> _pickImage() async {
+    final tr = context.translations.tr;
     try {
       await _chooseImage();
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error = 'Could not open the image picker. Please try again.',
+          () =>
+              _error = tr('Could not open the image picker. Please try again.'),
         );
       }
     }
   }
 
   Future<void> _chooseImage() async {
+    final tr = context.translations.tr;
     final file = await ImagePicker().pickImage(
       source: ImageSource.gallery,
       maxWidth: 1600,
@@ -84,7 +87,8 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
 
     if (bytes.length > _maxImageBytes) {
       setState(
-        () => _error = 'That image is larger than 5 MB. Pick a smaller one.',
+        () =>
+            _error = tr('That image is larger than 5 MB. Pick a smaller one.'),
       );
       return;
     }
@@ -98,6 +102,7 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
   }
 
   Future<void> _save() async {
+    final tr = context.translations.tr;
     if (_saving) return;
     if (!_formKey.currentState!.validate()) return;
 
@@ -124,7 +129,9 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
       if (!mounted) return;
       navigator.pop(true);
       messenger.showSnackBar(
-        AppToast(_isEdit ? 'Announcement updated.' : 'Announcement created.'),
+        AppToast(
+          _isEdit ? tr('Announcement updated.') : tr('Announcement created.'),
+        ),
       );
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -136,7 +143,7 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = 'Something went wrong. Please try again.';
+        _error = tr('Something went wrong. Please try again.');
       });
     }
   }
@@ -147,7 +154,7 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
     final placeholder = Container(
       color: AppColors.surface,
       alignment: Alignment.center,
-      child: const Column(
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
@@ -157,7 +164,7 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
           ),
           SizedBox(height: 6),
           Text(
-            'Add an image (optional)',
+            context.tr('Add an image (optional)'),
             style: TextStyle(color: AppColors.muted),
           ),
         ],
@@ -196,8 +203,8 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
             icon: const Icon(Icons.image_outlined),
             label: Text(
               (_pickedBytes != null || existing != null)
-                  ? 'Change image'
-                  : 'Choose image',
+                  ? context.tr('Change image')
+                  : context.tr('Choose image'),
             ),
           ),
         ),
@@ -213,7 +220,7 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
                       _removeImage = true;
                     }),
               icon: const Icon(Icons.delete_outline),
-              label: const Text('Remove image'),
+              label: Text(context.tr('Remove image')),
             ),
           ),
       ],
@@ -224,7 +231,11 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
   Widget build(BuildContext context) {
     return GradientScaffold(
       appBar: AppBar(
-        title: Text(_isEdit ? 'Edit announcement' : 'New announcement'),
+        title: Text(
+          _isEdit
+              ? context.tr('Edit announcement')
+              : context.tr('New announcement'),
+        ),
       ),
       body: SafeArea(
         child: Align(
@@ -250,13 +261,13 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
                       textInputAction: TextInputAction.next,
                       textCapitalization: TextCapitalization.sentences,
                       maxLength: 200,
-                      decoration: const InputDecoration(
-                        labelText: 'Title',
-                        hintText: 'Enter the announcement title',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Title'),
+                        hintText: context.tr('Enter the announcement title'),
                         prefixIcon: Icon(Icons.title),
                       ),
                       validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Enter a title'
+                          ? context.tr('Enter a title')
                           : null,
                     ),
                     const SizedBox(height: 8),
@@ -266,20 +277,20 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
                       maxLines: 10,
                       maxLength: 10000,
                       textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        labelText: 'Message',
-                        hintText: 'Write your announcement',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Message'),
+                        hintText: context.tr('Write your announcement'),
                         alignLabelWithHint: true,
                       ),
                       validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Enter the message'
+                          ? context.tr('Enter the message')
                           : null,
                     ),
                     const SizedBox(height: 8),
                     SwitchCard(
                       label: _isActive
-                          ? 'Public · Visible to students'
-                          : 'Hidden · Staff and admins only',
+                          ? context.tr('Public · Visible to students')
+                          : context.tr('Hidden · Staff and admins only'),
                       value: _isActive,
                       onChanged: _saving
                           ? null
@@ -295,7 +306,7 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
                                   announcement: Announcement(
                                     id: widget.item?.id ?? 0,
                                     title: _titleCtrl.text.trim().isEmpty
-                                        ? 'Untitled announcement'
+                                        ? context.tr('Untitled announcement')
                                         : _titleCtrl.text.trim(),
                                     content: _contentCtrl.text.trim(),
                                     imageUrl: _removeImage
@@ -309,7 +320,7 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
                               ),
                             ),
                       icon: const Icon(Icons.visibility_outlined),
-                      label: const Text('Preview'),
+                      label: Text(context.tr('Preview')),
                     ),
                     const SizedBox(height: 12),
                     FilledButton(
@@ -325,10 +336,10 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
                             )
                           : Text(
                               _isEdit
-                                  ? 'Save'
+                                  ? context.tr('Save')
                                   : _isActive
-                                  ? 'Publish'
-                                  : 'Save hidden',
+                                  ? context.tr('Publish')
+                                  : context.tr('Save hidden'),
                             ),
                     ),
                   ],

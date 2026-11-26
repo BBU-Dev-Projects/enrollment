@@ -17,6 +17,7 @@ class User extends Authenticatable
         'phone',
         'password',
         'role',
+        'is_active',
         'profile_image',
     ];
 
@@ -24,9 +25,14 @@ class User extends Authenticatable
         'password',
     ];
 
+    protected $attributes = [
+        'is_active' => true,
+    ];
+
     protected function casts(): array
     {
         return [
+            'is_active' => 'boolean',
             // 'hashed' hashes the password automatically when it is assigned,
             // so never call Hash::make() before saving through this model.
             'password' => 'hashed',

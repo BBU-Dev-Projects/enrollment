@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_colors.dart';
+import '../core/app_localizations.dart';
 
 class ErrorBanner extends StatelessWidget {
   final String message;
@@ -25,7 +26,7 @@ class ErrorBanner extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              message,
+              context.tr(message),
               style: const TextStyle(
                 color: AppColors.error,
                 fontSize: 14,

@@ -22,7 +22,7 @@ class CourseManageController extends Controller
             'is_active' => ['nullable', 'boolean'],
         ]);
 
-        $courses = Course::withCount('schedules')
+        $courses = Course::withCount(['schedules', 'lessons', 'materials'])
             ->when($request->query('category'), fn ($q, $v) => $q->where('category', $v))
             ->when($request->has('is_active'), fn ($q) => $q->where('is_active', $request->boolean('is_active')))
             ->orderBy('category')
@@ -43,6 +43,7 @@ class CourseManageController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:150'],
             'description' => ['nullable', 'string', 'max:5000'],
+            ...self::learningRules(),
             'category' => ['required', 'exists:categories,slug'],
             'level' => ['required', 'string', 'max:50'],
             'fee' => ['required', 'numeric', 'min:0', 'max:99999'],
@@ -86,6 +87,7 @@ class CourseManageController extends Controller
         $data = $request->validate([
             'title' => ['sometimes', 'required', 'string', 'max:150'],
             'description' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            ...self::learningRules(),
             'category' => ['sometimes', 'required', 'exists:categories,slug'],
             'level' => ['sometimes', 'required', 'string', 'max:50'],
             'fee' => ['sometimes', 'required', 'numeric', 'min:0', 'max:99999'],
@@ -111,8 +113,21 @@ class CourseManageController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Course updated.',
-            'data' => (new CourseResource($course->fresh()))->resolve(),
+            'data' => (new CourseResource($course->fresh()->loadCount(['schedules', 'lessons', 'materials'])))->resolve(),
         ]);
+    }
+
+    /** What students get: inclusions, outcomes, preview video, and certificate. */
+    private static function learningRules(): array
+    {
+        return [
+            'learning_outcomes' => ['sometimes', 'nullable', 'array', 'max:12'],
+            'learning_outcomes.*' => ['required', 'string', 'max:200'],
+            'included_items' => ['sometimes', 'nullable', 'array', 'max:12'],
+            'included_items.*' => ['required', 'string', 'max:200'],
+            'preview_video_url' => ['sometimes', 'nullable', 'url:http,https', 'max:2048'],
+            'has_certificate' => ['sometimes', 'boolean'],
+        ];
     }
 
     /**
@@ -141,8 +156,10 @@ class CourseManageController extends Controller
         if ($course->thumbnail_image) {
             Storage::disk('public')->delete($course->thumbnail_image);
         }
+        $materialFiles = $course->materials()->whereNotNull('file_path')->pluck('file_path')->all();
 
-        $course->delete();   // its schedules are removed by the foreign key cascade
+        $course->delete();   // schedules, lessons, and materials go with the foreign key cascade
+        Storage::disk('local')->delete($materialFiles);
 
         return response()->json([
             'success' => true,

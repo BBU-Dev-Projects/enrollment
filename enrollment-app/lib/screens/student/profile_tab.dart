@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
+import '../../core/app_localizations.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/confirmation_dialog.dart';
+import '../../widgets/language_switch.dart';
 import '../../widgets/user_avatar.dart';
 import '../profile/change_password_screen.dart';
 import '../profile/edit_profile_screen.dart';
@@ -18,11 +20,12 @@ class ProfileTab extends StatelessWidget {
   }
 
   Future<void> _confirmLogout(BuildContext context) async {
+    final tr = context.translations.tr;
     final confirmed = await showConfirmationDialog(
       context,
-      title: 'Log out?',
-      message: 'You can sign in again anytime.',
-      confirmLabel: 'Log out',
+      title: tr('Log out?'),
+      message: tr('You can sign in again anytime.'),
+      confirmLabel: tr('Log out'),
     );
     if (confirmed == true && context.mounted) {
       await context.read<AuthProvider>().logout();
@@ -65,7 +68,7 @@ class ProfileTab extends StatelessWidget {
               style: theme.textTheme.headlineSmall?.copyWith(fontSize: 22),
             ),
             const SizedBox(height: 28),
-            _heading('Account'),
+            _heading(context.tr('Account')),
             const SizedBox(height: 10),
             Card(
               margin: EdgeInsets.zero,
@@ -74,20 +77,22 @@ class ProfileTab extends StatelessWidget {
                 children: [
                   _detail(
                     icon: Icons.mail_outline_rounded,
-                    label: 'Email',
+                    label: context.tr('Email'),
                     value: user.email,
                   ),
                   const Divider(height: 1, indent: 68, endIndent: 16),
                   _detail(
                     icon: Icons.phone_outlined,
-                    label: 'Phone',
-                    value: hasPhone ? user.phone!.trim() : 'Not added',
+                    label: context.tr('Phone'),
+                    value: hasPhone
+                        ? user.phone!.trim()
+                        : context.tr('Not added'),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 24),
-            _heading('Settings'),
+            _heading(context.tr('Settings')),
             const SizedBox(height: 10),
             Card(
               margin: EdgeInsets.zero,
@@ -96,13 +101,22 @@ class ProfileTab extends StatelessWidget {
                 children: [
                   _setting(
                     icon: Icons.person_outline_rounded,
-                    label: 'Edit profile',
+                    label: context.tr('Edit profile'),
                     onTap: () => _editProfile(context),
                   ),
                   const Divider(height: 1, indent: 68, endIndent: 16),
                   _setting(
+                    key: const ValueKey('profile-language'),
+                    icon: Icons.translate_rounded,
+                    label: context.tr('Language'),
+                    value: currentLanguageName(context),
+                    valueLeading: const CurrentLanguageFlag(width: 20),
+                    onTap: () => showLanguageSheet(context),
+                  ),
+                  const Divider(height: 1, indent: 68, endIndent: 16),
+                  _setting(
                     icon: Icons.lock_outline_rounded,
-                    label: 'Change password',
+                    label: context.tr('Change password'),
                     onTap: () => Navigator.of(context).push<void>(
                       MaterialPageRoute(
                         builder: (_) => const ChangePasswordScreen(),
@@ -116,7 +130,7 @@ class ProfileTab extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: () => _confirmLogout(context),
               icon: const Icon(Icons.logout_rounded, size: 18),
-              label: const Text('Log out'),
+              label: Text(context.tr('Log out')),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.error,
                 backgroundColor: AppColors.error.withValues(alpha: 0.03),
@@ -177,20 +191,37 @@ class ProfileTab extends StatelessWidget {
   );
 
   Widget _setting({
+    Key? key,
     required IconData icon,
     required String label,
+    String? value,
+    Widget? valueLeading,
     required VoidCallback onTap,
   }) => ListTile(
+    key: key,
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
     leading: _icon(icon),
     title: Text(
       label,
       style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
     ),
-    trailing: const Icon(
-      Icons.chevron_right_rounded,
-      size: 20,
-      color: AppColors.muted,
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (valueLeading != null) ...[valueLeading, const SizedBox(width: 8)],
+        if (value != null) ...[
+          Text(
+            value,
+            style: const TextStyle(fontSize: 13, color: AppColors.muted),
+          ),
+          const SizedBox(width: 4),
+        ],
+        const Icon(
+          Icons.chevron_right_rounded,
+          size: 20,
+          color: AppColors.muted,
+        ),
+      ],
     ),
     onTap: onTap,
   );

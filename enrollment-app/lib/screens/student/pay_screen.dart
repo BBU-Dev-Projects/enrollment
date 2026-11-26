@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../../widgets/app_toast.dart';
-
 import '../../core/api_exception.dart';
 import '../../core/app_colors.dart';
+import '../../core/app_localizations.dart';
 import '../../core/payment_style.dart';
 import '../../models/enrollment.dart';
 import '../../models/payment.dart';
 import '../../services/payment_service.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/category_chip.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
@@ -49,18 +49,21 @@ class _PayScreenState extends State<PayScreen> {
   }
 
   Future<void> _loadOptions() async {
+    setState(() => _loadingOptions = true);
     try {
       final available = await _service.payWayAvailable();
       if (!mounted) return;
       setState(() {
         _paywayAvailable = available;
         _loadingOptions = false;
+        if (!available) _method = 'cash';
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _loadingOptions = false;
         _paywayAvailable = false;
+        _method = 'cash';
       });
     }
   }
@@ -72,6 +75,7 @@ class _PayScreenState extends State<PayScreen> {
   }
 
   Future<void> _submit() async {
+    final tr = context.translations.tr;
     if (_saving || !_formKey.currentState!.validate()) return;
 
     FocusScope.of(context).unfocus();
@@ -118,7 +122,7 @@ class _PayScreenState extends State<PayScreen> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = 'Something went wrong. Please try again.';
+        _error = tr('Something went wrong. Please try again.');
       });
     }
   }
@@ -129,7 +133,7 @@ class _PayScreenState extends State<PayScreen> {
     final s = _summary;
 
     return GradientScaffold(
-      appBar: AppBar(title: const Text('Make a payment')),
+      appBar: AppBar(title: Text(context.tr('Make a payment'))),
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
@@ -144,7 +148,7 @@ class _PayScreenState extends State<PayScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      widget.enrollment.course?.title ?? 'Course',
+                      widget.enrollment.course?.title ?? context.tr('Course'),
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -156,12 +160,19 @@ class _PayScreenState extends State<PayScreen> {
                         padding: const EdgeInsets.all(16),
                         child: Column(
                           children: [
-                            _row('Course fee', money(s.fee)),
-                            _row('Paid', money(s.verified)),
+                            _row(context.tr('Course fee'), money(s.fee)),
+                            _row(context.tr('Paid'), money(s.verified)),
                             if (s.pending > 0)
-                              _row('Waiting for review', money(s.pending)),
+                              _row(
+                                context.tr('Waiting for review'),
+                                money(s.pending),
+                              ),
                             const Divider(height: 20),
-                            _row('Balance', money(s.remaining), bold: true),
+                            _row(
+                              context.tr('Balance'),
+                              money(s.remaining),
+                              bold: true,
+                            ),
                           ],
                         ),
                       ),
@@ -177,28 +188,37 @@ class _PayScreenState extends State<PayScreen> {
                         decimal: true,
                       ),
                       decoration: InputDecoration(
-                        labelText: 'Amount (USD)',
-                        hintText: 'Enter payment amount',
+                        labelText: context.tr('Amount (USD)'),
+                        hintText: context.tr('Enter payment amount'),
                         prefixIcon: const Icon(Icons.attach_money),
-                        helperText: 'Partial payments are accepted.',
+                        helperText: context.tr(
+                          'Partial payments are accepted.',
+                        ),
                         helperMaxLines: 2,
                         suffix: TextButton(
                           onPressed: () =>
                               _amountCtrl.text = s.remaining.toStringAsFixed(2),
-                          child: const Text('Full balance'),
+                          child: Text(context.tr('Full balance')),
                         ),
                       ),
                       validator: (v) {
                         final n = double.tryParse((v ?? '').trim());
-                        if (n == null || n <= 0) return 'Enter an amount';
+                        if (n == null || n <= 0) {
+                          return context.tr('Enter an amount');
+                        }
                         if (n > s.remaining + 0.001) {
-                          return 'The most you can pay is ${money(s.remaining)}';
+                          return context.tr("The most you can pay is {0}", [
+                            money(s.remaining),
+                          ]);
                         }
                         return null;
                       },
                     ),
                     const SizedBox(height: 20),
-                    Text('Payment method', style: theme.textTheme.titleSmall),
+                    Text(
+                      context.tr('Payment method'),
+                      style: theme.textTheme.titleSmall,
+                    ),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 10,
@@ -206,7 +226,7 @@ class _PayScreenState extends State<PayScreen> {
                       children: [
                         for (final m in _methods)
                           CategoryChip(
-                            label: paymentMethodStyle(m).label,
+                            label: context.tr(paymentMethodStyle(m).label),
                             icon: paymentMethodStyle(m).icon,
                             color: paymentMethodStyle(m).color,
                             selected: _method == m,
@@ -224,13 +244,15 @@ class _PayScreenState extends State<PayScreen> {
                     const SizedBox(height: 12),
                     if (_loadingOptions) const LinearProgressIndicator(),
                     if (!_loadingOptions && !_paywayAvailable) ...[
-                      const Text(
-                        'ABA PayWay is not available yet. You can pay cash at the school office.',
+                      Text(
+                        context.tr(
+                          'ABA PayWay is not available yet. You can pay cash at the school office.',
+                        ),
                         style: TextStyle(color: AppColors.muted),
                       ),
                       TextButton(
                         onPressed: _loadOptions,
-                        child: const Text('Check online availability'),
+                        child: Text(context.tr('Check online availability')),
                       ),
                     ],
                     Container(
@@ -244,8 +266,12 @@ class _PayScreenState extends State<PayScreen> {
                         children: [
                           Text(
                             _isCash
-                                ? 'Pay at the school office. Staff will confirm when received.'
-                                : 'Payment is confirmed after ABA verifies your transaction.',
+                                ? context.tr(
+                                    'Pay at the school office. Staff will confirm when received.',
+                                  )
+                                : context.tr(
+                                    'Payment is confirmed after ABA verifies your transaction.',
+                                  ),
                           ),
                         ],
                       ),
@@ -264,8 +290,8 @@ class _PayScreenState extends State<PayScreen> {
                             )
                           : Text(
                               _isCash
-                                  ? 'Pay at school'
-                                  : 'Continue to ABA PayWay',
+                                  ? context.tr('Pay at school')
+                                  : context.tr('Continue to ABA PayWay'),
                             ),
                     ),
                   ],

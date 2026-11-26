@@ -43,6 +43,7 @@ void main() {
                     email: 'dara@gmail.com',
                     phone: '',
                     role: 'student',
+                    isActive: false,
                     image: image,
                   );
                 } else {
@@ -51,6 +52,7 @@ void main() {
                     email: 'dara@gmail.com',
                     phone: '',
                     role: 'student',
+                    isActive: false,
                     password: 'password',
                     passwordConfirmation: 'password',
                     image: image,
@@ -86,6 +88,8 @@ void main() {
               expect(body, contains('Sok Dara'));
               if (directory == 'teachers') {
                 expect(body, contains('name="is_active"\r\n\r\n1'));
+              } else {
+                expect(body, contains('name="is_active"\r\n\r\n0'));
               }
               return http.Response(
                 jsonEncode({

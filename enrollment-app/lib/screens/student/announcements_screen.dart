@@ -1,10 +1,12 @@
+import '../../widgets/paginated_list.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../providers/catalog_provider.dart';
-import '../../providers/auth_provider.dart';
 
 import '../../core/api_exception.dart';
+import '../../core/app_localizations.dart';
 import '../../models/announcement.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/catalog_provider.dart';
 import '../../services/announcement_service.dart';
 import '../../widgets/announcement_image.dart';
 import '../../widgets/empty_state.dart';
@@ -56,7 +58,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
         _loading = false;
         _error = error is ApiException
             ? error.message
-            : 'Could not load announcements.';
+            : context.tr('Could not load announcements.');
       });
     }
   }
@@ -64,10 +66,10 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   @override
   Widget build(BuildContext context) => GradientScaffold(
     appBar: AppBar(
-      title: const Text('Announcements'),
+      title: Text(context.tr('Announcements')),
       actions: [
         IconButton(
-          tooltip: 'Mark all read',
+          tooltip: context.tr('Mark all read'),
           onPressed:
               _loading ||
                   context.watch<CatalogProvider>().unreadAnnouncementsCount == 0
@@ -82,23 +84,27 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
       onRefresh: _load,
       child: ListPageView(
         emptyState: !_loading && _error == null && _items.isEmpty
-            ? const EmptyState(
-                message: 'No announcements yet',
-                description: 'School updates will appear here when published.',
+            ? EmptyState(
+                message: context.tr('No announcements yet'),
+                description: context.tr(
+                  'School updates will appear here when published.',
+                ),
               )
             : null,
         children: [
           if (_error != null) ...[
             ErrorBanner(_error!),
-            TextButton(onPressed: _load, child: const Text('Try again')),
+            TextButton(onPressed: _load, child: Text(context.tr('Try again'))),
           ] else if (_loading)
             const Padding(
               padding: EdgeInsets.all(32),
               child: Center(child: CircularProgressIndicator()),
             )
           else
-            for (final announcement in _items)
-              Card(
+            PaginatedList(
+              items: _items,
+              resetKey: null,
+              itemBuilder: (context, announcement) => Card(
                 margin: const EdgeInsets.only(bottom: 12),
                 child: ListTile(
                   contentPadding: const EdgeInsets.all(14),
@@ -129,10 +135,10 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      if (announcement.dateText.isNotEmpty) ...[
+                      if (context.tr(announcement.dateText).isNotEmpty) ...[
                         const SizedBox(height: 6),
                         Text(
-                          announcement.dateText,
+                          context.tr(announcement.dateText),
                           style: Theme.of(context).textTheme.labelSmall,
                         ),
                       ],
@@ -159,6 +165,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                   ),
                 ),
               ),
+            ),
         ],
       ),
     ),

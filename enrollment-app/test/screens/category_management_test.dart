@@ -9,6 +9,7 @@ import 'package:enrollment_sys_app/screens/admin/course_form_screen.dart';
 import 'package:enrollment_sys_app/screens/admin/manage_categories_screen.dart';
 import 'package:enrollment_sys_app/screens/admin/manage_schedules_screen.dart';
 import 'package:enrollment_sys_app/screens/admin/schedule_form_screen.dart';
+import 'package:enrollment_sys_app/widgets/option_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -51,12 +52,30 @@ void main() {
         expect(find.text('No categories yet'), findsOneWidget);
         await tester.tap(find.widgetWithText(FloatingActionButton, 'New'));
         await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(categories, isEmpty);
+        await tester.tap(find.widgetWithText(FloatingActionButton, 'New'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+        await tester.pumpAndSettle();
+        expect(find.text('Enter a category name'), findsOneWidget);
         await tester.enterText(find.byType(TextFormField), 'Mathematics');
         await tester.tap(find.widgetWithText(FilledButton, 'Create'));
         await tester.pumpAndSettle();
         expect(find.text('Mathematics'), findsOneWidget);
         await tester.tap(find.text('Mathematics'));
         await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(
+          tester
+              .widget<TextFormField>(find.byType(TextFormField))
+              .controller!
+              .text,
+          'Mathematics',
+        );
         await tester.enterText(find.byType(TextFormField), 'Science');
         await tester.tap(find.widgetWithText(FilledButton, 'Save'));
         await tester.pumpAndSettle();
@@ -110,7 +129,14 @@ void main() {
           await tester.ensureVisible(find.byTooltip('Add category'));
           await tester.tap(find.byTooltip('Add category'));
           await tester.pumpAndSettle();
-          await tester.enterText(find.byType(TextFormField), 'Mathematics');
+          expect(find.byType(AlertDialog), findsOneWidget);
+          await tester.enterText(
+            find.descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(TextFormField),
+            ),
+            'Mathematics',
+          );
           await tester.tap(find.widgetWithText(FilledButton, 'Create'));
           await tester.pumpAndSettle();
           expect(find.text('Mathematics'), findsWidgets);
@@ -133,11 +159,21 @@ void main() {
           expect(submitted?['is_active'], '0');
           expect(find.byType(ScheduleFormScreen), findsOneWidget);
           expect(find.text('Teacher'), findsOneWidget);
-          expect(find.text('Date range'), findsOneWidget);
+          expect(find.text('Start date'), findsOneWidget);
+          expect(find.text('End date'), findsOneWidget);
           await tester.pageBack();
           await tester.pumpAndSettle();
           expect(find.byType(ManageSchedulesScreen), findsOneWidget);
-          expect(find.text('Publish course'), findsOneWidget);
+          await tester.tap(find.byTooltip('Course actions'));
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widget<PopupMenuItem<String>>(
+                  find.widgetWithText(PopupMenuItem<String>, 'Publish course'),
+                )
+                .enabled,
+            isFalse,
+          );
           expect(tester.takeException(), isNull);
         },
         () => MockClient((request) async {
@@ -244,14 +280,14 @@ void main() {
           await tester.enterText(duration, '2');
           FocusManager.instance.primaryFocus?.unfocus();
           await tester.pumpAndSettle();
-          await tester.ensureVisible(find.text('Save and set up class'));
-          await tester.tap(find.text('Save and set up class'));
+          await tester.ensureVisible(find.widgetWithText(FilledButton, 'Next'));
+          await tester.tap(find.widgetWithText(FilledButton, 'Next'));
           await tester.pumpAndSettle();
           expect(course['duration_months'], 2);
           expect(find.byType(ScheduleFormScreen), findsOneWidget);
           await tester.pump(const Duration(seconds: 5));
           await tester.pumpAndSettle();
-          final selects = find.byType(DropdownButtonFormField<int>);
+          final selects = find.byType(OptionSheetField<int>);
           await tester.tap(selects.first);
           await tester.pumpAndSettle();
           await tester.tap(find.text('Ms Dara').last);
@@ -259,46 +295,45 @@ void main() {
           await tester.ensureVisible(selects.last);
           await tester.tap(selects.last);
           await tester.pumpAndSettle();
-          await tester.tap(find.text('A101 · 30 seats').last);
+          await tester.tap(find.text('A101').last);
           await tester.pumpAndSettle();
-          final range = tester
-              .widget<TextFormField>(
-                find.widgetWithText(TextFormField, 'Date range'),
-              )
-              .initialValue!
-              .split(' – ');
-          final start = range.first;
-          final end = range.last;
-          final date = DateTime.parse(start);
-          final lastDay = DateTime(date.year, date.month + 3, 0).day;
-          expect(
-            DateTime.parse(end),
-            DateTime(date.year, date.month + 2, date.day.clamp(1, lastDay)),
+          // The end date follows the 2-month course length from today.
+          final today = DateUtils.dateOnly(DateTime.now());
+          final lastDay = DateTime(today.year, today.month + 3, 0).day;
+          String iso(DateTime d) =>
+              '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+          final start = iso(today);
+          final end = iso(
+            DateTime(today.year, today.month + 2, today.day.clamp(1, lastDay)),
           );
           await tester.ensureVisible(
             find.byKey(const ValueKey('schedule-days')),
           );
           await tester.tap(find.byKey(const ValueKey('schedule-days')));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Mon'));
+          await tester.tap(find.text('Monday'));
           await tester.pumpAndSettle();
-          await tester.tap(find.byKey(const ValueKey('schedule-days')));
+          await tester.tapAt(const Offset(2, 2));
           await tester.pumpAndSettle();
-          await tester.ensureVisible(
-            find.widgetWithText(FilledButton, 'Create'),
-          );
-          await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+          expect(find.byType(CheckboxMenuButton), findsNothing);
+          await tester.ensureVisible(find.widgetWithText(FilledButton, 'Save'));
+          await tester.tap(find.widgetWithText(FilledButton, 'Save'));
           await tester.pumpAndSettle();
           expect(schedules.single, containsPair('teacher_id', 1));
           expect(schedules.single, containsPair('room_id', 1));
           expect(schedules.single, containsPair('start_date', start));
           expect(schedules.single, containsPair('end_date', end));
           expect(find.byType(ManageSchedulesScreen), findsOneWidget);
-          await tester.ensureVisible(find.text('Publish course'));
+          await tester.tap(find.byTooltip('Course actions'));
+          await tester.pumpAndSettle();
           await tester.tap(find.text('Publish course'));
           await tester.pumpAndSettle();
           expect(course['is_active'], isTrue);
-          expect(find.text('Published · Open to students.'), findsOneWidget);
+          expect(find.text('Published'), findsOneWidget);
+          expect(
+            find.text('Choose a class to edit, or add a new class.'),
+            findsOneWidget,
+          );
           expect(tester.takeException(), isNull);
         },
         () => MockClient((request) async {

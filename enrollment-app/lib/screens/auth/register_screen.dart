@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/app_localizations.dart';
 import '../../providers/auth_provider.dart';
-import '../../widgets/error_banner.dart';
 import '../../widgets/app_toast.dart';
-import '../../widgets/auth_layout.dart';
 import '../../widgets/auth_field.dart';
+import '../../widgets/auth_layout.dart';
+import '../../widgets/error_banner.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -41,6 +42,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _submit() async {
+    final tr = context.translations.tr;
     if (context.read<AuthProvider>().isBusy) return;
     setState(() => _submitted = true);
     if (!_formKey.currentState!.validate()) return;
@@ -58,7 +60,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     // AuthGate underneath (now showing the home screen) becomes visible.
     if (ok && mounted) {
       navigator.pop();
-      messenger.showSnackBar(AppToast('Account created.'));
+      messenger.showSnackBar(AppToast(tr('Account created.')));
     }
   }
 
@@ -66,8 +68,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     return AuthLayout(
-      title: 'Sign up',
-      subtitle: 'Create your student account.',
+      title: context.tr('Sign up'),
+      subtitle: context.tr('Create your student account.'),
       child: AutofillGroup(
         child: Form(
           key: _formKey,
@@ -82,24 +84,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 16),
               ],
               AuthField(
-                label: 'Full name',
+                label: context.tr('Full name'),
                 child: TextFormField(
                   controller: _nameCtrl,
                   autofillHints: const [AutofillHints.name],
                   textInputAction: TextInputAction.next,
                   textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    hintText: 'Enter your full name',
+                  decoration: InputDecoration(
+                    hintText: context.tr('Enter your full name'),
                     prefixIcon: Icon(Icons.person_outline),
                   ),
                   validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Enter your name'
+                      ? context.tr('Enter your name')
                       : null,
                 ),
               ),
               const SizedBox(height: 16),
               AuthField(
-                label: 'Email address',
+                label: context.tr('Email address'),
                 child: TextFormField(
                   controller: _emailCtrl,
                   autocorrect: false,
@@ -107,15 +109,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   autofillHints: const [AutofillHints.email],
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    hintText: 'Enter your Gmail address',
+                  decoration: InputDecoration(
+                    hintText: context.tr('Enter your Gmail address'),
                     prefixIcon: Icon(Icons.email_outlined),
                   ),
                   validator: (v) {
                     final t = v?.trim() ?? '';
-                    if (t.isEmpty) return 'Enter your email';
+                    if (t.isEmpty) return context.tr('Enter your email');
                     if (!t.contains('@') || !t.contains('.')) {
-                      return 'Enter a valid email';
+                      return context.tr('Enter a valid email');
                     }
                     return null;
                   },
@@ -123,7 +125,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(height: 16),
               AuthField(
-                label: 'Password',
+                label: context.tr('Password'),
                 child: TextFormField(
                   controller: _passwordCtrl,
                   autocorrect: false,
@@ -132,10 +134,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   obscureText: _obscure,
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
-                    hintText: 'Enter your password',
+                    hintText: context.tr('Enter your password'),
                     prefixIcon: const Icon(Icons.lock_outline),
                     suffixIcon: IconButton(
-                      tooltip: _obscure ? 'Show password' : 'Hide password',
+                      tooltip: _obscure
+                          ? context.tr('Show password')
+                          : context.tr('Hide password'),
                       icon: Icon(
                         _obscure
                             ? Icons.visibility_outlined
@@ -145,13 +149,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   ),
                   validator: (v) => (v == null || v.length < 6)
-                      ? 'Use at least 6 characters'
+                      ? context.tr('Use at least 6 characters')
                       : null,
                 ),
               ),
               const SizedBox(height: 16),
               AuthField(
-                label: 'Confirm password',
+                label: context.tr('Confirm password'),
                 child: TextFormField(
                   controller: _confirmCtrl,
                   autocorrect: false,
@@ -160,12 +164,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   obscureText: _obscure,
                   textInputAction: TextInputAction.done,
                   onFieldSubmitted: (_) => _submit(),
-                  decoration: const InputDecoration(
-                    hintText: 'Re-enter your password',
+                  decoration: InputDecoration(
+                    hintText: context.tr('Re-enter your password'),
                     prefixIcon: Icon(Icons.lock_outline),
                   ),
-                  validator: (v) =>
-                      v != _passwordCtrl.text ? 'Passwords do not match' : null,
+                  validator: (v) => v != _passwordCtrl.text
+                      ? context.tr('Passwords do not match')
+                      : null,
                 ),
               ),
               const SizedBox(height: 24),
@@ -180,14 +185,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           color: Colors.white,
                         ),
                       )
-                    : const Text('Create account'),
+                    : Text(context.tr('Create account')),
               ),
               const SizedBox(height: 12),
               TextButton(
                 onPressed: auth.isBusy
                     ? null
                     : () => Navigator.of(context).pop(),
-                child: const Text('Have an account? Sign in'),
+                child: Text(context.tr('Have an account? Sign in')),
               ),
             ],
           ),

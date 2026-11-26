@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_colors.dart';
+import '../core/app_localizations.dart';
 
 class PillNavItem {
   final IconData icon;
@@ -86,7 +87,7 @@ class PillNavBar extends StatelessWidget {
                   NavigationDestination(
                     icon: Icon(item.icon),
                     selectedIcon: Icon(item.selectedIcon),
-                    label: item.label,
+                    label: context.tr(item.label),
                   ),
               ],
             ),

@@ -50,6 +50,7 @@ class UserManageController extends Controller
             'phone' => ['nullable', 'string', 'max:20'],
             'password' => ['required', 'string', 'min:6', 'max:100', 'confirmed'],
             'role' => ['required', 'in:student,staff,admin'],
+            'is_active' => ['sometimes', 'boolean'],
             'image' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
@@ -88,12 +89,17 @@ class UserManageController extends Controller
             'email' => ['sometimes', 'required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => ['sometimes', 'nullable', 'string', 'max:20'],
             'role' => ['sometimes', 'required', 'in:student,staff,admin'],
+            'is_active' => ['sometimes', 'boolean'],
             'password' => ['sometimes', 'nullable', 'string', 'min:6', 'max:100', 'confirmed'],
             'image' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'remove_image' => ['sometimes', 'boolean'],
         ]);
 
         $isSelf = $user->id === $request->user()->id;
+
+        if ($isSelf && array_key_exists('is_active', $data) && ! $request->boolean('is_active')) {
+            $this->fail('You cannot deactivate your own account.', 409);
+        }
 
         if ($isSelf && isset($data['role']) && $data['role'] !== $user->role) {
             $this->fail('You cannot change your own role.', 409);
@@ -118,8 +124,8 @@ class UserManageController extends Controller
 
         $this->saveUser($request, $user, $data);
 
-        // Sign the user out everywhere after a password reset (not the admin themself).
-        if ($passwordChanged && ! $isSelf) {
+        // Revoke access when deactivated or after another user's password reset.
+        if (! $user->is_active || ($passwordChanged && ! $isSelf)) {
             $user->tokens()->delete();
         }
 

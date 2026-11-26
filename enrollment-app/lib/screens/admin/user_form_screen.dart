@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
-
-import '../../widgets/app_toast.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_exception.dart';
+import '../../core/app_localizations.dart';
 import '../../core/role_style.dart';
 import '../../models/user.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/user_manage_service.dart';
 import '../../widgets/app_dropdown_field.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
 import '../../widgets/profile_photo_field.dart';
@@ -35,6 +35,7 @@ class _UserFormScreenState extends State<UserFormScreen> {
   final _currentPassCtrl = TextEditingController();
 
   late String _role;
+  late bool _isActive;
   bool _showPassword = false;
   bool _saving = false;
   XFile? _photo;
@@ -51,6 +52,7 @@ class _UserFormScreenState extends State<UserFormScreen> {
     _emailCtrl = TextEditingController(text: u?.email ?? '');
     _phoneCtrl = TextEditingController(text: u?.phone ?? '');
     _role = u?.role ?? 'staff';
+    _isActive = u?.isActive ?? true;
   }
 
   @override
@@ -71,7 +73,8 @@ class _UserFormScreenState extends State<UserFormScreen> {
           context.read<AuthProvider>().user?.id == widget.user!.id);
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    final tr = context.translations.tr;
+    if (_saving || !_formKey.currentState!.validate()) return;
 
     FocusScope.of(context).unfocus();
 
@@ -95,6 +98,7 @@ class _UserFormScreenState extends State<UserFormScreen> {
           email: _emailCtrl.text.trim(),
           phone: _phoneCtrl.text.trim(),
           role: _role,
+          isActive: _isActive,
           image: _photo,
           password: _passCtrl.text,
           passwordConfirmation: _confirmPassCtrl.text,
@@ -107,6 +111,7 @@ class _UserFormScreenState extends State<UserFormScreen> {
           password: _passCtrl.text,
           passwordConfirmation: _confirmPassCtrl.text,
           role: _role,
+          isActive: _isActive,
           image: _photo,
         );
       }
@@ -115,7 +120,7 @@ class _UserFormScreenState extends State<UserFormScreen> {
       if (!mounted) return;
       navigator.pop(true);
       messenger.showSnackBar(
-        AppToast(_isEdit ? 'User updated.' : 'User created.'),
+        AppToast(_isEdit ? tr('User updated.') : tr('User created.')),
       );
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -127,7 +132,7 @@ class _UserFormScreenState extends State<UserFormScreen> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = 'Something went wrong. Please try again.';
+        _error = tr('Something went wrong. Please try again.');
       });
     }
   }
@@ -135,9 +140,13 @@ class _UserFormScreenState extends State<UserFormScreen> {
   @override
   Widget build(BuildContext context) {
     final locked = _roleLocked;
+    final isSelf =
+        _isEdit && context.read<AuthProvider>().user?.id == widget.user!.id;
 
     return GradientScaffold(
-      appBar: AppBar(title: Text(_isEdit ? 'Edit user' : 'New user')),
+      appBar: AppBar(
+        title: Text(_isEdit ? context.tr('Edit user') : context.tr('New user')),
+      ),
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
@@ -169,17 +178,19 @@ class _UserFormScreenState extends State<UserFormScreen> {
                     AppDropdownField<String>(
                       initialValue: _role,
                       decoration: InputDecoration(
-                        labelText: 'Role',
+                        labelText: context.tr('Role'),
                         prefixIcon: Icon(roleStyle(_role).icon),
                         helperText: locked
-                            ? 'This account’s role cannot be changed.'
+                            ? context.tr(
+                                'This account’s role cannot be changed.',
+                              )
                             : null,
                       ),
                       items: [
                         for (final role in const ['student', 'staff', 'admin'])
                           DropdownMenuItem(
                             value: role,
-                            child: Text(roleStyle(role).label),
+                            child: Text(context.tr(roleStyle(role).label)),
                           ),
                       ],
                       onChanged: locked || _saving
@@ -190,23 +201,60 @@ class _UserFormScreenState extends State<UserFormScreen> {
                     ),
                     const SizedBox(height: 20),
                     Text(switch (_role) {
-                      'admin' => 'Full access. Admin role is protected.',
-                      'staff' => 'Manage classes, enrollments, and payments.',
-                      _ => 'Enroll in courses and make payments.',
+                      'admin' => context.tr(
+                        'Full access. Admin role is protected.',
+                      ),
+                      'staff' => context.tr(
+                        'Manage classes, enrollments, and payments.',
+                      ),
+                      _ => context.tr('Enroll in courses and make payments.'),
                     }, style: Theme.of(context).textTheme.bodySmall),
                     const SizedBox(height: 20),
+                    AppDropdownField<bool>(
+                      initialValue: _isActive,
+                      decoration: InputDecoration(
+                        labelText: context.tr('Account status'),
+                        prefixIcon: Icon(
+                          _isActive ? Icons.check_circle_outline : Icons.block,
+                        ),
+                        helperText: isSelf
+                            ? context.tr(
+                                'You cannot deactivate your own account.',
+                              )
+                            : null,
+                        helperMaxLines: 3,
+                      ),
+                      items: [
+                        DropdownMenuItem(
+                          value: true,
+                          child: Text(context.tr('Active')),
+                        ),
+                        DropdownMenuItem(
+                          value: false,
+                          child: Text(context.tr('Inactive')),
+                        ),
+                      ],
+                      onChanged: _saving || isSelf
+                          ? null
+                          : (value) {
+                              if (value != null) {
+                                setState(() => _isActive = value);
+                              }
+                            },
+                    ),
+                    const SizedBox(height: 16),
                     TextFormField(
                       controller: _nameCtrl,
                       onChanged: (_) => setState(() {}),
                       textInputAction: TextInputAction.next,
                       textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Full name',
-                        hintText: 'Enter your full name',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Full name'),
+                        hintText: context.tr('Enter your full name'),
                         prefixIcon: Icon(Icons.person_outline),
                       ),
                       validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Enter a name'
+                          ? context.tr('Enter a name')
                           : null,
                     ),
                     const SizedBox(height: 16),
@@ -214,16 +262,16 @@ class _UserFormScreenState extends State<UserFormScreen> {
                       controller: _emailCtrl,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'Email',
-                        hintText: 'Enter your Gmail address',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Email'),
+                        hintText: context.tr('Enter your Gmail address'),
                         prefixIcon: Icon(Icons.mail_outline),
                       ),
                       validator: (v) {
                         final s = (v ?? '').trim();
-                        if (s.isEmpty) return 'Enter an email';
+                        if (s.isEmpty) return context.tr('Enter an email');
                         if (!s.contains('@') || !s.contains('.')) {
-                          return 'Enter a valid email';
+                          return context.tr('Enter a valid email');
                         }
                         return null;
                       },
@@ -234,9 +282,9 @@ class _UserFormScreenState extends State<UserFormScreen> {
                       keyboardType: TextInputType.phone,
                       textInputAction: TextInputAction.next,
                       maxLength: 20,
-                      decoration: const InputDecoration(
-                        labelText: 'Phone (optional)',
-                        hintText: 'Enter a phone number',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Phone (optional)'),
+                        hintText: context.tr('Enter a phone number'),
                         prefixIcon: Icon(Icons.phone_outlined),
                         counterText: '',
                       ),
@@ -247,15 +295,17 @@ class _UserFormScreenState extends State<UserFormScreen> {
                         controller: _currentPassCtrl,
                         obscureText: !_showPassword,
                         textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Current password',
-                          hintText: 'Enter the current password',
+                        decoration: InputDecoration(
+                          labelText: context.tr('Current password'),
+                          hintText: context.tr('Enter the current password'),
                           prefixIcon: Icon(Icons.lock_outline),
-                          helperText: 'Required only for a password change.',
+                          helperText: context.tr(
+                            'Required only for a password change.',
+                          ),
                         ),
                         validator: (value) =>
                             _passCtrl.text.isNotEmpty && (value ?? '').isEmpty
-                            ? 'Enter the current password'
+                            ? context.tr('Enter the current password')
                             : null,
                       ),
                       const SizedBox(height: 16),
@@ -265,13 +315,17 @@ class _UserFormScreenState extends State<UserFormScreen> {
                       obscureText: !_showPassword,
                       textInputAction: TextInputAction.next,
                       decoration: InputDecoration(
-                        labelText: _isEdit ? 'New password' : 'Password',
+                        labelText: _isEdit
+                            ? context.tr('New password')
+                            : context.tr('Password'),
                         hintText: _isEdit
-                            ? 'Enter a new password'
-                            : 'Enter a password',
+                            ? context.tr('Enter a new password')
+                            : context.tr('Enter a password'),
                         helperText: _isEdit
-                            ? 'Leave blank to keep the current password.'
-                            : 'At least 6 characters',
+                            ? context.tr(
+                                'Leave blank to keep the current password.',
+                              )
+                            : context.tr('At least 6 characters'),
                         helperMaxLines: 2,
                         prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
@@ -287,7 +341,9 @@ class _UserFormScreenState extends State<UserFormScreen> {
                       validator: (v) {
                         final s = v ?? '';
                         if (_isEdit && s.isEmpty) return null;
-                        if (s.length < 6) return 'Use at least 6 characters';
+                        if (s.length < 6) {
+                          return context.tr('Use at least 6 characters');
+                        }
                         return null;
                       },
                     ),
@@ -299,11 +355,11 @@ class _UserFormScreenState extends State<UserFormScreen> {
                       onFieldSubmitted: (_) => _saving ? null : _save(),
                       decoration: InputDecoration(
                         labelText: _isEdit
-                            ? 'Confirm new password'
-                            : 'Confirm password',
+                            ? context.tr('Confirm new password')
+                            : context.tr('Confirm password'),
                         hintText: _isEdit
-                            ? 'Re-enter the new password'
-                            : 'Re-enter the password',
+                            ? context.tr('Re-enter the new password')
+                            : context.tr('Re-enter the password'),
                         prefixIcon: const Icon(Icons.lock_outline),
                       ),
                       validator: (value) {
@@ -313,10 +369,10 @@ class _UserFormScreenState extends State<UserFormScreen> {
                           return null;
                         }
                         if ((value ?? '').isEmpty) {
-                          return 'Confirm the password';
+                          return context.tr('Confirm the password');
                         }
                         return value != _passCtrl.text
-                            ? 'Passwords do not match'
+                            ? context.tr('Passwords do not match')
                             : null;
                       },
                     ),
@@ -332,7 +388,11 @@ class _UserFormScreenState extends State<UserFormScreen> {
                                 color: Colors.white,
                               ),
                             )
-                          : Text(_isEdit ? 'Save' : 'Create'),
+                          : Text(
+                              _isEdit
+                                  ? context.tr('Save')
+                                  : context.tr('Create'),
+                            ),
                     ),
                   ],
                 ),

@@ -8,6 +8,7 @@ use App\Models\Payment;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class PayWayService
 {
@@ -214,7 +215,17 @@ class PayWayService
             throw new PayWayException('PayWay is taking too long to respond. Check the payment status before trying again.');
         }
         $body = $response->json();
-        if (! $response->successful() || ! is_array($body)) {
+        $code = (string) data_get($body, 'status.code', '');
+        $configurationRejected = $endpoint === 'purchase'
+            && in_array($response->status(), [400, 401, 403, 422], true)
+            && in_array($code, ['1', '21', '22', '23', '26'], true);
+        if ($configurationRejected) {
+            Log::warning('PayWay rejected checkout configuration.', [
+                'http_status' => $response->status(),
+                'gateway_code' => $code,
+            ]);
+        }
+        if ((! $response->successful() && ! $configurationRejected) || ! is_array($body)) {
             throw new PayWayException('PayWay is temporarily unavailable. Check the payment status before trying again.');
         }
 

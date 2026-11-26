@@ -1,9 +1,11 @@
+import '../../widgets/paginated_list.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
+import '../../core/app_localizations.dart';
 import '../../core/greeting.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/catalog_provider.dart';
@@ -12,9 +14,10 @@ import '../../widgets/course_card.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/enrollment_illustration.dart';
 import '../../widgets/error_banner.dart';
+import '../../widgets/language_switch.dart';
 import '../../widgets/user_avatar.dart';
-import 'course_detail_screen.dart';
 import 'announcements_screen.dart';
+import 'course_detail_screen.dart';
 
 class CoursesTab extends StatefulWidget {
   /// Called when the avatar in the header is tapped.
@@ -90,7 +93,7 @@ class _CoursesTabState extends State<CoursesTab> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            timeGreeting(DateTime.now()),
+                            context.tr(timeGreeting(DateTime.now())),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: AppColors.muted,
                             ),
@@ -108,8 +111,11 @@ class _CoursesTabState extends State<CoursesTab> {
                         ],
                       ),
                     ),
+                    const SizedBox(width: 8),
+                    const LanguageSwitch(),
+                    const SizedBox(width: 4),
                     IconButton(
-                      tooltip: 'Announcements',
+                      tooltip: context.tr('Announcements'),
                       onPressed: _openAnnouncements,
                       icon: Badge.count(
                         count: catalog.unreadAnnouncementsCount,
@@ -117,9 +123,8 @@ class _CoursesTabState extends State<CoursesTab> {
                         child: const Icon(Icons.notifications_none_rounded),
                       ),
                     ),
-                    const SizedBox(width: 8),
                     IconButton(
-                      tooltip: 'Open profile',
+                      tooltip: context.tr('Open profile'),
                       onPressed: widget.onOpenProfile,
                       padding: const EdgeInsets.all(4),
                       icon: UserAvatar(
@@ -138,7 +143,7 @@ class _CoursesTabState extends State<CoursesTab> {
                   onChanged: _onSearchChanged,
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
-                    hintText: 'Search courses',
+                    hintText: context.tr('Search courses'),
                     prefixIcon: const Icon(
                       Icons.search,
                       color: AppColors.muted,
@@ -160,47 +165,56 @@ class _CoursesTabState extends State<CoursesTab> {
 
                 // Categories come from the available courses.
                 if (catalog.categories.isNotEmpty)
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      CategoryChip(
-                        label: 'All',
-                        icon: Icons.apps_rounded,
-                        selected: catalog.category == null,
-                        onTap: () =>
-                            context.read<CatalogProvider>().setCategory(null),
-                      ),
-                      for (final category in catalog.categories)
-                        CategoryChip(
-                          label: catalog.categoryLabel(category),
-                          icon: category == 'computer'
-                              ? Icons.computer_outlined
-                              : category == 'english'
-                              ? Icons.translate
-                              : Icons.school_outlined,
-                          selected: catalog.category == category,
-                          onTap: () => context
-                              .read<CatalogProvider>()
-                              .setCategory(category),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: CategoryChip(
+                            label: context.tr('All'),
+                            icon: Icons.apps_rounded,
+                            selected: catalog.category == null,
+                            onTap: () => context
+                                .read<CatalogProvider>()
+                                .setCategory(null),
+                          ),
                         ),
-                    ],
+                        for (final category in catalog.categories)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: CategoryChip(
+                              label: catalog.categoryLabel(category),
+                              icon: category == 'computer'
+                                  ? Icons.computer_outlined
+                                  : category == 'english'
+                                  ? Icons.translate
+                                  : Icons.school_outlined,
+                              selected: catalog.category == category,
+                              onTap: () => context
+                                  .read<CatalogProvider>()
+                                  .setCategory(category),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
 
                 // ---- Courses ----
                 const SizedBox(height: 24),
                 Row(
                   children: [
-                    Text(
-                      'Courses',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
+                    Expanded(
+                      child: Text(
+                        context.tr('Courses'),
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                    const Spacer(),
                     if (!catalog.isLoading && catalog.courses.isNotEmpty)
                       Text(
-                        '${catalog.courses.length} available',
+                        context.tr("{0} available", [catalog.courses.length]),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: AppColors.muted,
                         ),
@@ -218,9 +232,9 @@ class _CoursesTabState extends State<CoursesTab> {
               hasScrollBody: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                child: const EmptyState(
-                  message: 'No courses found',
-                  description: 'Check back soon for new courses.',
+                child: EmptyState(
+                  message: context.tr('No courses found'),
+                  description: context.tr('Check back soon for new courses.'),
                   illustration: EnrollmentIllustration(),
                 ),
               ),
@@ -236,7 +250,7 @@ class _CoursesTabState extends State<CoursesTab> {
                       onPressed: () =>
                           context.read<CatalogProvider>().refresh(),
                       icon: const Icon(Icons.refresh),
-                      label: const Text('Try again'),
+                      label: Text(context.tr('Try again')),
                     ),
                   ] else if (catalog.isLoading && catalog.courses.isEmpty)
                     const Padding(
@@ -244,8 +258,10 @@ class _CoursesTabState extends State<CoursesTab> {
                       child: Center(child: CircularProgressIndicator()),
                     )
                   else
-                    for (final course in catalog.courses)
-                      CourseCard(
+                    PaginatedList(
+                      items: catalog.courses,
+                      resetKey: (catalog.category, catalog.search),
+                      itemBuilder: (context, course) => CourseCard(
                         course: course,
                         onTap: () async {
                           final enrolled = await Navigator.of(context)
@@ -260,6 +276,7 @@ class _CoursesTabState extends State<CoursesTab> {
                           }
                         },
                       ),
+                    ),
                 ],
               ),
             ),

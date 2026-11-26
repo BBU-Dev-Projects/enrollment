@@ -1,24 +1,23 @@
+import '../../widgets/pagination_controls.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-
-import '../../widgets/app_toast.dart';
-
-import '../../widgets/confirmation_dialog.dart';
-
-import '../../widgets/empty_state.dart';
-import '../../widgets/list_page_view.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_exception.dart';
 import '../../core/app_colors.dart';
+import '../../core/app_localizations.dart';
 import '../../core/role_style.dart';
 import '../../models/user.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/user_manage_service.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/category_chip.dart';
+import '../../widgets/confirmation_dialog.dart';
+import '../../widgets/empty_state.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
+import '../../widgets/list_page_view.dart';
 import '../../widgets/user_avatar.dart';
 import 'user_form_screen.dart';
 
@@ -38,10 +37,10 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
   String? _role; // null = all roles
   String _search = '';
   int _page = 1;
+  int _requestedPage = 1;
   int _lastPage = 1;
 
   bool _loading = true;
-  bool _loadingMore = false;
   String? _error;
 
   Timer? _debounce;
@@ -60,17 +59,14 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
     super.dispose();
   }
 
-  Future<void> _load({bool reset = true}) async {
+  Future<void> _load({int page = 1}) async {
     final id = ++_requestId;
-    final target = reset ? 1 : _page + 1;
+    final target = page;
 
     setState(() {
-      if (reset) {
-        _loading = true;
-        _error = null;
-      } else {
-        _loadingMore = true;
-      }
+      _loading = true;
+      _requestedPage = target;
+      _error = null;
     });
 
     try {
@@ -81,26 +77,27 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
       );
       if (!mounted || id != _requestId) return;
 
+      if (target > res.lastPage) {
+        await _load(page: res.lastPage);
+        return;
+      }
       setState(() {
-        _items = reset ? res.items : [..._items, ...res.items];
+        _items = res.items;
         _page = target;
         _lastPage = res.lastPage;
         _loading = false;
-        _loadingMore = false;
       });
     } on ApiException catch (e) {
       if (!mounted || id != _requestId) return;
       setState(() {
         _error = e.message;
         _loading = false;
-        _loadingMore = false;
       });
     } catch (_) {
       if (!mounted || id != _requestId) return;
       setState(() {
-        _error = 'Could not load users.';
+        _error = context.tr('Could not load users.');
         _loading = false;
-        _loadingMore = false;
       });
     }
   }
@@ -109,6 +106,8 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 400), () {
       _search = value;
+      _items = [];
+      _page = 1;
       _load();
     });
   }
@@ -116,6 +115,8 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
   void _setRole(String? role) {
     if (_role == role) return;
     _role = role;
+    _items = [];
+    _page = 1;
     _load();
   }
 
@@ -124,15 +125,16 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
     final saved = await Navigator.of(
       context,
     ).push<bool>(MaterialPageRoute(builder: (_) => UserFormScreen(user: user)));
-    if (saved == true && mounted) _load();
+    if (saved == true && mounted) _load(page: _page);
   }
 
   Future<void> _delete(User u) async {
+    final tr = context.translations.tr;
     final confirmed = await showConfirmationDialog(
       context,
-      title: 'Delete user?',
-      message: 'Remove ${u.name}? This cannot be undone.',
-      confirmLabel: 'Delete',
+      title: tr('Delete user?'),
+      message: tr("Remove {0}? This cannot be undone.", [u.name]),
+      confirmLabel: tr('Delete'),
       destructive: true,
     );
 
@@ -142,14 +144,14 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
 
     try {
       await _service.delete(u.id);
-      messenger.showSnackBar(AppToast('User deleted.'));
-      _load();
+      messenger.showSnackBar(AppToast(tr('User deleted.')));
+      _load(page: _page);
     } on ApiException catch (e) {
       // e.g. 409: this user has enrollment history
       messenger.showSnackBar(AppToast(e.message, isError: true));
     } catch (_) {
       messenger.showSnackBar(
-        AppToast('Something went wrong. Please try again.', isError: true),
+        AppToast(tr('Something went wrong. Please try again.'), isError: true),
       );
     }
   }
@@ -157,12 +159,12 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
   @override
   Widget build(BuildContext context) {
     return GradientScaffold(
-      appBar: AppBar(title: const Text('Users')),
+      appBar: AppBar(title: Text(context.tr('Users'))),
       floatingActionButton: FloatingActionButton.extended(
-        tooltip: 'New user',
+        tooltip: context.tr('New user'),
         onPressed: () => _openForm(),
         icon: const Icon(Icons.add),
-        label: const Text('New'),
+        label: Text(context.tr('New')),
       ),
       body: Column(
         children: [
@@ -171,8 +173,8 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
             child: TextField(
               onChanged: _onSearchChanged,
               textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(
-                hintText: 'Search by name or email',
+              decoration: InputDecoration(
+                hintText: context.tr('Search by name or email'),
                 prefixIcon: Icon(Icons.search),
               ),
             ),
@@ -183,7 +185,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
             child: Row(
               children: [
                 CategoryChip(
-                  label: 'All',
+                  label: context.tr('All'),
                   icon: Icons.groups_rounded,
                   color: AppColors.primary,
                   selected: _role == null,
@@ -192,7 +194,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                 for (final r in const ['student', 'staff', 'admin']) ...[
                   const SizedBox(width: 10),
                   CategoryChip(
-                    label: roleStyle(r).label,
+                    label: context.tr(roleStyle(r).label),
                     icon: roleStyle(r).icon,
                     color: roleStyle(r).color,
                     selected: _role == r,
@@ -210,11 +212,11 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                 emptyState: _error == null && !_loading && _items.isEmpty
                     ? EmptyState(
                         message: _search.isEmpty && _role == null
-                            ? 'No users yet'
-                            : 'No users found',
+                            ? context.tr('No users yet')
+                            : context.tr('No users found'),
                         description: _search.isEmpty && _role == null
-                            ? 'Create a user to get started.'
-                            : 'Try another role or search.',
+                            ? context.tr('Create a user to get started.')
+                            : context.tr('Try another role or search.'),
                       )
                     : null,
                 children: _listChildren(context),
@@ -227,17 +229,6 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
   }
 
   List<Widget> _listChildren(BuildContext context) {
-    if (_error != null) {
-      return [
-        ErrorBanner(_error!),
-        TextButton.icon(
-          onPressed: _load,
-          icon: const Icon(Icons.refresh),
-          label: const Text('Try again'),
-        ),
-      ];
-    }
-
     if (_loading && _items.isEmpty) {
       return const [
         Padding(
@@ -248,6 +239,16 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
     }
 
     return [
+      if (_error != null) ...[
+        ErrorBanner(_error!),
+        TextButton.icon(
+          onPressed: () => _load(page: _requestedPage),
+          icon: const Icon(Icons.refresh),
+          label: Text(context.tr('Try again')),
+        ),
+      ],
+      if (_loading) const LinearProgressIndicator(),
+
       if (_role == null)
         for (final role in const ['admin', 'staff', 'student']) ...[
           if (_items.any((user) => user.role == role)) ...[
@@ -256,7 +257,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  roleStyle(role).label,
+                  context.tr(roleStyle(role).label),
                   style: Theme.of(
                     context,
                   ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
@@ -269,20 +270,12 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
         ]
       else
         for (final user in _items) _tile(context, user),
-      if (_page < _lastPage)
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Center(
-            child: _loadingMore
-                ? const Padding(
-                    padding: EdgeInsets.all(12),
-                    child: CircularProgressIndicator(),
-                  )
-                : OutlinedButton(
-                    onPressed: () => _load(reset: false),
-                    child: const Text('Load more'),
-                  ),
-          ),
+      if (_items.isNotEmpty)
+        PaginationControls(
+          page: _page,
+          lastPage: _lastPage,
+          isLoading: _loading,
+          onPageChanged: (page) => _load(page: page),
         ),
     ];
   }
@@ -330,6 +323,16 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                           color: AppColors.muted,
                         ),
                       ),
+                    const SizedBox(height: 6),
+                    Text(
+                      context.tr(u.isActive ? 'Active' : 'Inactive'),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: u.isActive
+                            ? const Color(0xFF15803D)
+                            : AppColors.muted,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -343,13 +346,13 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                   }
                 },
                 itemBuilder: (_) => [
-                  const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                  PopupMenuItem(value: 'edit', child: Text(context.tr('Edit'))),
                   // Admin accounts and your own account cannot be deleted.
                   if (!isSelf && !u.isAdmin)
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'delete',
                       child: Text(
-                        'Delete',
+                        context.tr('Delete'),
                         style: TextStyle(color: AppColors.error),
                       ),
                     ),

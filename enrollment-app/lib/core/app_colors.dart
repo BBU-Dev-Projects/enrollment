@@ -12,4 +12,5 @@ class AppColors {
   static const line = Color(0xFFE5E7EB);
   static const selected = Color(0xFFF0F1F3);
   static const error = Color(0xFFB42318);
+  static const warning = Color(0xFFC05600);
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/app_localizations.dart';
 import '../../providers/admin_enrollments_provider.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../widgets/gradient_background.dart';
@@ -66,10 +67,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   Future<void> _openStatus(String? status) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => ChangeNotifierProvider(
+        builder: (context) => ChangeNotifierProvider(
           create: (_) => AdminEnrollmentsProvider()..setStatus(status),
           child: GradientScaffold(
-            appBar: AppBar(title: const Text('Enrollments')),
+            appBar: AppBar(title: Text(context.tr('Enrollments'))),
             body: const AdminEnrollmentsTab(),
           ),
         ),
@@ -86,7 +87,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         // The Dashboard tab has its own greeting header instead of an app bar.
-        appBar: _index == 0 ? null : AppBar(title: Text(_titles[_index])),
+        appBar: _index == 0
+            ? null
+            : AppBar(title: Text(context.tr(_titles[_index]))),
         body: SafeArea(
           bottom: false,
           child: IndexedStack(

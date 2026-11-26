@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_colors.dart';
+import '../core/app_localizations.dart';
 
 class CategoryChip extends StatelessWidget {
   final String label;
@@ -20,7 +21,14 @@ class CategoryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChoiceChip(
-    label: Text(label),
+    label: Text(
+      context.tr(label),
+      strutStyle: const StrutStyle(
+        fontFamily: 'NotoSansKhmer',
+        fontSize: 14,
+        forceStrutHeight: true,
+      ),
+    ),
     avatar: Icon(
       icon,
       size: 18,
@@ -30,6 +38,7 @@ class CategoryChip extends StatelessWidget {
     selectedColor: AppColors.ink,
     side: BorderSide(color: selected ? AppColors.ink : AppColors.line),
     labelStyle: TextStyle(
+      fontSize: 14,
       color: selected ? Colors.white : AppColors.ink,
       fontWeight: FontWeight.w500,
     ),

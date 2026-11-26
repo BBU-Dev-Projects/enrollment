@@ -11,28 +11,39 @@ class AdminEnrollmentsProvider extends ChangeNotifier {
   String? _status = 'pending'; // null = all
   String _search = '';
   int _page = 1;
+  int _requestedPage = 1;
   int _lastPage = 1;
   bool _loading = false;
-  bool _loadingMore = false;
   String? _error;
   int _requestId = 0;
+  bool _disposed = false;
 
   List<Enrollment> get items => _items;
   String? get status => _status;
   bool get isLoading => _loading;
-  bool get isLoadingMore => _loadingMore;
-  bool get hasMore => _page < _lastPage;
+  int get page => _page;
+  int get requestedPage => _requestedPage;
+  int get lastPage => _lastPage;
   String? get error => _error;
 
+  @override
+  void dispose() {
+    _disposed = true;
+    _requestId++;
+    super.dispose();
+  }
+
   /// [reset] also clears the filter, so a new login starts clean.
-  Future<void> load({bool reset = false}) async {
+  Future<void> load({bool reset = false, int page = 1}) async {
     final id = ++_requestId;
     if (reset) {
       _items = [];
       _status = 'pending';
       _search = '';
+      page = 1;
     }
     _loading = true;
+    _requestedPage = page;
     _error = null;
     notifyListeners();
 
@@ -40,10 +51,15 @@ class AdminEnrollmentsProvider extends ChangeNotifier {
       final r = await _service.fetchEnrollments(
         status: _status,
         search: _search,
+        page: page,
       );
       if (id != _requestId) return;
+      if (page > r.lastPage) {
+        await load(page: r.lastPage);
+        return;
+      }
       _items = r.items;
-      _page = 1;
+      _page = page;
       _lastPage = r.lastPage;
     } on ApiException catch (e) {
       if (id != _requestId) return;
@@ -57,36 +73,18 @@ class AdminEnrollmentsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loadMore() async {
-    if (!hasMore || _loading || _loadingMore) return;
-    _loadingMore = true;
-    notifyListeners();
-
-    try {
-      final r = await _service.fetchEnrollments(
-        status: _status,
-        search: _search,
-        page: _page + 1,
-      );
-      _items = [..._items, ...r.items];
-      _page += 1;
-      _lastPage = r.lastPage;
-    } catch (_) {
-      // Keep what we have; the button stays so the user can retry.
-    }
-
-    _loadingMore = false;
-    notifyListeners();
-  }
-
   Future<void> setStatus(String? status) {
     _status = status;
+    _items = [];
+    _page = 1;
     return load();
   }
 
   Future<void> setSearch(String search) {
     if (search == _search) return Future.value();
     _search = search;
+    _items = [];
+    _page = 1;
     return load();
   }
 
@@ -100,6 +98,7 @@ class AdminEnrollmentsProvider extends ChangeNotifier {
   Future<String?> _act(Future<Enrollment> Function() call) async {
     try {
       final updated = await call();
+      if (_disposed) return null;
       final i = _items.indexWhere((e) => e.id == updated.id);
       if (i >= 0) {
         if (_status == null || updated.status == _status) {
@@ -108,10 +107,12 @@ class AdminEnrollmentsProvider extends ChangeNotifier {
           _items.removeAt(i); // no longer matches the current filter
         }
       }
-      notifyListeners();
+      await load(page: _page);
       return null;
     } on ApiException catch (e) {
-      if (e.statusCode == 409) load(); // someone else changed it: refresh
+      if (!_disposed && e.statusCode == 409) {
+        await load(page: _page);
+      }
       return e.message;
     } catch (_) {
       return 'Something went wrong. Please try again.';

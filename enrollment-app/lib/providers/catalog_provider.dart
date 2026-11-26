@@ -99,6 +99,7 @@ class CatalogProvider extends ChangeNotifier {
   List<String> get categories => List.unmodifiable(_categories);
   String categoryLabel(String slug) => _categoryLabels[slug] ?? slug;
   String? get category => _category;
+  String get search => _search;
   bool get isLoading => _loading;
   String? get error => _error;
 

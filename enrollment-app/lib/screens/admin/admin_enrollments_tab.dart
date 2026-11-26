@@ -1,17 +1,19 @@
+import '../../widgets/responsive_row.dart';
+import '../../widgets/pagination_controls.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-
-import '../../widgets/app_toast.dart';
-
-import '../../widgets/empty_state.dart';
-import '../../widgets/enrollment_illustration.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
+import '../../core/app_localizations.dart';
 import '../../models/enrollment.dart';
 import '../../providers/admin_enrollments_provider.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/category_chip.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/enrollment_illustration.dart';
+import '../../widgets/enrollment_note.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/note_dialog.dart';
 import '../../widgets/status_badge.dart';
@@ -54,11 +56,12 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
   }
 
   Future<void> _approve(Enrollment e) async {
+    final tr = context.translations.tr;
     final note = await showNoteDialog(
       context,
-      title: 'Approve enrollment',
-      label: 'Note (optional)',
-      confirmLabel: 'Approve',
+      title: tr('Approve enrollment'),
+      label: tr('Note (optional)'),
+      confirmLabel: tr('Approve'),
     );
     if (note == null || !mounted) return;
 
@@ -69,16 +72,17 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
     );
 
     messenger.showSnackBar(
-      AppToast(error ?? 'Enrollment approved.', isError: error != null),
+      AppToast(error ?? tr('Enrollment approved.'), isError: error != null),
     );
   }
 
   Future<void> _reject(Enrollment e) async {
+    final tr = context.translations.tr;
     final reason = await showNoteDialog(
       context,
-      title: 'Reject enrollment',
-      label: 'Reason for student',
-      confirmLabel: 'Reject',
+      title: tr('Reject enrollment'),
+      label: tr('Reason for student'),
+      confirmLabel: tr('Reject'),
       required: true,
       destructive: true,
     );
@@ -91,7 +95,7 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
     );
 
     messenger.showSnackBar(
-      AppToast(error ?? 'Enrollment rejected.', isError: error != null),
+      AppToast(error ?? tr('Enrollment rejected.'), isError: error != null),
     );
   }
 
@@ -100,7 +104,9 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
     final provider = context.watch<AdminEnrollmentsProvider>();
 
     return RefreshIndicator(
-      onRefresh: () => context.read<AdminEnrollmentsProvider>().load(),
+      onRefresh: () => context.read<AdminEnrollmentsProvider>().load(
+        page: provider.requestedPage,
+      ),
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
@@ -112,7 +118,7 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
                   controller: _searchCtrl,
                   onChanged: _onSearchChanged,
                   decoration: InputDecoration(
-                    hintText: 'Search student name or email',
+                    hintText: context.tr('Search student name or email'),
                     prefixIcon: const Icon(
                       Icons.search,
                       color: AppColors.muted,
@@ -141,7 +147,7 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
                         Padding(
                           padding: const EdgeInsets.only(right: 10),
                           child: CategoryChip(
-                            label: f.$1,
+                            label: context.tr(f.$1),
                             icon: f.$3,
                             color: f.$2 == null
                                 ? AppColors.primary
@@ -168,12 +174,14 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
                 child: EmptyState(
                   illustration: const EnrollmentIllustration(),
                   message: provider.status == null && _searchCtrl.text.isEmpty
-                      ? 'No enrollments yet'
-                      : 'No enrollments found',
+                      ? context.tr('No enrollments yet')
+                      : context.tr('No enrollments found'),
                   description:
                       provider.status == null && _searchCtrl.text.isEmpty
-                      ? 'Student enrollment requests will appear here.'
-                      : 'Try another status or search.',
+                      ? context.tr(
+                          'Student enrollment requests will appear here.',
+                        )
+                      : context.tr('Try another status or search.'),
                 ),
               ),
             )
@@ -185,31 +193,26 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
                   if (provider.error != null) ...[
                     ErrorBanner(provider.error!),
                     TextButton.icon(
-                      onPressed: () =>
-                          context.read<AdminEnrollmentsProvider>().load(),
+                      onPressed: () => context
+                          .read<AdminEnrollmentsProvider>()
+                          .load(page: provider.requestedPage),
                       icon: const Icon(Icons.refresh),
-                      label: const Text('Try again'),
+                      label: Text(context.tr('Try again')),
                     ),
-                  ] else if (provider.isLoading && provider.items.isEmpty)
+                  ],
+                  if (provider.isLoading && provider.items.isEmpty)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 48),
                       child: Center(child: CircularProgressIndicator()),
                     )
                   else ...[
                     for (final e in provider.items) _card(context, e),
-                    if (provider.hasMore)
-                      Center(
-                        child: provider.isLoadingMore
-                            ? const Padding(
-                                padding: EdgeInsets.all(12),
-                                child: CircularProgressIndicator(),
-                              )
-                            : TextButton(
-                                onPressed: () => context
-                                    .read<AdminEnrollmentsProvider>()
-                                    .loadMore(),
-                                child: const Text('Load more'),
-                              ),
+                    if (provider.items.isNotEmpty)
+                      PaginationControls(
+                        page: provider.page,
+                        lastPage: provider.lastPage,
+                        isLoading: provider.isLoading,
+                        onPageChanged: (page) => provider.load(page: page),
                       ),
                   ],
                 ],
@@ -236,12 +239,70 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Student
+            ResponsiveRow(
+              leading: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  UserAvatar(
+                    name: e.student?.name ?? context.tr('Student'),
+                    url: e.student?.profileImageUrl,
+                    radius: 22,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          e.student?.name ?? context.tr('Student'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (e.student != null)
+                          Text(
+                            e.student!.email,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.muted,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              trailing: context.read<AdminEnrollmentsProvider>().status == null
+                  ? StatusBadge(
+                      status: e.status,
+                      label: context.tr(e.statusLabel),
+                    )
+                  : null,
+            ),
+            const SizedBox(height: 12),
+
+            const Divider(),
+            const SizedBox(height: 12),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                UserAvatar(
-                  name: e.student?.name ?? 'Student',
-                  url: e.student?.profileImageUrl,
-                  radius: 22,
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    (e.course?.isEnglish ?? false)
+                        ? Icons.translate
+                        : Icons.computer,
+                    color: accent,
+                    size: 20,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -249,121 +310,87 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        e.student?.name ?? 'Student',
+                        e.course?.title ?? context.tr('Course'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      if (e.student != null)
+                      if (s != null) ...[
+                        const SizedBox(height: 2),
                         Text(
-                          e.student!.email,
-                          maxLines: 1,
+                          '${context.tr(s.shiftLabel)} · ${s.timeText}',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        Text(
+                          context.compactScheduleDays(s.days),
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: AppColors.muted,
                           ),
                         ),
+                      ],
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                if (context.read<AdminEnrollmentsProvider>().status == null)
-                  StatusBadge(status: e.status, label: e.statusLabel),
               ],
             ),
-            const SizedBox(height: 12),
-
-            // Course + schedule
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: AppColors.line,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      (e.course?.isEnglish ?? false)
-                          ? Icons.translate
-                          : Icons.computer,
-                      color: accent,
-                      size: 20,
-                    ),
+            if (s != null || e.enrolledDate != null)
+              ExpansionTile(
+                key: PageStorageKey('enrollment-details-${e.id}'),
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.only(bottom: 8),
+                dense: true,
+                shape: const Border(),
+                collapsedShape: const Border(),
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                title: Text(
+                  context.tr('Class details'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.muted,
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          e.course?.title ?? 'Course',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        if (s != null)
-                          Text(
-                            '${s.shiftLabel} · ${s.daysText} · ${s.timeText}',
-                            style: theme.textTheme.bodySmall,
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (s != null) ...[
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 16,
-                runSpacing: 6,
-                children: [
-                  _info(context, Icons.person_outline, s.teacherName),
-                  _info(
-                    context,
-                    Icons.meeting_room_outlined,
-                    'Room ${s.roomNumber}',
-                  ),
-                  _info(
-                    context,
-                    Icons.event_seat_outlined,
-                    '${s.seatsTaken}/${s.maxCapacity} seats taken',
-                  ),
-                ],
-              ),
-            ],
-            if (e.enrolledDate != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                'Requested on ${e.enrolledDate}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: AppColors.muted,
                 ),
+                children: [
+                  if (s != null) ...[
+                    _info(context, Icons.person_outline, s.teacherName),
+                    const SizedBox(height: 6),
+                    _info(
+                      context,
+                      Icons.meeting_room_outlined,
+                      context.tr('Room {0}', [s.roomNumber]),
+                    ),
+                    const SizedBox(height: 6),
+                    _info(
+                      context,
+                      Icons.event_seat_outlined,
+                      context.tr('{0}/{1} seats taken', [
+                        s.seatsTaken,
+                        s.maxCapacity,
+                      ]),
+                    ),
+                  ],
+                  if (e.enrolledDate != null) ...[
+                    const SizedBox(height: 6),
+                    _info(
+                      context,
+                      Icons.event_outlined,
+                      context.tr('Requested on {0}', [e.enrolledDate]),
+                    ),
+                  ],
+                ],
               ),
-            ],
             if (e.remarks != null && e.remarks!.trim().isNotEmpty) ...[
               const SizedBox(height: 10),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text('Note: ${e.remarks}'),
-              ),
+              EnrollmentNote(note: e.remarks!),
             ],
             if (canApprove || canReject) ...[
               const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              OverflowBar(
+                alignment: MainAxisAlignment.end,
+                spacing: 10,
+                overflowSpacing: 8,
                 children: [
                   if (canReject)
                     OutlinedButton(
@@ -375,15 +402,13 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
                           width: 1.5,
                         ),
                       ),
-                      child: const Text('Reject'),
+                      child: Text(context.tr('Reject')),
                     ),
-                  if (canApprove) ...[
-                    const SizedBox(width: 10),
+                  if (canApprove)
                     FilledButton(
                       onPressed: () => _approve(e),
-                      child: const Text('Approve'),
+                      child: Text(context.tr('Approve')),
                     ),
-                  ],
                 ],
               ),
             ],
@@ -399,7 +424,9 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
       children: [
         Icon(icon, size: 16, color: AppColors.muted),
         const SizedBox(width: 6),
-        Text(text, style: Theme.of(context).textTheme.bodySmall),
+        Flexible(
+          child: Text(text, style: Theme.of(context).textTheme.bodySmall),
+        ),
       ],
     );
   }

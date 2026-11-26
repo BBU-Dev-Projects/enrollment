@@ -1,17 +1,17 @@
+import '../../widgets/paginated_list.dart';
 import 'package:flutter/material.dart';
-
-import '../../widgets/app_toast.dart';
-
-import '../../widgets/confirmation_dialog.dart';
 
 import '../../core/api_exception.dart';
 import '../../core/app_colors.dart';
+import '../../core/app_localizations.dart';
 import '../../models/school_resource.dart';
 import '../../services/school_resource_service.dart';
+import '../../widgets/app_toast.dart';
+import '../../widgets/confirmation_dialog.dart';
 import '../../widgets/empty_state.dart';
-import '../../widgets/list_page_view.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
+import '../../widgets/list_page_view.dart';
 import '../../widgets/user_avatar.dart';
 import 'school_resource_form_screen.dart';
 
@@ -67,7 +67,9 @@ class _ManageSchoolResourcesScreenState
     } catch (_) {
       if (mounted) {
         setState(() {
-          _error = 'Could not load ${widget.kind.path}.';
+          _error = context.tr("Could not load {0}.", [
+            context.tr(widget.kind.path),
+          ]);
           _loading = false;
         });
       }
@@ -85,11 +87,12 @@ class _ManageSchoolResourcesScreenState
   }
 
   Future<void> _delete(SchoolResource item) async {
+    final tr = context.translations.tr;
     final confirmed = await showConfirmationDialog(
       context,
-      title: 'Delete ${widget.kind.label.toLowerCase()}?',
-      message: 'Remove ${item.name}? Remove assigned schedules first.',
-      confirmLabel: 'Delete',
+      title: tr("Delete {0}?", [tr(widget.kind.label).toLowerCase()]),
+      message: tr("Remove {0}? Remove assigned schedules first.", [item.name]),
+      confirmLabel: tr('Delete'),
       destructive: true,
     );
 
@@ -99,7 +102,7 @@ class _ManageSchoolResourcesScreenState
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(AppToast('${widget.kind.label} deleted.'));
+      ).showSnackBar(AppToast(tr("{0} deleted.", [tr(widget.kind.label)])));
       _load();
     } on ApiException catch (e) {
       if (mounted) {
@@ -110,7 +113,7 @@ class _ManageSchoolResourcesScreenState
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          AppToast('Could not delete. Please try again.', isError: true),
+          AppToast(tr('Could not delete. Please try again.'), isError: true),
         );
       }
     }
@@ -127,12 +130,14 @@ class _ManageSchoolResourcesScreenState
         )
         .toList();
     return GradientScaffold(
-      appBar: AppBar(title: Text(widget.kind.plural)),
+      appBar: AppBar(title: Text(context.tr(widget.kind.plural))),
       floatingActionButton: FloatingActionButton.extended(
-        tooltip: 'New ${widget.kind.label.toLowerCase()}',
+        tooltip: context.tr("New {0}", [
+          context.tr(widget.kind.label).toLowerCase(),
+        ]),
         onPressed: () => _edit(),
         icon: const Icon(Icons.add),
-        label: const Text('New'),
+        label: Text(context.tr('New')),
       ),
       body: RefreshIndicator(
         onRefresh: _load,
@@ -143,12 +148,14 @@ class _ManageSchoolResourcesScreenState
               controller: _search,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                hintText: 'Search ${widget.kind.path}',
+                hintText: context.tr("Search {0}", [
+                  context.tr(widget.kind.path),
+                ]),
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: query.isEmpty
                     ? null
                     : IconButton(
-                        tooltip: 'Clear search',
+                        tooltip: context.tr('Clear search'),
                         onPressed: () => setState(_search.clear),
                         icon: const Icon(Icons.close),
                       ),
@@ -159,25 +166,32 @@ class _ManageSchoolResourcesScreenState
           emptyState: _error == null && !_loading && items.isEmpty
               ? EmptyState(
                   message: query.isEmpty
-                      ? 'No ${widget.kind.path} yet'
-                      : 'No matches found',
+                      ? context.tr("No {0} yet", [context.tr(widget.kind.path)])
+                      : context.tr('No matches found'),
                   description: query.isEmpty
-                      ? 'Create a ${widget.kind.label.toLowerCase()} to get started.'
-                      : 'Try another search.',
+                      ? context.tr("Create a {0} to get started.", [
+                          context.tr(widget.kind.label).toLowerCase(),
+                        ])
+                      : context.tr('Try another search.'),
                 )
               : null,
           children: [
             if (_error != null) ...[
               ErrorBanner(_error!),
-              TextButton(onPressed: _load, child: const Text('Try again')),
+              TextButton(
+                onPressed: _load,
+                child: Text(context.tr('Try again')),
+              ),
             ] else if (_loading)
               const Padding(
                 padding: EdgeInsets.all(32),
                 child: Center(child: CircularProgressIndicator()),
               )
             else
-              for (final item in items)
-                Card(
+              PaginatedList(
+                items: items,
+                resetKey: (widget.kind, query),
+                itemBuilder: (context, item) => Card(
                   margin: const EdgeInsets.only(bottom: 12),
                   clipBehavior: Clip.antiAlias,
                   child: ListTile(
@@ -200,13 +214,21 @@ class _ManageSchoolResourcesScreenState
                         children: [
                           if (item.capacity != null)
                             Text(
-                              '${item.capacity} seats${item.location?.isNotEmpty == true ? ' · ${item.location}' : ''}',
+                              context.tr("{0} seats{1}", [
+                                item.capacity,
+                                item.location?.isNotEmpty == true
+                                    ? ' · ${item.location}'
+                                    : '',
+                              ]),
                             ),
                           if (item.email?.isNotEmpty == true) Text(item.email!),
                           if (item.phone?.isNotEmpty == true) Text(item.phone!),
                           const SizedBox(height: 4),
                           Text(
-                            '${item.schedulesCount} schedules${item.isActive ? '' : ' · Inactive'}',
+                            context.tr("{0} schedules{1}", [
+                              item.schedulesCount,
+                              item.isActive ? '' : context.tr(' · Inactive'),
+                            ]),
                             style: const TextStyle(
                               color: AppColors.muted,
                               fontSize: 12,
@@ -219,12 +241,15 @@ class _ManageSchoolResourcesScreenState
                     trailing: PopupMenuButton<String>(
                       onSelected: (value) =>
                           value == 'edit' ? _edit(item) : _delete(item),
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: 'edit', child: Text('Edit')),
+                      itemBuilder: (_) => [
+                        PopupMenuItem(
+                          value: 'edit',
+                          child: Text(context.tr('Edit')),
+                        ),
                         PopupMenuItem(
                           value: 'delete',
                           child: Text(
-                            'Delete',
+                            context.tr('Delete'),
                             style: TextStyle(color: AppColors.error),
                           ),
                         ),
@@ -232,6 +257,7 @@ class _ManageSchoolResourcesScreenState
                     ),
                   ),
                 ),
+              ),
           ],
         ),
       ),

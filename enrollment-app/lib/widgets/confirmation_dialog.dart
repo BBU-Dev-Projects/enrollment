@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_colors.dart';
+import '../core/app_localizations.dart';
 
 Future<bool?> showConfirmationDialog(
   BuildContext context, {
@@ -21,7 +22,7 @@ Future<bool?> showConfirmationDialog(
           Expanded(
             child: OutlinedButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: Text(cancelLabel),
+              child: Text(context.tr(cancelLabel)),
             ),
           ),
           const SizedBox(width: 12),

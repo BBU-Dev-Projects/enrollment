@@ -1,4 +1,5 @@
 import '../core/api_client.dart';
+import '../core/constants.dart';
 import '../models/payment.dart';
 
 class PaymentReviewService {
@@ -11,7 +12,11 @@ class PaymentReviewService {
   }) async {
     final res = await _api.get(
       '/admin/payments',
-      query: {'status': status, 'page': page, 'per_page': 20},
+      query: {
+        'status': status,
+        'page': page,
+        'per_page': AppConstants.pageSize,
+      },
     );
 
     final items = (res['data'] as List)

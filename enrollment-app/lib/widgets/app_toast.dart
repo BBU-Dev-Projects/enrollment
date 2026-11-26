@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_colors.dart';
+import '../core/app_localizations.dart';
 
 /// Shared feedback for completed actions and failed submissions.
 class AppToast extends SnackBar {
@@ -22,7 +23,12 @@ class AppToast extends SnackBar {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(message, style: const TextStyle(color: Colors.white)),
+              child: Builder(
+                builder: (context) => Text(
+                  context.tr(message),
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ),
             ),
           ],
         ),

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../core/api_client.dart';
+import '../core/app_localizations.dart';
 
 /// Loads receipts through the authenticated API, including on the web.
 class ReceiptImage extends StatefulWidget {
@@ -47,10 +48,10 @@ class _ReceiptImageState extends State<ReceiptImage> {
     },
   );
 
-  Widget get _error => const Center(
+  Widget get _error => Center(
     child: Padding(
       padding: EdgeInsets.all(24),
-      child: Text('Could not load the receipt image.'),
+      child: Text(context.tr('Could not load the receipt image.')),
     ),
   );
 }

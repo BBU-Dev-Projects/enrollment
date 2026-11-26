@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_colors.dart';
+import '../core/app_localizations.dart';
 
 /// Asks for a short text. Returns the text (empty if optional and left blank),
 /// or null if the user cancelled.
@@ -56,7 +57,7 @@ class _NoteDialogState extends State<_NoteDialog> {
   void _confirm() {
     final text = _ctrl.text.trim();
     if (widget.required && text.isEmpty) {
-      setState(() => _error = 'Enter a reason');
+      setState(() => _error = context.tr('Enter a reason'));
       return;
     }
     Navigator.of(context).pop(text);
@@ -67,30 +68,35 @@ class _NoteDialogState extends State<_NoteDialog> {
     return AlertDialog(
       scrollable: true,
       title: Text(widget.title),
-      content: TextField(
-        controller: _ctrl,
-        autofocus: true,
-        maxLines: 3,
-        maxLength: 500,
-        decoration: InputDecoration(
-          labelText: widget.label,
-          hintText: widget.required ? 'Enter a reason' : 'Add a note',
-          errorText: _error,
-          border: const OutlineInputBorder(),
-        ),
-      ),
-      actions: [
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Cancel'),
-              ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _ctrl,
+            autofocus: true,
+            maxLines: 3,
+            maxLength: 500,
+            decoration: InputDecoration(
+              labelText: context.tr(widget.label),
+              hintText: widget.required
+                  ? context.tr('Enter a reason')
+                  : context.tr('Add a note'),
+              errorText: _error,
+              border: const OutlineInputBorder(),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: FilledButton(
+          ),
+          const SizedBox(height: 24),
+          OverflowBar(
+            alignment: MainAxisAlignment.end,
+            spacing: 12,
+            overflowSpacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(context.tr('Cancel')),
+              ),
+              FilledButton(
                 onPressed: _confirm,
                 style: widget.destructive
                     ? FilledButton.styleFrom(
@@ -100,10 +106,10 @@ class _NoteDialogState extends State<_NoteDialog> {
                     : null,
                 child: Text(widget.confirmLabel),
               ),
-            ),
-          ],
-        ),
-      ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

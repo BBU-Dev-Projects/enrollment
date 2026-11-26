@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
+import '../../core/app_localizations.dart';
 import '../../models/school_resource.dart';
 import '../../providers/auth_provider.dart';
 import 'manage_announcements_screen.dart';
+import 'manage_categories_screen.dart';
 import 'manage_courses_screen.dart';
 import 'manage_payments_screen.dart';
-import 'manage_users_screen.dart';
 import 'manage_school_resources_screen.dart';
-import 'manage_categories_screen.dart';
+import 'manage_users_screen.dart';
 
 class ManageTab extends StatelessWidget {
   const ManageTab({super.key});
@@ -21,19 +22,19 @@ class ManageTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
-        _heading(context, 'Daily work'),
+        _heading(context, context.tr('Daily work')),
         _ManageCard(
           icon: Icons.payments_outlined,
-          title: 'Payments',
-          subtitle: 'Review receipts and payments',
+          title: context.tr('Payments'),
+          subtitle: context.tr('Review receipts and payments'),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const ManagePaymentsScreen()),
           ),
         ),
         _ManageCard(
           icon: Icons.campaign_outlined,
-          title: 'Announcements',
-          subtitle: 'Share news with students',
+          title: context.tr('Announcements'),
+          subtitle: context.tr('Share news with students'),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => const ManageAnnouncementsScreen(),
@@ -41,20 +42,22 @@ class ManageTab extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        _heading(context, 'Class setup'),
+        _heading(context, context.tr('Class setup')),
         if (isAdmin)
           _ManageCard(
             icon: Icons.category_outlined,
-            title: 'Categories',
-            subtitle: 'Organize course categories',
+            title: context.tr('Categories'),
+            subtitle: context.tr('Organize course categories'),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const ManageCategoriesScreen()),
             ),
           ),
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(bottom: 16),
           child: Text(
-            'Set up teachers and rooms, create a course, then add dated classes and publish.',
+            context.tr(
+              'Set up teachers and rooms, create a course, then add dated classes and publish.',
+            ),
             style: TextStyle(color: AppColors.muted, fontSize: 12, height: 1.5),
           ),
         ),
@@ -63,10 +66,10 @@ class ManageTab extends StatelessWidget {
             icon: kind == SchoolResourceKind.teacher
                 ? Icons.person_outline
                 : Icons.meeting_room_outlined,
-            title: kind.plural,
+            title: context.tr(kind.plural),
             subtitle: kind == SchoolResourceKind.teacher
-                ? 'Teaching profiles for class schedules'
-                : 'Manage rooms and capacity',
+                ? context.tr('Teaching profiles for class schedules')
+                : context.tr('Manage rooms and capacity'),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => ManageSchoolResourcesScreen(kind: kind),
@@ -75,19 +78,19 @@ class ManageTab extends StatelessWidget {
           ),
         _ManageCard(
           icon: Icons.menu_book_outlined,
-          title: 'Courses',
-          subtitle: 'Create courses, then add schedules',
+          title: context.tr('Courses'),
+          subtitle: context.tr('Create courses, then add schedules'),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const ManageCoursesScreen()),
           ),
         ),
         if (isAdmin) ...[
           const SizedBox(height: 12),
-          _heading(context, 'Administration'),
+          _heading(context, context.tr('Administration')),
           _ManageCard(
             icon: Icons.people_outline,
-            title: 'Users',
-            subtitle: 'Manage accounts and access',
+            title: context.tr('Users'),
+            subtitle: context.tr('Manage accounts and access'),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const ManageUsersScreen()),
             ),

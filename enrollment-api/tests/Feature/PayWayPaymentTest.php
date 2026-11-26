@@ -84,6 +84,39 @@ class PayWayPaymentTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    #[TestWith(['1'])]
+    #[TestWith(['21'])]
+    #[TestWith(['22'])]
+    #[TestWith(['23'])]
+    #[TestWith(['26'])]
+    public function test_explicit_configuration_rejections_do_not_block_cash_payments(string $code): void
+    {
+        $enrollment = Enrollment::factory()->create();
+        Sanctum::actingAs($enrollment->student);
+        Http::fake([
+            '*/purchase' => Http::response([
+                'status' => ['code' => $code, 'message' => 'Checkout configuration rejected.'],
+            ], 403),
+        ]);
+
+        $this->postJson('/api/payments/payway', ['enrollment_id' => $enrollment->id, 'amount' => 100])
+            ->assertStatus(502)->assertJsonPath('message', 'ABA PayWay could not create checkout. Choose Cash or try again.');
+
+        $this->assertDatabaseHas('payments', [
+            'enrollment_id' => $enrollment->id,
+            'payment_method' => 'aba_payway',
+            'status' => 'rejected',
+            'gateway_status' => 'FAILED',
+        ]);
+        $this->postJson('/api/payments', [
+            'enrollment_id' => $enrollment->id,
+            'amount' => 100,
+            'payment_method' => 'cash',
+        ])->assertCreated()->assertJsonPath('data.payment_method', 'cash');
+        $this->assertDatabaseHas('enrollments', ['id' => $enrollment->id, 'status' => 'pending']);
+        Http::assertSentCount(1);
+    }
+
     public function test_partial_payway_payment_leaves_the_enrollment_pending(): void
     {
         $payment = $this->payment(40);

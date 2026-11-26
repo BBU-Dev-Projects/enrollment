@@ -1,20 +1,21 @@
 import 'package:flutter/material.dart';
-
-import '../../widgets/app_toast.dart';
-
-import '../../widgets/confirmation_dialog.dart';
-
-import '../../widgets/empty_state.dart';
-import '../../widgets/enrollment_illustration.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
+import '../../core/app_localizations.dart';
 import '../../models/enrollment.dart';
-import '../../models/payment.dart';
 import '../../providers/enrollments_provider.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/category_chip.dart';
+import '../../widgets/confirmation_dialog.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/enrollment_note.dart';
+import '../../widgets/enrollment_illustration.dart';
 import '../../widgets/error_banner.dart';
+import '../../widgets/paginated_list.dart';
+import '../../widgets/responsive_row.dart';
 import '../../widgets/status_badge.dart';
+import 'course_materials_screen.dart';
 import 'pay_screen.dart';
 import 'payment_history_screen.dart';
 
@@ -47,12 +48,14 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
   }
 
   Future<void> _drop(Enrollment e) async {
+    final tr = context.translations.tr;
     final confirmed = await showConfirmationDialog(
       context,
-      title: 'Drop course?',
-      message:
-          'Leave ${e.course?.title ?? 'this course'} and release your seat?',
-      confirmLabel: 'Drop',
+      title: tr('Drop course?'),
+      message: tr("Leave {0} and release your seat?", [
+        e.course?.title ?? tr('this course'),
+      ]),
+      confirmLabel: tr('Drop'),
       destructive: true,
     );
 
@@ -62,7 +65,7 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
     final error = await context.read<EnrollmentsProvider>().drop(e.id);
 
     messenger.showSnackBar(
-      AppToast(error ?? 'Enrollment dropped.', isError: error != null),
+      AppToast(error ?? tr('Enrollment dropped.'), isError: error != null),
     );
   }
 
@@ -108,7 +111,7 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
                           Padding(
                             padding: const EdgeInsets.only(right: 10),
                             child: CategoryChip(
-                              label: f.$1,
+                              label: context.tr(f.$1),
                               icon: f.$3,
                               color: f.$2 == null
                                   ? AppColors.primary
@@ -131,17 +134,17 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                 child: EmptyState(
                   message: provider.items.isEmpty
-                      ? 'No enrollments yet.'
-                      : 'No enrollments with this status.',
+                      ? context.tr('No enrollments yet.')
+                      : context.tr('No enrollments with this status.'),
                   illustration: provider.items.isEmpty
                       ? const EnrollmentIllustration()
                       : null,
                   description: provider.items.isEmpty
-                      ? 'Find your first course.'
-                      : 'Try another status.',
+                      ? context.tr('Find your first course.')
+                      : context.tr('Try another status.'),
                   actionLabel: provider.items.isEmpty
                       ? null
-                      : 'Show all enrollments',
+                      : context.tr('Show all enrollments'),
                   onAction: provider.items.isEmpty
                       ? null
                       : () => setState(() => _filter = null),
@@ -159,7 +162,7 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
                       onPressed: () =>
                           context.read<EnrollmentsProvider>().load(),
                       icon: const Icon(Icons.refresh),
-                      label: const Text('Try again'),
+                      label: Text(context.tr('Try again')),
                     ),
                   ] else if (provider.isLoading && provider.items.isEmpty)
                     const Padding(
@@ -167,7 +170,11 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
                       child: Center(child: CircularProgressIndicator()),
                     )
                   else
-                    for (final e in items) _card(context, e),
+                    PaginatedList(
+                      items: items,
+                      resetKey: _filter,
+                      itemBuilder: (context, e) => _card(context, e),
+                    ),
                 ],
               ),
             ),
@@ -180,6 +187,7 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
     final theme = Theme.of(context);
     final s = e.schedule;
     final accent = AppColors.muted;
+    final requestedDate = DateTime.tryParse(e.enrolledDate ?? '');
 
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
@@ -188,99 +196,127 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(16),
+            ResponsiveRow(
+              leading: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(
+                      (e.course?.isEnglish ?? false)
+                          ? Icons.translate
+                          : Icons.computer,
+                      color: accent,
+                    ),
                   ),
-                  child: Icon(
-                    (e.course?.isEnglish ?? false)
-                        ? Icons.translate
-                        : Icons.computer,
-                    color: accent,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        e.course?.title ?? 'Course #${e.id}',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      if (s != null)
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          '${s.shiftLabel} · ${s.timeText}',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: AppColors.muted,
+                          e.course?.title ?? context.tr("Course #{0}", [e.id]),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                    ],
+                        if (s != null) ...[
+                          Text(
+                            '${context.tr(s.shiftLabel)} · ${s.timeText}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.muted,
+                            ),
+                          ),
+                          Text(
+                            context.compactScheduleDays(s.days),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.muted,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                if (_filter == null)
-                  StatusBadge(status: e.status, label: e.statusLabel),
-              ],
+                ],
+              ),
+              trailing: _filter == null
+                  ? StatusBadge(
+                      status: e.status,
+                      label: context.tr(e.statusLabel),
+                    )
+                  : null,
             ),
             if (s != null) ...[
               const SizedBox(height: 12),
-              Wrap(
-                spacing: 16,
-                runSpacing: 6,
+              Row(
                 children: [
-                  _info(context, Icons.calendar_today_outlined, s.daysText),
-                  _info(context, Icons.person_outline, s.teacherName),
-                  _info(
-                    context,
-                    Icons.meeting_room_outlined,
-                    'Room ${s.roomNumber}',
+                  Expanded(
+                    child: Tooltip(
+                      message: s.teacherName,
+                      child: _info(
+                        context,
+                        Icons.person_outline,
+                        s.teacherName,
+                        maxLines: 1,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Tooltip(
+                        message: context.tr('Room {0}', [s.roomNumber]),
+                        child: _info(
+                          context,
+                          Icons.meeting_room_outlined,
+                          context.tr('Room {0}', [s.roomNumber]),
+                          maxLines: 1,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
             ],
             const SizedBox(height: 14),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(10),
+            const Divider(),
+            const SizedBox(height: 10),
+            Text(
+              context.tr(e.nextStepTitle),
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    e.nextStepTitle,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    e.nextStepMessage,
-                    style: const TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 13,
-                      height: 1.5,
-                    ),
-                  ),
-                ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              context.tr(
+                e.canPay
+                    ? 'Pay at school or with ABA PayWay.'
+                    : e.nextStepMessage,
+              ),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.muted,
+                height: 1.4,
               ),
             ),
             if (e.enrolledDate != null) ...[
               const SizedBox(height: 8),
               Text(
-                'Requested on ${e.enrolledDate}',
+                context.tr('Requested on {0}', [
+                  requestedDate == null
+                      ? e.enrolledDate
+                      : MaterialLocalizations.of(
+                          context,
+                        ).formatShortDate(requestedDate),
+                ]),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: AppColors.muted,
                 ),
@@ -288,17 +324,8 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
             ],
             if (e.remarks != null && e.remarks!.trim().isNotEmpty) ...[
               const SizedBox(height: 10),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text('Note: ${e.remarks}'),
-              ),
+              EnrollmentNote(note: e.remarks!),
             ],
-            _paymentBlock(context, e),
             if (e.canPay || e.payments.isNotEmpty || e.canDrop) ...[
               const SizedBox(height: 8),
               Align(
@@ -309,25 +336,41 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
                   alignment: WrapAlignment.end,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+                    if (e.status == 'approved' && e.course != null)
+                      FilledButton.icon(
+                        onPressed: () => Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                CourseMaterialsScreen(course: e.course!),
+                          ),
+                        ),
+                        icon: const Icon(Icons.folder_open_rounded),
+                        label: Text(context.tr('Class materials')),
+                      ),
                     if (e.payments.isNotEmpty)
                       TextButton.icon(
                         onPressed: () => _history(e),
                         icon: const Icon(Icons.receipt_long_outlined),
-                        label: const Text('Payments'),
+                        label: Text(context.tr('Payments')),
                       ),
                     if (e.canPay)
                       FilledButton.icon(
                         onPressed: () => _pay(e),
                         icon: const Icon(Icons.payments_rounded),
-                        label: const Text('Make payment'),
+                        label: Text(context.tr('Make payment')),
                       ),
                     if (e.canDrop)
-                      TextButton.icon(
+                      OutlinedButton.icon(
                         onPressed: () => _drop(e),
                         icon: const Icon(Icons.cancel_outlined),
-                        label: const Text('Cancel enrollment'),
-                        style: TextButton.styleFrom(
+                        label: Text(context.tr('Cancel enrollment')),
+                        style: OutlinedButton.styleFrom(
                           foregroundColor: theme.colorScheme.error,
+                          side: BorderSide(
+                            color: theme.colorScheme.error.withValues(
+                              alpha: 0.5,
+                            ),
+                          ),
                         ),
                       ),
                   ],
@@ -340,75 +383,25 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
     );
   }
 
-  /// Paid / fee progress. Hidden when there is nothing to show.
-  Widget _paymentBlock(BuildContext context, Enrollment e) {
-    final p = e.paymentSummary;
-    if (p == null || p.fee <= 0) return const SizedBox.shrink();
-    if (!e.canDrop && e.payments.isEmpty) return const SizedBox.shrink();
-
-    final theme = Theme.of(context);
-    final done = p.isFullyPaid;
-    final color = done ? theme.colorScheme.tertiary : AppColors.primary;
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              done
-                  ? 'Fully paid'
-                  : 'Paid ${money(p.verified)} of ${money(p.fee)}',
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            if (!done) ...[
-              const SizedBox(height: 4),
-              Text(
-                'Balance ${money(p.remaining + p.pending)}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: AppColors.muted,
-                ),
-              ),
-            ],
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                value: p.paidRatio,
-                minHeight: 8,
-                color: color,
-                backgroundColor: color.withValues(alpha: 0.15),
-              ),
-            ),
-            if (p.pending > 0) ...[
-              const SizedBox(height: 8),
-              Text(
-                '${money(p.pending)} waiting for staff to confirm',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: AppColors.muted,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _info(BuildContext context, IconData icon, String text) {
+  Widget _info(
+    BuildContext context,
+    IconData icon,
+    String text, {
+    int? maxLines,
+  }) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 16, color: AppColors.muted),
         const SizedBox(width: 6),
-        Text(text, style: Theme.of(context).textTheme.bodySmall),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: maxLines,
+            overflow: maxLines == null ? null : TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
       ],
     );
   }

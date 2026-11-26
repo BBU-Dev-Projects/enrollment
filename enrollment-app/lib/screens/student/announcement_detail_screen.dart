@@ -2,12 +2,13 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../providers/catalog_provider.dart';
-import '../../providers/auth_provider.dart';
 
 import '../../core/api_exception.dart';
 import '../../core/app_colors.dart';
+import '../../core/app_localizations.dart';
 import '../../models/announcement.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/catalog_provider.dart';
 import '../../services/announcement_service.dart';
 import '../../widgets/announcement_image.dart';
 import '../../widgets/error_banner.dart';
@@ -60,7 +61,11 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
   @override
   Widget build(BuildContext context) => GradientScaffold(
     appBar: AppBar(
-      title: Text(widget.preview ? 'Announcement preview' : 'Announcement'),
+      title: Text(
+        widget.preview
+            ? context.tr('Announcement preview')
+            : context.tr('Announcement'),
+      ),
     ),
     body: FutureBuilder<Announcement>(
       future: _future,
@@ -76,64 +81,130 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
               children: [
                 ErrorBanner(
                   error is ApiException && error.statusCode == 404
-                      ? 'This announcement is no longer public.'
+                      ? context.tr('This announcement is no longer public.')
                       : error is ApiException
                       ? error.message
-                      : 'Could not load announcement.',
+                      : context.tr('Could not load announcement.'),
                 ),
                 TextButton(
                   onPressed: () => setState(() => _future = _fetch()),
-                  child: const Text('Try again'),
+                  child: Text(context.tr('Try again')),
                 ),
               ],
             ),
           );
         }
-        final announcement = snapshot.data!;
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-          children: [
-            if (widget.preview) ...[
-              const Text(
-                'Preview only · This does not publish your changes.',
-                style: TextStyle(color: AppColors.muted),
-              ),
-              const SizedBox(height: 16),
-            ],
-            if (announcement.imageUrl != null ||
-                widget.previewImage != null) ...[
-              AnnouncementImage(
-                url: announcement.imageUrl,
-                bytes: widget.previewImage,
-                width: double.infinity,
-                height: 240,
-                fit: BoxFit.contain,
-              ),
-              const SizedBox(height: 20),
-            ],
-            Text(
-              announcement.title,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            if (announcement.dateText.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                announcement.dateText,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: AppColors.muted),
-              ),
-            ],
-            const SizedBox(height: 20),
-            SelectableText(
-              announcement.content,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(height: 1.6),
-            ),
-          ],
-        );
+        return _article(context, snapshot.data!);
       },
     ),
   );
+
+  Widget _article(BuildContext context, Announcement announcement) {
+    final theme = Theme.of(context);
+    final date = DateTime.tryParse(announcement.createdAt ?? '');
+    final dateLabel = date == null
+        ? announcement.dateText
+        : MaterialLocalizations.of(context).formatShortDate(date);
+    final hasImage =
+        announcement.imageUrl != null || widget.previewImage != null;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (widget.preview) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.visibility_outlined, size: 18),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            context.tr(
+                              'Preview only · This does not publish your changes.',
+                            ),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.muted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
+                Text(
+                  announcement.title,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontSize: 26,
+                    height: 1.4,
+                    letterSpacing: 0,
+                  ),
+                ),
+                if (dateLabel.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.calendar_today_outlined,
+                        size: 15,
+                        color: AppColors.muted,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          dateLabel,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.muted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 20),
+                if (hasImage)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: ColoredBox(
+                      color: AppColors.surface,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) => AnnouncementImage(
+                          url: announcement.imageUrl,
+                          bytes: widget.previewImage,
+                          width: double.infinity,
+                          height: constraints.maxWidth * 0.75,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  const Divider(),
+                const SizedBox(height: 24),
+                SelectableText(
+                  announcement.content,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontSize: 16,
+                    height: 1.75,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_colors.dart';
+import '../core/app_localizations.dart';
 
 class StatusBadge extends StatelessWidget {
   final String status;
@@ -10,7 +11,7 @@ class StatusBadge extends StatelessWidget {
 
   static Color colorFor(String status) => switch (status) {
     'approved' => AppColors.ink,
-    'pending' => AppColors.muted,
+    'pending' => AppColors.warning,
     'rejected' => AppColors.error,
     _ => AppColors.muted, // dropped
   };
@@ -18,18 +19,19 @@ class StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = colorFor(status);
+    final isPending = status == 'pending';
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: isPending ? color : AppColors.surface,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: isPending ? color : AppColors.line),
       ),
       child: Text(
-        label,
+        context.tr(label),
         style: TextStyle(
-          color: color,
+          color: isPending ? Colors.white : color,
           fontSize: 12,
           fontWeight: FontWeight.w600,
         ),

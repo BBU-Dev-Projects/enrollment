@@ -4,6 +4,7 @@ class User {
   final String email;
   final String? phone;
   final String role; // student | staff | admin
+  final bool isActive;
   final String? profileImageUrl;
 
   const User({
@@ -11,6 +12,7 @@ class User {
     required this.name,
     required this.email,
     required this.role,
+    this.isActive = true,
     this.phone,
     this.profileImageUrl,
   });
@@ -26,6 +28,7 @@ class User {
     email: json['email'] as String,
     phone: json['phone'] as String?,
     role: json['role'] as String,
+    isActive: (json['is_active'] as bool?) ?? true,
     profileImageUrl: json['profile_image_url'] as String?,
   );
 
@@ -36,6 +39,7 @@ class User {
     'email': email,
     'phone': phone,
     'role': role,
+    'is_active': isActive,
     'profile_image_url': profileImageUrl,
   };
 }

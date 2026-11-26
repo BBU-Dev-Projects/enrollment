@@ -46,8 +46,11 @@ class CourseController extends Controller
     public function show(int $id): JsonResponse
     {
         $course = Course::active()
-            ->with(['schedules' => fn ($q) => $q->openForEnrollment()->withSeatCount()->orderBy('shift')->orderBy('start_time')])
-            ->withCount('schedules')
+            ->with([
+                'schedules' => fn ($q) => $q->openForEnrollment()->withSeatCount()->orderBy('shift')->orderBy('start_time'),
+                'lessons.materials',
+            ])
+            ->withCount(['schedules', 'lessons', 'materials'])
             ->findOrFail($id);
 
         return response()->json([

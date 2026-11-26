@@ -1,13 +1,15 @@
+import '../../widgets/responsive_row.dart';
+import '../../widgets/paginated_list.dart';
 import 'package:flutter/material.dart';
 
-import '../../widgets/empty_state.dart';
-import '../../widgets/list_page_view.dart';
-
 import '../../core/app_colors.dart';
+import '../../core/app_localizations.dart';
 import '../../core/payment_style.dart';
 import '../../models/enrollment.dart';
 import '../../models/payment.dart';
+import '../../widgets/empty_state.dart';
 import '../../widgets/gradient_scaffold.dart';
+import '../../widgets/list_page_view.dart';
 import '../../widgets/receipt_viewer.dart';
 import 'payway_checkout_screen.dart';
 
@@ -35,12 +37,12 @@ class PaymentHistoryScreen extends StatelessWidget {
     final payments = enrollment.payments;
 
     return GradientScaffold(
-      appBar: AppBar(title: const Text('Payments')),
+      appBar: AppBar(title: Text(context.tr('Payments'))),
       body: ListPageView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         header: [
           Text(
-            enrollment.course?.title ?? 'Course',
+            enrollment.course?.title ?? context.tr('Course'),
             style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w700,
             ),
@@ -48,12 +50,20 @@ class PaymentHistoryScreen extends StatelessWidget {
           const SizedBox(height: 14),
         ],
         emptyState: payments.isEmpty
-            ? const EmptyState(
-                message: 'No payments yet',
-                description: 'Payments for this enrollment will appear here.',
+            ? EmptyState(
+                message: context.tr('No payments yet'),
+                description: context.tr(
+                  'Payments for this enrollment will appear here.',
+                ),
               )
             : null,
-        children: [for (final p in payments) _card(context, p)],
+        children: [
+          PaginatedList(
+            items: payments,
+            resetKey: enrollment.id,
+            itemBuilder: (context, p) => _card(context, p),
+          ),
+        ],
       ),
     );
   }
@@ -71,68 +81,76 @@ class PaymentHistoryScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: method.color.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(14),
+            ResponsiveRow(
+              leading: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: method.color.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(method.icon, color: method.color),
                   ),
-                  child: Icon(method.icon, color: method.color),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        money(p.amount),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            money(p.amount),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
-                      ),
-                      Text(
-                        '${method.label} · ${p.dateText}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: AppColors.muted,
+                        Text(
+                          '${context.tr(method.label)} · ${context.tr(p.dateText)}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.muted,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
+                ],
+              ),
+              trailing: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: status.color.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(status.icon, size: 14, color: status.color),
-                      const SizedBox(width: 4),
-                      Text(
-                        status.label,
+                decoration: BoxDecoration(
+                  color: status.color.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(status.icon, size: 14, color: status.color),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        context.tr(status.label),
                         style: TextStyle(
                           color: status.color,
                           fontWeight: FontWeight.w700,
                           fontSize: 12,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
             if (p.status == 'verified' && p.verifierName != null) ...[
               const SizedBox(height: 8),
               Text(
-                'Confirmed by ${p.verifierName}',
+                context.tr("Confirmed by {0}", [p.verifierName]),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: AppColors.muted,
                 ),
@@ -147,7 +165,7 @@ class PaymentHistoryScreen extends StatelessWidget {
                   color: theme.colorScheme.error.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Text('Reason: $reason'),
+                child: Text(context.tr("Reason: {0}", [reason])),
               ),
             ],
             if (p.receiptUrl != null) ...[
@@ -157,7 +175,7 @@ class PaymentHistoryScreen extends StatelessWidget {
                 child: TextButton.icon(
                   onPressed: () => showReceiptViewer(context, p.id),
                   icon: const Icon(Icons.receipt_long_outlined),
-                  label: const Text('View receipt'),
+                  label: Text(context.tr('View receipt')),
                 ),
               ),
             ],
@@ -165,7 +183,7 @@ class PaymentHistoryScreen extends StatelessWidget {
               const SizedBox(height: 10),
               if (p.gatewayTransactionId != null)
                 Text(
-                  'Transaction: ${p.gatewayTransactionId}',
+                  context.tr("Transaction: {0}", [p.gatewayTransactionId]),
                   style: theme.textTheme.bodySmall,
                 ),
               if (p.status == 'pending')
@@ -179,13 +197,17 @@ class PaymentHistoryScreen extends StatelessWidget {
                     if (context.mounted) Navigator.of(context).pop(true);
                   },
                   icon: const Icon(Icons.account_balance_outlined),
-                  label: const Text('Continue or check payment'),
+                  label: Text(context.tr('Continue or check payment')),
                 ),
               if (p.status == 'rejected')
                 Text(
                   p.gatewayStatus == 'CANCELLED'
-                      ? 'Checkout cancelled. You can choose a payment method again.'
-                      : 'Checkout was not completed. You can try again.',
+                      ? context.tr(
+                          'Checkout cancelled. You can choose a payment method again.',
+                        )
+                      : context.tr(
+                          'Checkout was not completed. You can try again.',
+                        ),
                   style: theme.textTheme.bodySmall,
                 ),
             ],

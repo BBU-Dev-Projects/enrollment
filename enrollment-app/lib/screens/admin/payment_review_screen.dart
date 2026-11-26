@@ -1,18 +1,19 @@
+import '../../widgets/responsive_row.dart';
 import 'package:flutter/material.dart';
-
-import '../../widgets/app_toast.dart';
 
 import '../../core/api_exception.dart';
 import '../../core/app_colors.dart';
+import '../../core/app_localizations.dart';
 import '../../core/payment_style.dart';
 import '../../models/payment.dart';
 import '../../services/payment_review_service.dart';
-import '../../widgets/error_banner.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/confirmation_dialog.dart';
-import '../../widgets/note_dialog.dart';
+import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
-import '../../widgets/receipt_viewer.dart';
+import '../../widgets/note_dialog.dart';
 import '../../widgets/receipt_image.dart';
+import '../../widgets/receipt_viewer.dart';
 
 class PaymentReviewScreen extends StatefulWidget {
   final Payment payment;
@@ -32,33 +33,38 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
   Payment get _p => widget.payment;
 
   Future<void> _verify() async {
+    final tr = context.translations.tr;
     final ok = await showConfirmationDialog(
       context,
-      title: 'Verify payment?',
-      message:
-          '${money(_p.amount)} from ${_p.studentName ?? 'Student'}.\nFull verified payment approves enrollment.',
-      confirmLabel: 'Verify',
+      title: tr('Verify payment?'),
+      message: tr("{0} from {1}.\nFull verified payment approves enrollment.", [
+        money(_p.amount),
+        _p.studentName ?? tr('Student'),
+      ]),
+      confirmLabel: tr('Verify'),
     );
 
     if (ok != true || !mounted) return;
-    await _run(() => _service.verify(_p.id), 'Payment verified.');
+    await _run(() => _service.verify(_p.id), tr('Payment verified.'));
   }
 
   Future<void> _reject() async {
+    final tr = context.translations.tr;
     final reason = await showNoteDialog(
       context,
-      title: 'Reject payment?',
-      label: 'Reason for student',
-      confirmLabel: 'Reject',
+      title: tr('Reject payment?'),
+      label: tr('Reason for student'),
+      confirmLabel: tr('Reject'),
       required: true,
       destructive: true,
     );
 
     if (reason == null || !mounted) return;
-    await _run(() => _service.reject(_p.id, reason), 'Payment rejected.');
+    await _run(() => _service.reject(_p.id, reason), tr('Payment rejected.'));
   }
 
   Future<void> _run(Future<void> Function() action, String doneMessage) async {
+    final tr = context.translations.tr;
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
 
@@ -83,7 +89,7 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Something went wrong. Please try again.';
+        _error = tr('Something went wrong. Please try again.');
       });
     }
   }
@@ -96,7 +102,7 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
     final pending = _p.status == 'pending';
 
     return GradientScaffold(
-      appBar: AppBar(title: const Text('Review payment')),
+      appBar: AppBar(title: Text(context.tr('Review payment'))),
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
@@ -119,66 +125,71 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
                       padding: const EdgeInsets.all(16),
                       child: Column(
                         children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  money(_p.amount),
-                                  style: theme.textTheme.headlineSmall
-                                      ?.copyWith(fontWeight: FontWeight.w700),
+                          ResponsiveRow(
+                            leading: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                money(_p.amount),
+                                style: theme.textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: status.color.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      status.icon,
-                                      size: 16,
-                                      color: status.color,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      status.label,
+                            ),
+                            trailing: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: status.color.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    status.icon,
+                                    size: 16,
+                                    color: status.color,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      context.tr(status.label),
                                       style: TextStyle(
                                         color: status.color,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
                           const Divider(height: 28),
-                          _row('Student', _p.studentName ?? '-'),
+                          _row(context.tr('Student'), _p.studentName ?? '-'),
                           if (_p.studentEmail != null)
-                            _row('Email', _p.studentEmail!),
-                          _row('Course', _p.courseTitle ?? '-'),
-                          _row('Method', method.label),
-                          _row('Date', _p.dateText),
+                            _row(context.tr('Email'), _p.studentEmail!),
+                          _row(context.tr('Course'), _p.courseTitle ?? '-'),
+                          _row(context.tr('Method'), context.tr(method.label)),
+                          _row(context.tr('Date'), context.tr(_p.dateText)),
                           if (_p.verifierName != null)
-                            _row('Reviewed by', _p.verifierName!),
+                            _row(context.tr('Reviewed by'), _p.verifierName!),
                         ],
                       ),
                     ),
                   ),
                   if (_p.method == 'aba_payway') ...[
                     const SizedBox(height: 20),
-                    const Text(
-                      'ABA PayWay confirms this payment automatically. Cash and legacy transfers use staff review.',
+                    Text(
+                      context.tr(
+                        'ABA PayWay confirms this payment automatically. Cash and legacy transfers use staff review.',
+                      ),
                       style: TextStyle(color: AppColors.muted),
                     ),
                     if (_p.gatewayTransactionId != null)
-                      _row('Transaction', _p.gatewayTransactionId!),
+                      _row(context.tr('Transaction'), _p.gatewayTransactionId!),
                   ],
                   if (pending && _p.method != 'aba_payway') ...[
                     const SizedBox(height: 20),
@@ -194,13 +205,13 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
                               ),
                             )
                           : const Icon(Icons.check_circle_outline),
-                      label: const Text('Verify payment'),
+                      label: Text(context.tr('Verify payment')),
                     ),
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
                       onPressed: _busy ? null : _reject,
                       icon: const Icon(Icons.cancel_outlined),
-                      label: const Text('Reject'),
+                      label: Text(context.tr('Reject')),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: theme.colorScheme.error,
                       ),
@@ -228,8 +239,8 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
         ),
         child: Text(
           _p.method == 'aba_payway'
-              ? 'ABA PayWay · No receipt upload required'
-              : 'No receipt image attached',
+              ? context.tr('ABA PayWay · No receipt upload required')
+              : context.tr('No receipt image attached'),
         ),
       );
     }

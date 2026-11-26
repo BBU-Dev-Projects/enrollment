@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 class Course extends Model
 {
@@ -17,6 +18,10 @@ class Course extends Model
     protected $fillable = [
         'title',
         'description',
+        'learning_outcomes',
+        'included_items',
+        'preview_video_url',
+        'has_certificate',
         'category',
         'level',
         'fee',
@@ -30,6 +35,9 @@ class Course extends Model
         return [
             'fee' => 'decimal:2',
             'is_active' => 'boolean',
+            'learning_outcomes' => 'array',
+            'included_items' => 'array',
+            'has_certificate' => 'boolean',
         ];
     }
 
@@ -48,6 +56,29 @@ class Course extends Model
     public function enrollments(): HasMany
     {
         return $this->hasMany(Enrollment::class);
+    }
+
+    public function lessons(): HasMany
+    {
+        return $this->hasMany(CourseLesson::class)->orderBy('position')->orderBy('id');
+    }
+
+    public function materials(): HasManyThrough
+    {
+        return $this->hasManyThrough(LessonMaterial::class, CourseLesson::class);
+    }
+
+    // ---- Helpers ----
+
+    /** Staff, and students whose enrollment was approved (fully paid), can open materials. */
+    public function materialsUnlockedFor(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        return in_array($user->role, ['admin', 'staff'], true)
+            || $this->enrollments()->where('student_id', $user->id)->where('status', 'approved')->exists();
     }
 
     // ---- Scopes ----

@@ -1,20 +1,20 @@
+import '../../widgets/paginated_list.dart';
 import 'package:flutter/material.dart';
-
-import '../../widgets/app_toast.dart';
-
-import '../../widgets/confirmation_dialog.dart';
-
-import '../../widgets/empty_state.dart';
-import '../../widgets/list_page_view.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
+import '../../core/app_localizations.dart';
 import '../../models/course.dart';
 import '../../providers/manage_courses_provider.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/category_chip.dart';
+import '../../widgets/confirmation_dialog.dart';
 import '../../widgets/course_thumb.dart';
+import '../../widgets/empty_state.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
+import '../../widgets/list_page_view.dart';
+import 'course_content_screen.dart';
 import 'course_form_screen.dart';
 import 'manage_schedules_screen.dart';
 
@@ -55,6 +55,7 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
   }
 
   Future<void> _toggle(Course c) async {
+    final tr = context.translations.tr;
     final messenger = ScaffoldMessenger.of(context);
     final error = await context.read<ManageCoursesProvider>().setActive(
       c,
@@ -63,19 +64,24 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
 
     messenger.showSnackBar(
       AppToast(
-        error ?? (c.isActive ? 'Course moved to draft.' : 'Course published.'),
+        error ??
+            (c.isActive
+                ? tr('Course moved to draft.')
+                : tr('Course published.')),
         isError: error != null,
       ),
     );
   }
 
   Future<void> _delete(Course c) async {
+    final tr = context.translations.tr;
     final confirmed = await showConfirmationDialog(
       context,
-      title: 'Delete course?',
-      message:
-          '${c.title}\nUsed courses are hidden to keep enrollment history.',
-      confirmLabel: 'Delete',
+      title: tr('Delete course?'),
+      message: tr("{0}\nUsed courses are hidden to keep enrollment history.", [
+        c.title,
+      ]),
+      confirmLabel: tr('Delete'),
       destructive: true,
     );
 
@@ -86,7 +92,7 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
 
     messenger.showSnackBar(
       AppToast(
-        result.error ?? result.message ?? 'Done.',
+        result.error ?? result.message ?? tr('Done.'),
         isError: result.error != null,
       ),
     );
@@ -98,12 +104,12 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
     final items = provider.items;
 
     return GradientScaffold(
-      appBar: AppBar(title: const Text('Courses')),
+      appBar: AppBar(title: Text(context.tr('Courses'))),
       floatingActionButton: FloatingActionButton.extended(
-        tooltip: 'New course',
+        tooltip: context.tr('New course'),
         onPressed: () => _openForm(),
         icon: const Icon(Icons.add),
-        label: const Text('New'),
+        label: Text(context.tr('New')),
       ),
       body: RefreshIndicator(
         onRefresh: () => context.read<ManageCoursesProvider>().load(),
@@ -117,7 +123,7 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
                 setState(() {}); // show/hide the clear button
               },
               decoration: InputDecoration(
-                hintText: 'Search courses',
+                hintText: context.tr('Search courses'),
                 prefixIcon: const Icon(Icons.search, color: AppColors.muted),
                 suffixIcon: _searchCtrl.text.isEmpty
                     ? null
@@ -137,7 +143,7 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
               child: Row(
                 children: [
                   CategoryChip(
-                    label: 'All',
+                    label: context.tr('All'),
                     icon: Icons.apps_rounded,
                     selected: provider.status == 'all',
                     onTap: () =>
@@ -145,7 +151,7 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
                   ),
                   const SizedBox(width: 10),
                   CategoryChip(
-                    label: 'Published',
+                    label: context.tr('Published'),
                     icon: Icons.visibility_outlined,
                     color: Theme.of(context).colorScheme.tertiary,
                     selected: provider.status == 'active',
@@ -155,7 +161,7 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
                   ),
                   const SizedBox(width: 10),
                   CategoryChip(
-                    label: 'Draft',
+                    label: context.tr('Draft'),
                     icon: Icons.visibility_off_outlined,
                     color: AppColors.muted,
                     selected: provider.status == 'hidden',
@@ -170,9 +176,10 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
           emptyState:
               provider.error == null && !provider.isLoading && items.isEmpty
               ? EmptyState(
-                  message: 'No courses found',
-                  description:
-                      'Create a course or try another search or publication status.',
+                  message: context.tr('No courses found'),
+                  description: context.tr(
+                    'Create a course or try another search or publication status.',
+                  ),
                 )
               : null,
           children: [
@@ -181,36 +188,49 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
               TextButton.icon(
                 onPressed: () => context.read<ManageCoursesProvider>().load(),
                 icon: const Icon(Icons.refresh),
-                label: const Text('Try again'),
+                label: Text(context.tr('Try again')),
               ),
             ] else if (provider.isLoading && provider.total == 0)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 48),
                 child: Center(child: CircularProgressIndicator()),
               )
-            else if (provider.status == 'all')
-              for (final published in const [true, false]) ...[
-                if (items.any((course) => course.isActive == published)) ...[
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12, bottom: 12),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        published ? 'Published' : 'Draft',
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                  for (final course in items.where(
-                    (course) => course.isActive == published,
-                  ))
-                    _card(context, course),
-                ],
-              ]
             else
-              for (final c in items) _card(context, c),
+              PaginatedList(
+                items: items,
+                resetKey: (provider.status, provider.search),
+                pageBuilder: (context, pageItems) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (provider.status == 'all')
+                      for (final published in const [true, false]) ...[
+                        if (pageItems.any(
+                          (course) => course.isActive == published,
+                        )) ...[
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12, bottom: 12),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                published
+                                    ? context.tr('Published')
+                                    : context.tr('Draft'),
+                                style: Theme.of(context).textTheme.titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ),
+                          for (final course in pageItems.where(
+                            (course) => course.isActive == published,
+                          ))
+                            _card(context, course),
+                        ],
+                      ]
+                    else
+                      for (final c in pageItems) _card(context, c),
+                  ],
+                ),
+              ),
           ],
         ),
       ),
@@ -221,8 +241,8 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
     final theme = Theme.of(context);
     final count = c.schedulesCount ?? 0;
     final scheduleText = count == 0
-        ? 'No schedules'
-        : '$count ${count == 1 ? 'schedule' : 'schedules'}';
+        ? context.tr('No schedules')
+        : '$count ${count == 1 ? context.tr('schedule') : context.tr('schedules')}';
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -258,7 +278,7 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '${c.categoryLabel} · ${c.level}',
+                      '${context.tr(c.categoryLabel)} · ${context.tr(c.level)}',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -306,6 +326,19 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
                               context.read<ManageCoursesProvider>().load();
                             }
                           });
+                    case 'content':
+                      Navigator.of(context)
+                          .push(
+                            MaterialPageRoute(
+                              builder: (_) => CourseContentScreen(course: c),
+                            ),
+                          )
+                          .then((_) {
+                            if (mounted) {
+                              // ignore: use_build_context_synchronously
+                              context.read<ManageCoursesProvider>().load();
+                            }
+                          });
                     case 'toggle':
                       _toggle(c);
                     case 'delete':
@@ -313,21 +346,27 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
                   }
                 },
                 itemBuilder: (_) => [
-                  const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                  const PopupMenuItem(
+                  PopupMenuItem(value: 'edit', child: Text(context.tr('Edit'))),
+                  PopupMenuItem(
                     value: 'schedules',
-                    child: Text('Manage schedules'),
+                    child: Text(context.tr('Manage schedules')),
+                  ),
+                  PopupMenuItem(
+                    value: 'content',
+                    child: Text(context.tr('Lessons & materials')),
                   ),
                   PopupMenuItem(
                     value: 'toggle',
                     child: Text(
-                      c.isActive ? 'Move to draft' : 'Publish course',
+                      c.isActive
+                          ? context.tr('Move to draft')
+                          : context.tr('Publish course'),
                     ),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'delete',
                     child: Text(
-                      'Delete',
+                      context.tr('Delete'),
                       style: TextStyle(color: AppColors.error),
                     ),
                   ),
