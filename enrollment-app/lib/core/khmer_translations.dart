@@ -226,8 +226,7 @@ const khmerTranslations = <String, String>{
       "អ្នកអាចជ្រើសរើសវគ្គសិក្សា ឬកាលវិភាគផ្សេង។",
   "Contact the school about any existing payments.":
       "សូមទាក់ទងសាលាអំពីប្រាក់ដែលបានបង់។",
-  "Open Payment history to continue checkout, check the result, or cancel this payment.":
-      "បើកប្រវត្តិការបង់ប្រាក់ ដើម្បីបន្ត ពិនិត្យលទ្ធផល ឬបោះបង់ការបង់ប្រាក់នេះ។",
+  "Continue payment or check status.": "បន្តបង់ប្រាក់ ឬពិនិត្យស្ថានភាព។",
   "Pay at the school office. The school will confirm receipt.":
       "បង់ប្រាក់នៅការិយាល័យសាលា។ សាលានឹងបញ្ជាក់ពេលទទួលបានប្រាក់។",
   "The school will check your payment. No action is needed.":
@@ -273,9 +272,13 @@ const khmerTranslations = <String, String>{
   "Open PayWay checkout": "បើកការបង់ប្រាក់ PayWay",
   "Open ABA Mobile": "បើក ABA Mobile",
   "Check payment status": "ពិនិត្យស្ថានភាពបង់ប្រាក់",
-  "Continue or check payment": "បន្ត ឬពិនិត្យការបង់ប្រាក់",
-  "Complete checkout in ABA Mobile or your browser, then return here to check payment status. No receipt upload is needed.":
-      "បញ្ចប់ការបង់ប្រាក់ក្នុង ABA Mobile ឬកម្មវិធីរុករក រួចត្រឡប់មកពិនិត្យស្ថានភាពនៅទីនេះ។ មិនចាំបាច់បញ្ចូលបង្កាន់ដៃទេ។",
+  "Continue payment": "បន្តការបង់ប្រាក់",
+  "Check status": "ពិនិត្យស្ថានភាព",
+  "Awaiting payment": "កំពុងរង់ចាំការបង់ប្រាក់",
+  "Payment is taking longer than expected. Check the status before retrying.":
+      "ការបង់ប្រាក់ចំណាយពេលយូរជាងធម្មតា។ សូមពិនិត្យស្ថានភាព មុនព្យាយាមម្ដងទៀត។",
+  "Complete payment in ABA Mobile or your browser, then check the status here.":
+      "បញ្ចប់ការបង់ប្រាក់ក្នុង ABA Mobile ឬកម្មវិធីរុករក រួចពិនិត្យស្ថានភាពនៅទីនេះ។",
   "Your payment has been verified with ABA PayWay. Your enrollment updates when the full fee is paid.":
       "ការបង់ប្រាក់របស់អ្នកត្រូវបានផ្ទៀងផ្ទាត់ជាមួយ ABA PayWay។ ការចុះឈ្មោះនឹងធ្វើបច្ចុប្បន្នភាពពេលបង់គ្រប់។",
   "Back to enrollment": "ត្រឡប់ទៅការចុះឈ្មោះ",

@@ -75,7 +75,7 @@ class Enrollment {
           : 'Contact the school about any existing payments.';
     }
     if (hasPendingPayWay) {
-      return 'Open Payment history to continue checkout, check the result, or cancel this payment.';
+      return 'Continue payment or check status.';
     }
     if (hasPendingCash) {
       return 'Pay at the school office. The school will confirm receipt.';

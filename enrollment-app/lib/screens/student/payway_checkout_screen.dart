@@ -78,9 +78,14 @@ class _PayWayCheckoutScreenState extends State<PayWayCheckoutScreen>
     } catch (error) {
       if (mounted) {
         setState(
-          () => _error = error is ApiException
-              ? error.message
-              : context.tr('Could not check payment. Please try again.'),
+          () => _error = switch (error) {
+            ApiException(
+              message: 'PayWay is taking too long to respond. Check the payment status before trying again.',
+            ) =>
+              'Payment is taking longer than expected. Check the status before retrying.',
+            ApiException(:final message) => message,
+            _ => 'Could not check payment. Please try again.',
+          },
         );
       }
     } finally {
@@ -189,7 +194,7 @@ class _PayWayCheckoutScreenState extends State<PayWayCheckoutScreen>
                           ? context.tr('Payment confirmed')
                           : ended
                           ? context.tr('Payment closed')
-                          : context.tr('Waiting for payment'),
+                          : context.tr('Awaiting payment'),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 8),
@@ -203,7 +208,7 @@ class _PayWayCheckoutScreenState extends State<PayWayCheckoutScreen>
                               'This checkout is closed. Return to your enrollment to choose a payment method again.',
                             )
                           : context.tr(
-                              'Complete checkout in ABA Mobile or your browser, then return here to check payment status. No receipt upload is needed.',
+                              'Complete payment in ABA Mobile or your browser, then check the status here.',
                             ),
                       style: const TextStyle(
                         color: AppColors.muted,
@@ -216,7 +221,9 @@ class _PayWayCheckoutScreenState extends State<PayWayCheckoutScreen>
                         context.tr("Transaction: {0}", [
                           payment.gatewayTransactionId,
                         ]),
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodySmall?.copyWith(color: AppColors.muted),
                       ),
                     ],
                   ],
@@ -243,11 +250,20 @@ class _PayWayCheckoutScreenState extends State<PayWayCheckoutScreen>
               ],
               FilledButton(
                 onPressed: _busy ? null : _check,
-                child: Text(context.tr('Check payment status')),
+                child: Text(context.tr('Check status')),
               ),
               const SizedBox(height: 12),
-              TextButton(
+              OutlinedButton(
                 onPressed: _busy ? null : _cancel,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.error,
+                  backgroundColor: Theme.of(context).colorScheme.errorContainer,
+                  side: BorderSide(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.error.withValues(alpha: 0.3),
+                  ),
+                ),
                 child: Text(context.tr('Cancel payment')),
               ),
             ] else

@@ -5,6 +5,7 @@ import 'package:enrollment_sys_app/models/enrollment.dart';
 import 'package:enrollment_sys_app/models/payment.dart';
 import 'package:enrollment_sys_app/models/payway_session.dart';
 import 'package:enrollment_sys_app/screens/student/pay_screen.dart';
+import 'package:enrollment_sys_app/screens/student/payment_history_screen.dart';
 import 'package:enrollment_sys_app/screens/student/payway_checkout_screen.dart';
 import 'package:enrollment_sys_app/widgets/category_chip.dart';
 import 'package:flutter/material.dart';
@@ -49,6 +50,60 @@ Map<String, dynamic> _session(String status) => {
 };
 
 void main() {
+  testWidgets('history continues the pending payment from the title row', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final enrollment = Enrollment.fromJson({
+      'id': 1,
+      'status': 'pending',
+      'course': {'id': 1, 'title': 'SQL Fundamentals', 'fee': 180},
+      'payments': [
+        {..._session('verified')['payment'] as Map<String, dynamic>, 'id': 3},
+        _session('pending')['payment'],
+      ],
+    });
+    String? requested;
+    await http.runWithClient(
+      () async {
+        await tester.pumpWidget(
+          _app(PaymentHistoryScreen(enrollment: enrollment)),
+        );
+        await tester.pumpAndSettle();
+        final button = find.widgetWithText(FilledButton, 'Continue payment');
+        final title = find.text('SQL Fundamentals');
+        expect(button, findsOneWidget);
+        expect(
+          tester.getRect(button).left,
+          greaterThan(tester.getRect(title).right),
+        );
+        expect(tester.getRect(button).overlaps(tester.getRect(title)), isFalse);
+        expect(
+          tester.getRect(button).top,
+          lessThan(tester.getRect(title).bottom),
+        );
+        expect(find.text('Continue or check payment'), findsNothing);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(requested, '/api/payments/5/payway/session');
+        expect(find.text('Awaiting payment'), findsOneWidget);
+        expect(
+          find.widgetWithText(OutlinedButton, 'Cancel payment'),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      },
+      () => MockClient((request) async {
+        requested = request.url.path;
+        return _response(_session('pending'));
+      }),
+    );
+  });
+
   testWidgets(
     'students see only Cash and PayWay and can record cash without a receipt',
     (tester) async {
@@ -102,10 +157,10 @@ void main() {
           await tester.tap(find.text('Continue to ABA PayWay'));
           await tester.pumpAndSettle();
           expect(submitted?['amount'], '100.00');
-          expect(find.text('Waiting for payment'), findsOneWidget);
+          expect(find.text('Awaiting payment'), findsOneWidget);
           expect(find.text('Payment confirmed'), findsNothing);
-          await tester.ensureVisible(find.text('Check payment status'));
-          await tester.tap(find.text('Check payment status'));
+          await tester.ensureVisible(find.text('Check status'));
+          await tester.tap(find.text('Check status'));
           await tester.pumpAndSettle();
           expect(find.text('Payment confirmed'), findsOneWidget);
           expect(find.text('Open PayWay checkout'), findsNothing);
@@ -151,7 +206,7 @@ void main() {
           await tester.tap(find.text('Open PayWay checkout'));
           await tester.pumpAndSettle();
           expect(opened, isTrue);
-          expect(find.text('Waiting for payment'), findsOneWidget);
+          expect(find.text('Awaiting payment'), findsOneWidget);
           tester.binding.handleAppLifecycleStateChanged(
             AppLifecycleState.paused,
           );

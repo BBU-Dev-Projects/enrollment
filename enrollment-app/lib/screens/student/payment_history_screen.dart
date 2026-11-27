@@ -65,10 +65,25 @@ class PaymentHistoryScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _continuePayment(BuildContext context, Payment payment) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PayWayCheckoutScreen(paymentId: payment.id),
+      ),
+    );
+    if (context.mounted) Navigator.of(context).pop(true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final payments = enrollment.payments;
+    final pendingPayWay = payments
+        .where(
+          (payment) =>
+              payment.method == 'aba_payway' && payment.status == 'pending',
+        )
+        .firstOrNull;
     final pendingCash = payments
         .where(
           (payment) => payment.method == 'cash' && payment.status == 'pending',
@@ -87,7 +102,21 @@ class PaymentHistoryScreen extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            trailing: pendingCash == null
+            trailing: pendingPayWay != null
+                ? FilledButton(
+                    key: ValueKey('continue-payway-${pendingPayWay.id}'),
+                    onPressed: () => _continuePayment(context, pendingPayWay),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      textStyle: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    child: Text(context.tr('Continue payment')),
+                  )
+                : pendingCash == null
                 ? null
                 : Align(
                     widthFactor: 1,
@@ -282,19 +311,6 @@ class PaymentHistoryScreen extends StatelessWidget {
                 Text(
                   context.tr("Transaction: {0}", [p.gatewayTransactionId]),
                   style: theme.textTheme.bodySmall,
-                ),
-              if (p.status == 'pending')
-                TextButton.icon(
-                  onPressed: () async {
-                    await Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => PayWayCheckoutScreen(paymentId: p.id),
-                      ),
-                    );
-                    if (context.mounted) Navigator.of(context).pop(true);
-                  },
-                  icon: const Icon(Icons.account_balance_outlined),
-                  label: Text(context.tr('Continue or check payment')),
                 ),
               if (p.status == 'rejected')
                 Text(
