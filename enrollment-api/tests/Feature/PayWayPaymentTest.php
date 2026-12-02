@@ -56,6 +56,34 @@ class PayWayPaymentTest extends TestCase
         $this->postJson('/api/payments', ['enrollment_id' => $enrollment->id, 'amount' => 100, 'payment_method' => 'cash'])->assertConflict();
     }
 
+    public function test_the_khqr_response_is_returned_so_the_app_can_show_the_qr(): void
+    {
+        $enrollment = Enrollment::factory()->create();
+        Sanctum::actingAs($enrollment->student);
+        $image = 'data:image/png;base64,iVBORw0KGgo=';
+        Http::fake(fn ($request) => Http::response([
+            'status' => ['code' => '00', 'message' => 'Success!', 'tran_id' => collect($request->data())->pluck('contents', 'name')->get('tran_id')],
+            'qrString' => '00020101021230510016abaakhppxxx@abaa',
+            'qrImage' => $image,
+            'abapay_deeplink' => 'abamobilebank://ababank.com?type=payway&qrcode=abc',
+            'app_store' => 'https://itunes.apple.com/al/app/aba-mobile-bank/id968860649?mt=8',
+            'play_store' => 'https://play.google.com/store/apps/details?id=com.paygo24.ibank',
+        ]));
+
+        $id = $this->postJson('/api/payments/payway', ['enrollment_id' => $enrollment->id, 'amount' => 100])
+            ->assertCreated()
+            ->assertJsonPath('data.qr_string', '00020101021230510016abaakhppxxx@abaa')
+            ->assertJsonPath('data.qr_image', $image)
+            ->assertJsonPath('data.aba_deeplink', 'abamobilebank://ababank.com?type=payway&qrcode=abc')
+            ->assertJsonPath('data.checkout_url', null)
+            ->json('data.payment.id');
+
+        // Reopening the checkout later shows the same QR until it expires.
+        $this->getJson("/api/payments/{$id}/payway/session")->assertOk()->assertJsonPath('data.qr_image', $image);
+        $this->travel(16)->minutes();
+        $this->getJson("/api/payments/{$id}/payway/session")->assertOk()->assertJsonPath('data.qr_image', null);
+    }
+
     public function test_checkout_is_unavailable_until_credentials_are_configured(): void
     {
         config(['payway.api_key' => '']);

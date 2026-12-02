@@ -20,6 +20,8 @@ class Payment extends Model
         'gateway_reference',
         'gateway_checkout_url',
         'gateway_deeplink',
+        'gateway_qr_string',
+        'gateway_qr_image',
         'gateway_checked_at',
         'checkout_expires_at',
     ];

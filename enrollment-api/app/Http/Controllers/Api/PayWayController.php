@@ -129,6 +129,9 @@ class PayWayController extends Controller
                 'payment' => (new PaymentResource($payment->load(['enrollment.course', 'verifier'])))->resolve(),
                 'checkout_url' => $open ? $payment->gateway_checkout_url : null,
                 'aba_deeplink' => $open ? $payment->gateway_deeplink : null,
+                'qr_string' => $open ? $payment->gateway_qr_string : null,
+                'qr_image' => $open ? $payment->gateway_qr_image : null,
+                'expires_at' => $open ? $payment->checkout_expires_at?->toIso8601String() : null,
             ],
         ], $status)->header('Cache-Control', 'no-store');
     }

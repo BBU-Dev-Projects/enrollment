@@ -164,7 +164,6 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     );
     final enrolled = mine.any((item) => item.isActive);
     final approved = mine.any((item) => item.status == 'approved');
-
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
@@ -209,7 +208,10 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         ],
         if (course.lessons.isNotEmpty) ...[
           const SizedBox(height: 24),
-          _sectionTitle(context, context.tr('Course outline')),
+          _sectionTitle(
+            context,
+            context.tr(approved ? 'Class materials' : 'Course outline'),
+          ),
           if (approved) ...[
             FilledButton.icon(
               onPressed: () => Navigator.of(context).push<void>(
@@ -244,7 +246,8 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                 ],
               ),
             ),
-          CourseOutline(lessons: course.lessons),
+          // Paid students study from Class materials instead of a second copy.
+          if (!approved) CourseOutline(lessons: course.lessons),
         ],
         const SizedBox(height: 24),
         Wrap(

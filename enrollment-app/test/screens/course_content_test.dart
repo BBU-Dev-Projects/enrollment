@@ -329,6 +329,8 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        // No second outline on the course page once paid.
+        expect(find.text('HTML basics'), findsNothing);
         await tester.tap(find.text('Open class materials'));
         await tester.pumpAndSettle();
 

@@ -65,6 +65,40 @@ class PaymentHistoryScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _cancelPayWay(BuildContext context, Payment p) async {
+    final tr = context.translations.tr;
+    final confirmed = await showConfirmationDialog(
+      context,
+      title: tr('Cancel this payment?'),
+      message: tr(
+        'PayWay must confirm the transaction is closed before you can start another payment. Your enrollment is kept.',
+      ),
+      confirmLabel: tr('Cancel payment'),
+      cancelLabel: tr('Keep it'),
+      destructive: true,
+    );
+    if (confirmed != true || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    try {
+      await PaymentService().cancelPayWay(p.id);
+      messenger.showSnackBar(
+        AppToast(
+          tr('Checkout cancelled. You can choose a payment method again.'),
+        ),
+      );
+      navigator.pop(
+        true,
+      ); // the enrollment list reloads and offers payment again
+    } on ApiException catch (e) {
+      messenger.showSnackBar(AppToast(e.message, isError: true));
+    } catch (_) {
+      messenger.showSnackBar(
+        AppToast(tr('Something went wrong. Please try again.'), isError: true),
+      );
+    }
+  }
+
   Future<void> _continuePayment(BuildContext context, Payment payment) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -311,6 +345,20 @@ class PaymentHistoryScreen extends StatelessWidget {
                 Text(
                   context.tr("Transaction: {0}", [p.gatewayTransactionId]),
                   style: theme.textTheme.bodySmall,
+                ),
+              // Cancelling lives here so the QR page stays clean.
+              if (p.status == 'pending')
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: ValueKey('cancel-payway-${p.id}'),
+                    onPressed: () => _cancelPayWay(context, p),
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    label: Text(context.tr('Cancel payment')),
+                    style: TextButton.styleFrom(
+                      foregroundColor: theme.colorScheme.error,
+                    ),
+                  ),
                 ),
               if (p.status == 'rejected')
                 Text(

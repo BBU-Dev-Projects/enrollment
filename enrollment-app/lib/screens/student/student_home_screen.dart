@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_localizations.dart';
+import '../../providers/catalog_provider.dart';
 import '../../providers/enrollments_provider.dart';
 import '../../widgets/gradient_background.dart';
 import '../../widgets/pill_nav_bar.dart';
@@ -16,7 +17,8 @@ class StudentHomeScreen extends StatefulWidget {
   State<StudentHomeScreen> createState() => _StudentHomeScreenState();
 }
 
-class _StudentHomeScreenState extends State<StudentHomeScreen> {
+class _StudentHomeScreenState extends State<StudentHomeScreen>
+    with WidgetsBindingObserver {
   int _index = 0;
 
   static const _titles = ['', 'My enrollments', 'Profile'];
@@ -39,9 +41,32 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     ),
   ];
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Coming back to the app shows the latest courses and enrollments.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) _refresh(_index);
+  }
+
+  void _refresh(int index) {
+    if (index == 0) context.read<CatalogProvider>().refresh();
+    if (index == 1) context.read<EnrollmentsProvider>().load();
+  }
+
   void _select(int index) {
     setState(() => _index = index);
-    if (index == 1) context.read<EnrollmentsProvider>().load();
+    _refresh(index);
   }
 
   @override
@@ -62,9 +87,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 onOpenProfile: () => setState(() => _index = 2),
                 onOpenEnrollments: () => _select(1),
               ),
-              MyEnrollmentsTab(
-                onBrowseCourses: () => setState(() => _index = 0),
-              ),
+              MyEnrollmentsTab(onBrowseCourses: () => _select(0)),
               const ProfileTab(),
             ],
           ),

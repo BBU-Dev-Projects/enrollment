@@ -74,20 +74,30 @@ class PayWayService
             $this->finish($payment, 'FAILED');
             throw new PayWayException('ABA PayWay could not create checkout. Choose Cash or try again.', 502);
         }
+        // PayWay answers with a KHQR (qrString + qrImage) and an ABA Mobile
+        // deeplink; older responses carried a hosted checkout_qr_url instead.
         $checkout = $response['checkout_qr_url'] ?? null;
+        $checkout = is_string($checkout) && $this->isCheckoutUrl($checkout) ? $checkout : null;
+        $qrString = $response['qrString'] ?? $response['qr_string'] ?? null;
+        $qrString = is_string($qrString) && $qrString !== '' && strlen($qrString) <= 1000 ? $qrString : null;
+        $qrImage = $response['qrImage'] ?? null;
+        $qrImage = is_string($qrImage) && str_starts_with($qrImage, 'data:image/png;base64,') && strlen($qrImage) <= 200_000
+            ? $qrImage : null;
         $deeplink = $response['abapay_deeplink'] ?? null;
-        if (data_get($response, 'status.tran_id') !== $payment->gateway_transaction_id
-            || ! is_string($checkout) || ! $this->isCheckoutUrl($checkout)) {
-            $payment->update(['gateway_status' => 'UNKNOWN']);
-            throw new PayWayException('Checkout could not be opened. Check the payment status before trying again.', 502);
-        }
         if (! is_string($deeplink) || parse_url($deeplink, PHP_URL_SCHEME) !== 'abamobilebank'
             || parse_url($deeplink, PHP_URL_HOST) !== 'ababank.com') {
             $deeplink = null;
         }
+        if (data_get($response, 'status.tran_id') !== $payment->gateway_transaction_id
+            || ($checkout === null && $qrString === null && $deeplink === null)) {
+            $payment->update(['gateway_status' => 'UNKNOWN']);
+            throw new PayWayException('Checkout could not be opened. Check the payment status before trying again.', 502);
+        }
         $payment->update([
             'gateway_checkout_url' => $checkout,
             'gateway_deeplink' => $deeplink,
+            'gateway_qr_string' => $qrString,
+            'gateway_qr_image' => $qrImage,
         ]);
         Payment::whereKey($payment->id)->where('status', 'pending')->update(['gateway_status' => 'PENDING']);
 

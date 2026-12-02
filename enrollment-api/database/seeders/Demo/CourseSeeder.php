@@ -4,6 +4,9 @@ namespace Database\Seeders\Demo;
 
 use App\Models\Course;
 use Illuminate\Database\Seeder;
+use Illuminate\Http\File;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class CourseSeeder extends Seeder
 {
@@ -111,6 +114,7 @@ class CourseSeeder extends Seeder
                 ['title' => $definition['title'], 'category' => $definition['category']],
                 $definition + ['level' => 'Beginner', 'has_certificate' => true, 'is_active' => true],
             );
+            $this->attachCover($course);
 
             foreach ($lessons as $index => $definition) {
                 $lesson = $course->lessons()->firstOrCreate(
@@ -123,5 +127,26 @@ class CourseSeeder extends Seeder
                 );
             }
         }
+    }
+
+    /**
+     * Copies the bundled photo (images/<title-slug>.jpg). An earlier demo cover is
+     * replaced, but an image an admin uploaded is never touched.
+     */
+    private function attachCover(Course $course): void
+    {
+        $source = __DIR__.'/images/'.Str::slug($course->title).'.jpg';
+        $disk = Storage::disk('public');
+        $current = $course->thumbnail_image;
+        $isDemoCover = $current !== null && str_starts_with($current, 'thumbnails/demo-');
+        if (! is_file($source) || ($current && ! $isDemoCover && $disk->exists($current))) {
+            return;
+        }
+
+        $path = $disk->putFileAs('thumbnails', new File($source), 'demo-'.basename($source));
+        if ($isDemoCover && $current !== $path) {
+            $disk->delete($current);
+        }
+        $course->update(['thumbnail_image' => $path]);
     }
 }

@@ -91,7 +91,7 @@ void main() {
         expect(requested, '/api/payments/5/payway/session');
         expect(find.text('Awaiting payment'), findsOneWidget);
         expect(
-          find.widgetWithText(OutlinedButton, 'Cancel payment'),
+          find.widgetWithText(TextButton, 'Cancel payment'),
           findsOneWidget,
         );
         expect(tester.takeException(), isNull);

@@ -1,5 +1,19 @@
 // Shared English-to-Khmer UI messages. Placeholders keep user data unchanged.
 const khmerTranslations = <String, String>{
+  "Paid with": "បង់តាម",
+  "Payment successful": "ការបង់ប្រាក់បានជោគជ័យ",
+  "Paid with ABA PayWay": "បានបង់តាម ABA PayWay",
+  "Expires in {0}": "ផុតកំណត់ក្នុង {0}",
+  "Scan with ABA Mobile or any KHQR bank app":
+      "ស្កេនជាមួយ ABA Mobile ឬកម្មវិធីធនាគារ KHQR ណាមួយ",
+  "This QR has expired. Cancel and start a new payment.":
+      "QR នេះផុតកំណត់ហើយ។ សូមបោះបង់ ហើយចាប់ផ្ដើមការបង់ប្រាក់ថ្មី។",
+  "Scan to pay with KHQR": "ស្កេនដើម្បីបង់ប្រាក់តាម KHQR",
+  "Use ABA Mobile or any bank app that supports KHQR.":
+      "ប្រើ ABA Mobile ឬកម្មវិធីធនាគារណាមួយដែលគាំទ្រ KHQR។",
+  "QR expires at {0}": "QR ផុតកំណត់នៅម៉ោង {0}",
+  "Waiting for payment… this page updates itself.":
+      "កំពុងរង់ចាំការបង់ប្រាក់… ទំព័រនេះនឹងធ្វើបច្ចុប្បន្នភាពដោយស្វ័យប្រវត្តិ។",
   "Could not open the file picker.": "មិនអាចបើកកម្មវិធីជ្រើសរើសឯកសារបានទេ។",
   "Next: class schedule": "បន្ទាប់៖ កាលវិភាគថ្នាក់",
   "Add a lesson, then upload files or add links. Approved students can open them.":
