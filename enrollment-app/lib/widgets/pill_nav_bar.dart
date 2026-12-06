@@ -31,27 +31,23 @@ class PillNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SafeArea(
     top: false,
-    minimum: const EdgeInsets.fromLTRB(24, 6, 24, 8),
+    minimum: const EdgeInsets.fromLTRB(20, 6, 20, 8),
     child: Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(36),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(999),
         border: Border.all(color: AppColors.line),
         boxShadow: [
           BoxShadow(
-            color: AppColors.ink.withValues(alpha: 0.035),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
+            color: AppColors.ink.withValues(alpha: 0.04),
+            blurRadius: 20,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
-      child: Container(
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(32),
-          border: Border.all(color: AppColors.line.withValues(alpha: 0.5)),
-        ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(999),
         child: MediaQuery.removePadding(
           context: context,
           removeBottom: true,
@@ -59,7 +55,7 @@ class PillNavBar extends StatelessWidget {
             data: NavigationBarTheme.of(context).copyWith(
               indicatorColor: Colors.transparent,
               labelTextStyle: WidgetStateProperty.all(
-                const TextStyle(
+                TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   color: AppColors.ink,

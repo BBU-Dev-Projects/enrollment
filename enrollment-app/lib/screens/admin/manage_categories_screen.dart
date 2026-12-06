@@ -1,4 +1,5 @@
 import '../../widgets/paginated_list.dart';
+import '../../widgets/pagination_controls.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/api_exception.dart';
@@ -7,6 +8,7 @@ import '../../core/app_localizations.dart';
 import '../../models/course_category.dart';
 import '../../services/category_service.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/card_menu_button.dart';
 import '../../widgets/confirmation_dialog.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_banner.dart';
@@ -22,6 +24,8 @@ class ManageCategoriesScreen extends StatefulWidget {
 }
 
 class _ManageCategoriesScreenState extends State<ManageCategoriesScreen> {
+  final _pagination = PaginationController();
+
   final _service = CategoryService();
   List<CourseCategory> _items = [];
   String _search = '';
@@ -98,6 +102,12 @@ class _ManageCategoriesScreenState extends State<ManageCategoriesScreen> {
   }
 
   @override
+  void dispose() {
+    _pagination.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final items = _items
         .where((item) => item.name.toLowerCase().contains(_search))
@@ -135,6 +145,7 @@ class _ManageCategoriesScreenState extends State<ManageCategoriesScreen> {
                       : context.tr('Try another search.'),
                 )
               : null,
+          footer: PaginationFooter(controller: _pagination),
           children: [
             if (_error != null) ...[
               ErrorBanner(_error!),
@@ -151,32 +162,77 @@ class _ManageCategoriesScreenState extends State<ManageCategoriesScreen> {
               PaginatedList(
                 items: items,
                 resetKey: _search,
+                controller: _pagination,
                 itemBuilder: (context, category) => Card(
                   margin: const EdgeInsets.only(bottom: 12),
-                  child: ListTile(
-                    leading: const Icon(Icons.category_outlined),
-                    title: Text(category.name),
-                    subtitle: Text(
-                      '${category.coursesCount} ${category.coursesCount == 1 ? context.tr('course') : context.tr('courses')}',
-                    ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
                     onTap: () => _edit(category),
-                    trailing: PopupMenuButton<String>(
-                      onSelected: (value) =>
-                          value == 'edit' ? _edit(category) : _delete(category),
-                      itemBuilder: (_) => [
-                        PopupMenuItem(
-                          value: 'edit',
-                          child: Text(context.tr('Edit')),
-                        ),
-                        if (category.coursesCount == 0)
-                          PopupMenuItem(
-                            value: 'delete',
-                            child: Text(
-                              context.tr('Delete'),
-                              style: TextStyle(color: AppColors.error),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.line),
+                            ),
+                            child: Icon(
+                              Icons.category_outlined,
+                              size: 20,
+                              color: AppColors.ink,
                             ),
                           ),
-                      ],
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  category.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.titleSmall
+                                      ?.copyWith(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${category.coursesCount} ${category.coursesCount == 1 ? context.tr('course') : context.tr('courses')}',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(color: AppColors.muted),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          CardMenuButton<String>(
+                            tooltip: context.tr('Category actions'),
+                            onSelected: (value) => value == 'edit'
+                                ? _edit(category)
+                                : _delete(category),
+                            itemBuilder: (_) => [
+                              PopupMenuItem(
+                                value: 'edit',
+                                child: Text(context.tr('Edit')),
+                              ),
+                              if (category.coursesCount == 0)
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: Text(
+                                    context.tr('Delete'),
+                                    style: TextStyle(color: AppColors.error),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

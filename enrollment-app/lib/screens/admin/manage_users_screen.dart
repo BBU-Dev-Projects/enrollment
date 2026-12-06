@@ -12,12 +12,14 @@ import '../../models/user.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/user_manage_service.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/card_menu_button.dart';
 import '../../widgets/category_chip.dart';
 import '../../widgets/confirmation_dialog.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
 import '../../widgets/list_page_view.dart';
+import '../../widgets/scrollable_chip_row.dart';
 import '../../widgets/user_avatar.dart';
 import 'user_form_screen.dart';
 
@@ -179,30 +181,25 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
               ),
             ),
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          ScrollableChipRow(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
-            child: Row(
-              children: [
+            children: [
+              CategoryChip(
+                label: context.tr('All'),
+                icon: Icons.groups_rounded,
+                color: AppColors.primary,
+                selected: _role == null,
+                onTap: () => _setRole(null),
+              ),
+              for (final r in const ['student', 'teacher', 'admin'])
                 CategoryChip(
-                  label: context.tr('All'),
-                  icon: Icons.groups_rounded,
-                  color: AppColors.primary,
-                  selected: _role == null,
-                  onTap: () => _setRole(null),
+                  label: context.tr(roleStyle(r).label),
+                  icon: roleStyle(r).icon,
+                  color: roleStyle(r).color,
+                  selected: _role == r,
+                  onTap: () => _setRole(r),
                 ),
-                for (final r in const ['student', 'teacher', 'admin']) ...[
-                  const SizedBox(width: 10),
-                  CategoryChip(
-                    label: context.tr(roleStyle(r).label),
-                    icon: roleStyle(r).icon,
-                    color: roleStyle(r).color,
-                    selected: _role == r,
-                    onTap: () => _setRole(r),
-                  ),
-                ],
-              ],
-            ),
+            ],
           ),
           Expanded(
             child: RefreshIndicator(
@@ -219,6 +216,14 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                             : context.tr('Try another role or search.'),
                       )
                     : null,
+                footer: _items.isEmpty
+                    ? null
+                    : PaginationControls(
+                        page: _page,
+                        lastPage: _lastPage,
+                        isLoading: _loading,
+                        onPageChanged: (page) => _load(page: page),
+                      ),
                 children: _listChildren(context),
               ),
             ),
@@ -270,13 +275,6 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
         ]
       else
         for (final user in _items) _tile(context, user),
-      if (_items.isNotEmpty)
-        PaginationControls(
-          page: _page,
-          lastPage: _lastPage,
-          isLoading: _loading,
-          onPageChanged: (page) => _load(page: page),
-        ),
     ];
   }
 
@@ -291,10 +289,17 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
       child: InkWell(
         onTap: () => _openForm(u),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 4, 14),
+          padding: const EdgeInsets.all(14),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              UserAvatar(name: u.name, url: u.profileImageUrl, radius: 24),
+              UserAvatar(
+                name: u.name,
+                url: u.profileImageUrl,
+                role: u.role,
+                gender: u.gender,
+                radius: 24,
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -305,9 +310,11 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall?.copyWith(
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       u.email,
                       maxLines: 1,
@@ -319,24 +326,45 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                     if (hasPhone)
                       Text(
                         u.phone!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: AppColors.muted,
                         ),
                       ),
-                    const SizedBox(height: 6),
-                    Text(
-                      context.tr(u.isActive ? 'Active' : 'Inactive'),
-                      style: theme.textTheme.labelSmall?.copyWith(
+                    const SizedBox(height: 7),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
                         color: u.isActive
-                            ? const Color(0xFF15803D)
-                            : AppColors.muted,
-                        fontWeight: FontWeight.w600,
+                            ? AppColors.success.withValues(alpha: 0.12)
+                            : AppColors.surface,
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: u.isActive
+                              ? AppColors.success.withValues(alpha: 0.2)
+                              : AppColors.line,
+                        ),
+                      ),
+                      child: Text(
+                        context.tr(u.isActive ? 'Active' : 'Inactive'),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: u.isActive
+                              ? AppColors.success
+                              : AppColors.muted,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-              PopupMenuButton<String>(
+              const SizedBox(width: 8),
+              CardMenuButton<String>(
+                tooltip: context.tr('User actions'),
                 onSelected: (v) {
                   switch (v) {
                     case 'edit':

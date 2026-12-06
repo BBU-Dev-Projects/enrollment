@@ -228,7 +228,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
               padding: const EdgeInsets.only(bottom: 10),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.lock_outline_rounded,
                     size: 16,
                     color: AppColors.muted,
@@ -237,10 +237,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                   Expanded(
                     child: Text(
                       context.tr('Materials unlock after approval.'),
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        color: AppColors.muted,
-                      ),
+                      style: TextStyle(fontSize: 12.5, color: AppColors.muted),
                     ),
                   ),
                 ],
@@ -398,7 +395,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(top: 2),
                       child: Icon(
                         Icons.check_circle_rounded,
@@ -434,7 +431,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(top: 1),
                     child: Icon(
                       Icons.check_circle_rounded,
@@ -470,12 +467,12 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
             ? null
             : () => _enroll(course, s),
         child: enrolling
-            ? const SizedBox(
+            ? SizedBox(
                 height: 20,
                 width: 20,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: Colors.white,
+                  color: AppColors.onInk,
                 ),
               )
             : Text(

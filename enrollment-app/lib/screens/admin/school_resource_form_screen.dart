@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/api_exception.dart';
+import '../../core/app_colors.dart';
 import '../../core/app_localizations.dart';
 import '../../models/school_resource.dart';
 import '../../services/school_resource_service.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/auth_field.dart';
 import '../../widgets/error_banner.dart';
+import '../../widgets/gender_dropdown.dart';
 import '../../widgets/gradient_scaffold.dart';
 import '../../widgets/profile_photo_field.dart';
 import '../../widgets/switch_card.dart';
@@ -35,6 +37,7 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
   late final TextEditingController _phone;
   late final TextEditingController _capacity;
   late final TextEditingController _location;
+  String? _gender;
   late bool _active;
   bool _saving = false;
   XFile? _photo;
@@ -51,6 +54,7 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
     _phone = TextEditingController(text: item?.phone ?? '');
     _capacity = TextEditingController(text: '${item?.capacity ?? 30}');
     _location = TextEditingController(text: item?.location ?? '');
+    _gender = item?.gender;
     _active = item?.isActive ?? true;
   }
 
@@ -81,6 +85,7 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
           if (_teacher) ...{
             'email': _email.text.trim().isEmpty ? null : _email.text.trim(),
             'phone': _phone.text.trim().isEmpty ? null : _phone.text.trim(),
+            'gender': _gender,
           } else ...{
             'capacity': int.parse(_capacity.text.trim()),
             'location': _location.text.trim().isEmpty
@@ -142,6 +147,8 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
                     ProfilePhotoField(
                       name: _name.text,
                       url: widget.resource?.profileImageUrl,
+                      role: 'teacher',
+                      gender: _gender,
                       enabled: !_saving,
                       onChanged: (image, remove) => setState(() {
                         _photo = image;
@@ -211,6 +218,13 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 16),
+                    GenderDropdown(
+                      value: _gender,
+                      onChanged: _saving
+                          ? null
+                          : (value) => setState(() => _gender = value),
+                    ),
                   ] else ...[
                     AuthField(
                       label: context.tr('Room capacity'),
@@ -255,12 +269,12 @@ class _SchoolResourceFormScreenState extends State<SchoolResourceFormScreen> {
                   FilledButton(
                     onPressed: _saving ? null : _save,
                     child: _saving
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: AppColors.onInk,
                             ),
                           )
                         : Text(context.tr('Save')),

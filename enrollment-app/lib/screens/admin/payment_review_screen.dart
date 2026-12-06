@@ -199,12 +199,12 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
                     FilledButton.icon(
                       onPressed: _busy ? null : _verify,
                       icon: _busy
-                          ? const SizedBox(
+                          ? SizedBox(
                               height: 18,
                               width: 18,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: AppColors.onInk,
                               ),
                             )
                           : const Icon(Icons.check_circle_outline),
@@ -265,7 +265,7 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
         children: [
           SizedBox(
             width: 96,
-            child: Text(label, style: const TextStyle(color: AppColors.muted)),
+            child: Text(label, style: TextStyle(color: AppColors.muted)),
           ),
           Expanded(
             child: Text(

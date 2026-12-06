@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_exception.dart';
+import '../../core/app_colors.dart';
 import '../../core/app_localizations.dart';
 import '../../core/role_style.dart';
 import '../../models/user.dart';
@@ -11,6 +12,7 @@ import '../../services/user_manage_service.dart';
 import '../../widgets/app_dropdown_field.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/error_banner.dart';
+import '../../widgets/gender_dropdown.dart';
 import '../../widgets/gradient_scaffold.dart';
 import '../../widgets/profile_photo_field.dart';
 
@@ -35,6 +37,7 @@ class _UserFormScreenState extends State<UserFormScreen> {
   final _currentPassCtrl = TextEditingController();
 
   late String _role;
+  String? _gender;
   late bool _isActive;
   bool _showPassword = false;
   bool _saving = false;
@@ -52,6 +55,7 @@ class _UserFormScreenState extends State<UserFormScreen> {
     _emailCtrl = TextEditingController(text: u?.email ?? '');
     _phoneCtrl = TextEditingController(text: u?.phone ?? '');
     _role = u?.role ?? 'teacher';
+    _gender = u?.gender;
     _isActive = u?.isActive ?? true;
   }
 
@@ -98,6 +102,7 @@ class _UserFormScreenState extends State<UserFormScreen> {
           email: _emailCtrl.text.trim(),
           phone: _phoneCtrl.text.trim(),
           role: _role,
+          gender: _gender,
           isActive: _isActive,
           image: _photo,
           password: _passCtrl.text,
@@ -111,6 +116,7 @@ class _UserFormScreenState extends State<UserFormScreen> {
           password: _passCtrl.text,
           passwordConfirmation: _confirmPassCtrl.text,
           role: _role,
+          gender: _gender,
           isActive: _isActive,
           image: _photo,
         );
@@ -163,6 +169,8 @@ class _UserFormScreenState extends State<UserFormScreen> {
                     ProfilePhotoField(
                       name: _nameCtrl.text,
                       url: widget.user?.profileImageUrl,
+                      role: _role,
+                      gender: _gender,
                       enabled: !_saving,
                       onChanged: (image, remove) => setState(() {
                         _photo = image;
@@ -213,6 +221,13 @@ class _UserFormScreenState extends State<UserFormScreen> {
                       ),
                       _ => context.tr('Enroll in courses and make payments.'),
                     }, style: Theme.of(context).textTheme.bodySmall),
+                    const SizedBox(height: 20),
+                    GenderDropdown(
+                      value: _gender,
+                      onChanged: _saving
+                          ? null
+                          : (value) => setState(() => _gender = value),
+                    ),
                     const SizedBox(height: 20),
                     AppDropdownField<bool>(
                       initialValue: _isActive,
@@ -384,12 +399,12 @@ class _UserFormScreenState extends State<UserFormScreen> {
                     FilledButton(
                       onPressed: _saving ? null : _save,
                       child: _saving
-                          ? const SizedBox(
+                          ? SizedBox(
                               height: 20,
                               width: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: AppColors.onInk,
                               ),
                             )
                           : Text(

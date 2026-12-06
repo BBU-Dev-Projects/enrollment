@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/app_colors.dart';
 import '../../core/app_localizations.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/app_toast.dart';
@@ -86,7 +87,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
                     hintText: context.tr('Enter your email'),
-                    prefixIcon: Icon(Icons.email_outlined),
                   ),
                   validator: (v) {
                     final t = v?.trim() ?? '';
@@ -111,8 +111,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   onFieldSubmitted: (_) => _submit(),
                   decoration: InputDecoration(
                     hintText: context.tr('Enter your password'),
-
-                    prefixIcon: const Icon(Icons.lock_outline),
                     suffixIcon: IconButton(
                       tooltip: _obscure
                           ? context.tr('Show password')
@@ -133,13 +131,16 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 24),
               FilledButton(
                 onPressed: auth.isBusy ? null : _submit,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                ),
                 child: auth.isBusy
-                    ? const SizedBox(
+                    ? SizedBox(
                         height: 20,
                         width: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: AppColors.onInk,
                         ),
                       )
                     : Text(context.tr('Sign in')),
@@ -148,7 +149,7 @@ class _LoginScreenState extends State<LoginScreen> {
               Text(
                 context.tr("Don't have an account?"),
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Color(0xFF737373)),
+                style: TextStyle(color: AppColors.muted),
               ),
               TextButton(
                 onPressed: auth.isBusy

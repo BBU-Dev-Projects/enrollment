@@ -11,6 +11,7 @@ import '../../services/course_content_service.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/confirmation_dialog.dart';
 import '../../widgets/course_outline.dart' show materialIcon;
+import '../../widgets/course_thumb.dart';
 import '../../widgets/dialog_actions.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/form_section_heading.dart';
@@ -131,15 +132,14 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
     }
   }
 
-  List<String> get _outcomes => _outcomesCtrl.text
-      .split('\n')
-      .map((line) => line.trim())
-      .where((line) => line.isNotEmpty)
-      .toList();
+  List<String> get _outcomes => _lines(_outcomesCtrl);
 
-  List<String> get _includedItems => _includedCtrl.text
+  List<String> get _includedItems => _lines(_includedCtrl);
+
+  /// One item per line. Leading bullets are accepted but not stored.
+  List<String> _lines(TextEditingController controller) => controller.text
       .split('\n')
-      .map((line) => line.trim())
+      .map((line) => line.trim().replaceFirst(RegExp(r'^[-*•]\s*'), '').trim())
       .where((line) => line.isNotEmpty)
       .toList();
 
@@ -434,13 +434,8 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        widget.course.title,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
+                      _courseHeader(context),
+                      const SizedBox(height: 24),
                       _outlineHeader(context),
                       if (_loading && _lessons == null)
                         const Padding(
@@ -557,12 +552,12 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
         FilledButton(
           onPressed: _savingDetails ? null : _saveDetails,
           child: _savingDetails
-              ? const SizedBox(
+              ? SizedBox(
                   width: 20,
                   height: 20,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: AppColors.onInk,
                   ),
                 )
               : Text(context.tr('Save details')),
@@ -582,199 +577,308 @@ class _CourseContentScreenState extends State<CourseContentScreen> {
     ),
   );
 
-  Widget _outlineHeader(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _courseHeader(BuildContext context) {
+    final theme = Theme.of(context);
+    final course = widget.course;
+    final meta = [
+      if (course.categoryLabel.isNotEmpty) context.tr(course.categoryLabel),
+      if (course.level.isNotEmpty) context.tr(course.level),
+      context.courseDuration(course.durationMonths),
+    ].join(' · ');
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Expanded(
-          child: Text(
-            context.tr('Course outline'),
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-          ),
+        CourseThumb(
+          category: course.category,
+          url: course.thumbnailUrl,
+          width: 72,
+          height: 72,
         ),
-        const SizedBox(width: 12),
-        FilledButton.icon(
-          key: const ValueKey('add-lesson'),
-          style: FilledButton.styleFrom(
-            shape: const RoundedRectangleBorder(),
-            minimumSize: const Size(0, 36),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            visualDensity: VisualDensity.compact,
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(course.title, style: theme.textTheme.titleLarge),
+              const SizedBox(height: 6),
+              Text(
+                meta,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppColors.muted,
+                ),
+              ),
+            ],
           ),
-          onPressed: _working ? null : () => _editLesson(),
-          icon: const Icon(Icons.add_rounded, size: 18),
-          label: Text(context.tr('Lesson')),
         ),
       ],
-    ),
-  );
+    );
+  }
+
+  Widget _outlineHeader(BuildContext context) {
+    final lessons = _lessons;
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.tr('Course outline'),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (lessons != null && lessons.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    lessons.length == 1
+                        ? context.tr('1 lesson')
+                        : context.tr('{0} lessons', [lessons.length]),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          FilledButton.icon(
+            key: const ValueKey('add-lesson'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              visualDensity: VisualDensity.compact,
+              textStyle: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            onPressed: _working ? null : () => _editLesson(),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: Text(context.tr('Lesson')),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _lessonCard(
     BuildContext context,
     int index,
     CourseLesson lesson,
     int count,
-  ) => Card(
-    margin: const EdgeInsets.only(bottom: 12),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppColors.ink,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '${index + 1}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
+  ) {
+    final theme = Theme.of(context);
+    final actionStyle = TextButton.styleFrom(
+      minimumSize: const Size(0, 36),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      foregroundColor: AppColors.ink,
+      visualDensity: VisualDensity.compact,
+      textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+    );
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 12, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.ink,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Text(
+                    '${index + 1}',
+                    style: TextStyle(
+                      color: AppColors.onInk,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      lesson.title,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (lesson.summary != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        lesson.summary!,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: AppColors.muted,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          lesson.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              PopupMenuButton<String>(
-                tooltip: context.tr('Lesson actions'),
-                enabled: !_working,
-                onSelected: (value) => switch (value) {
-                  'edit' => _editLesson(lesson),
-                  'up' => _move(index, -1),
-                  'down' => _move(index, 1),
-                  _ => _deleteLesson(lesson),
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(value: 'edit', child: Text(context.tr('Edit'))),
-                  if (index > 0)
-                    PopupMenuItem(
-                      value: 'up',
-                      child: Text(context.tr('Move up')),
-                    ),
-                  if (index < count - 1)
-                    PopupMenuItem(
-                      value: 'down',
-                      child: Text(context.tr('Move down')),
-                    ),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Text(
-                      context.tr('Delete'),
-                      style: const TextStyle(color: AppColors.error),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          for (final material in lesson.materials)
-            Padding(
-              padding: const EdgeInsets.only(left: 44, top: 8, right: 8),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(12, 4, 0, 4),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Icon(materialIcon(material), size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+                        if (lesson.summary != null) ...[
+                          const SizedBox(height: 3),
                           Text(
-                            material.title,
-                            maxLines: 1,
+                            lesson.summary!,
+                            maxLines: 3,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w500,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: AppColors.muted,
+                              height: 1.4,
                             ),
                           ),
-                          if (material.detail.isNotEmpty)
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                PopupMenuButton<String>(
+                  tooltip: context.tr('Lesson actions'),
+                  enabled: !_working,
+                  offset: const Offset(0, 4),
+                  onSelected: (value) => switch (value) {
+                    'edit' => _editLesson(lesson),
+                    'up' => _move(index, -1),
+                    'down' => _move(index, 1),
+                    _ => _deleteLesson(lesson),
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Text(context.tr('Edit')),
+                    ),
+                    if (index > 0)
+                      PopupMenuItem(
+                        value: 'up',
+                        child: Text(context.tr('Move up')),
+                      ),
+                    if (index < count - 1)
+                      PopupMenuItem(
+                        value: 'down',
+                        child: Text(context.tr('Move down')),
+                      ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text(
+                        context.tr('Delete'),
+                        style: TextStyle(color: AppColors.error),
+                      ),
+                    ),
+                  ],
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.line),
+                    ),
+                    child: const Icon(Icons.more_horiz_rounded, size: 20),
+                  ),
+                ),
+              ],
+            ),
+            for (final material in lesson.materials)
+              Padding(
+                padding: const EdgeInsets.only(left: 48, top: 8, right: 4),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 2, 8),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(9),
+                          border: Border.all(color: AppColors.line),
+                        ),
+                        child: Icon(materialIcon(material), size: 17),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              material.detail,
+                              material.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 11.5,
-                                color: AppColors.muted,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
-                        ],
+                            if (material.detail.isNotEmpty)
+                              Text(
+                                material.detail,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: context.tr('Remove'),
-                      onPressed: _working
-                          ? null
-                          : () => _deleteMaterial(material),
-                      icon: const Icon(Icons.close_rounded, size: 18),
-                    ),
-                  ],
+                      IconButton(
+                        tooltip: context.tr('Remove'),
+                        onPressed: _working
+                            ? null
+                            : () => _deleteMaterial(material),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 32,
+                          height: 32,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          Padding(
-            padding: const EdgeInsets.only(left: 36, top: 6),
-            child: Wrap(
+            const Divider(height: 20),
+            Wrap(
               spacing: 4,
               children: [
                 TextButton.icon(
+                  style: actionStyle,
                   onPressed: _working ? null : () => _addFile(lesson),
                   icon: const Icon(Icons.upload_file_rounded, size: 18),
                   label: Text(context.tr('Add file')),
                 ),
                 TextButton.icon(
+                  style: actionStyle,
                   onPressed: _working ? null : () => _addLink(lesson),
                   icon: const Icon(Icons.add_link_rounded, size: 18),
                   label: Text(context.tr('Add video or link')),
                 ),
               ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Field {
@@ -849,7 +953,7 @@ class _FieldsDialogState extends State<_FieldsDialog> {
           if (widget.note != null) ...[
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.attach_file_rounded,
                   size: 16,
                   color: AppColors.muted,
@@ -860,10 +964,7 @@ class _FieldsDialogState extends State<_FieldsDialog> {
                     widget.note!,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      color: AppColors.muted,
-                    ),
+                    style: TextStyle(fontSize: 12.5, color: AppColors.muted),
                   ),
                 ),
               ],

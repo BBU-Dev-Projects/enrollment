@@ -1,5 +1,7 @@
-import '../../widgets/paginated_list.dart';
 import 'dart:async';
+
+import '../../widgets/paginated_list.dart';
+import '../../widgets/pagination_controls.dart';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -15,6 +17,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/enrollment_illustration.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/language_switch.dart';
+import '../../widgets/scrollable_chip_row.dart';
 import '../../widgets/user_avatar.dart';
 import 'announcements_screen.dart';
 import 'course_detail_screen.dart';
@@ -31,6 +34,7 @@ class CoursesTab extends StatefulWidget {
 }
 
 class _CoursesTabState extends State<CoursesTab> {
+  final _pagination = PaginationController();
   final _searchCtrl = TextEditingController();
   Timer? _debounce;
 
@@ -48,6 +52,7 @@ class _CoursesTabState extends State<CoursesTab> {
 
   @override
   void dispose() {
+    _pagination.dispose();
     _debounce?.cancel();
     _searchCtrl.dispose();
     super.dispose();
@@ -130,6 +135,8 @@ class _CoursesTabState extends State<CoursesTab> {
                       icon: UserAvatar(
                         name: user.name,
                         url: user.profileImageUrl,
+                        role: user.role,
+                        gender: user.gender,
                         radius: 20,
                       ),
                     ),
@@ -144,10 +151,7 @@ class _CoursesTabState extends State<CoursesTab> {
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
                     hintText: context.tr('Search courses'),
-                    prefixIcon: const Icon(
-                      Icons.search,
-                      color: AppColors.muted,
-                    ),
+                    prefixIcon: Icon(Icons.search, color: AppColors.muted),
                     suffixIcon: _searchCtrl.text.isEmpty
                         ? null
                         : IconButton(
@@ -165,39 +169,29 @@ class _CoursesTabState extends State<CoursesTab> {
 
                 // Categories come from the available courses.
                 if (catalog.categories.isNotEmpty)
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: CategoryChip(
-                            label: context.tr('All'),
-                            icon: Icons.apps_rounded,
-                            selected: catalog.category == null,
-                            onTap: () => context
-                                .read<CatalogProvider>()
-                                .setCategory(null),
-                          ),
+                  ScrollableChipRow(
+                    children: [
+                      CategoryChip(
+                        label: context.tr('All'),
+                        icon: Icons.apps_rounded,
+                        selected: catalog.category == null,
+                        onTap: () =>
+                            context.read<CatalogProvider>().setCategory(null),
+                      ),
+                      for (final category in catalog.categories)
+                        CategoryChip(
+                          label: catalog.categoryLabel(category),
+                          icon: category == 'computer'
+                              ? Icons.computer_outlined
+                              : category == 'english'
+                              ? Icons.translate
+                              : Icons.school_outlined,
+                          selected: catalog.category == category,
+                          onTap: () => context
+                              .read<CatalogProvider>()
+                              .setCategory(category),
                         ),
-                        for (final category in catalog.categories)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: CategoryChip(
-                              label: catalog.categoryLabel(category),
-                              icon: category == 'computer'
-                                  ? Icons.computer_outlined
-                                  : category == 'english'
-                                  ? Icons.translate
-                                  : Icons.school_outlined,
-                              selected: catalog.category == category,
-                              onTap: () => context
-                                  .read<CatalogProvider>()
-                                  .setCategory(category),
-                            ),
-                          ),
-                      ],
-                    ),
+                    ],
                   ),
 
                 // ---- Courses ----
@@ -261,6 +255,7 @@ class _CoursesTabState extends State<CoursesTab> {
                     PaginatedList(
                       items: catalog.courses,
                       resetKey: (catalog.category, catalog.search),
+                      controller: _pagination,
                       itemBuilder: (context, course) => CourseCard(
                         course: course,
                         onTap: () async {
@@ -278,6 +273,17 @@ class _CoursesTabState extends State<CoursesTab> {
                       ),
                     ),
                 ],
+              ),
+            ),
+          if (catalog.courses.isNotEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  child: PaginationFooter(controller: _pagination),
+                ),
               ),
             ),
         ],

@@ -7,7 +7,7 @@ class CourseThumb extends StatelessWidget {
   final String? url;
   final double width;
   final double height;
-  final Color accent;
+  final Color? accent;
 
   const CourseThumb({
     super.key,
@@ -15,7 +15,7 @@ class CourseThumb extends StatelessWidget {
     required this.width,
     required this.height,
     this.url,
-    this.accent = AppColors.muted,
+    this.accent,
   });
 
   @override
@@ -26,7 +26,7 @@ class CourseThumb extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Icon(
         category == 'english'
@@ -40,7 +40,7 @@ class CourseThumb extends StatelessWidget {
     );
     if (url == null) return fallback;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(14),
       child: Image.network(
         url!,
         width: width,

@@ -6,7 +6,7 @@ import '../core/app_localizations.dart';
 class CategoryChip extends StatelessWidget {
   final String label;
   final IconData icon;
-  final Color color;
+  final Color? color;
   final bool selected;
   final VoidCallback? onTap;
 
@@ -15,7 +15,7 @@ class CategoryChip extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.onTap,
-    this.color = AppColors.primary,
+    this.color,
     this.selected = false,
   });
 
@@ -24,7 +24,7 @@ class CategoryChip extends StatelessWidget {
     label: Text(
       context.tr(label),
       strutStyle: const StrutStyle(
-        fontFamily: 'NotoSansKhmer',
+        fontFamily: 'GoogleSans',
         fontSize: 14,
         forceStrutHeight: true,
       ),
@@ -32,16 +32,20 @@ class CategoryChip extends StatelessWidget {
     avatar: Icon(
       icon,
       size: 18,
-      color: selected ? Colors.white : AppColors.muted,
+      color: selected ? AppColors.onInk : (color ?? AppColors.muted),
     ),
     selected: selected,
     selectedColor: AppColors.ink,
     side: BorderSide(color: selected ? AppColors.ink : AppColors.line),
     labelStyle: TextStyle(
       fontSize: 14,
-      color: selected ? Colors.white : AppColors.ink,
+      color: selected ? AppColors.onInk : AppColors.ink,
       fontWeight: FontWeight.w500,
     ),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+    visualDensity: VisualDensity.standard,
+    materialTapTargetSize: MaterialTapTargetSize.padded,
     onSelected: onTap == null ? null : (_) => onTap!(),
   );
 }

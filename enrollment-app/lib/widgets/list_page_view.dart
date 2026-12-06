@@ -5,6 +5,7 @@ class ListPageView extends StatelessWidget {
   final List<Widget> header;
   final List<Widget> children;
   final Widget? emptyState;
+  final Widget? footer;
   final EdgeInsets padding;
 
   const ListPageView({
@@ -12,6 +13,7 @@ class ListPageView extends StatelessWidget {
     this.header = const [],
     this.children = const [],
     this.emptyState,
+    this.footer,
     this.padding = const EdgeInsets.fromLTRB(20, 8, 20, 24),
   });
 
@@ -57,9 +59,25 @@ class ListPageView extends StatelessWidget {
             padding.left,
             header.isEmpty ? padding.top : 0,
             padding.right,
-            padding.bottom,
+            footer == null ? padding.bottom : 0,
           ),
           sliver: SliverList.list(children: children),
+        ),
+      if (footer != null && emptyState == null)
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                padding.left,
+                0,
+                padding.right,
+                padding.bottom,
+              ),
+              child: footer,
+            ),
+          ),
         ),
     ],
   );

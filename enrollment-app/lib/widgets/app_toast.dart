@@ -11,14 +11,14 @@ class AppToast extends SnackBar {
         duration: const Duration(seconds: 3),
         backgroundColor: isError ? AppColors.error : AppColors.ink,
         showCloseIcon: true,
-        closeIconColor: Colors.white,
+        closeIconColor: isError ? AppColors.onError : AppColors.onInk,
         content: Row(
           children: [
             Icon(
               isError
                   ? Icons.error_outline_rounded
                   : Icons.check_circle_outline_rounded,
-              color: Colors.white,
+              color: isError ? AppColors.onError : AppColors.onInk,
               size: 20,
             ),
             const SizedBox(width: 10),
@@ -26,7 +26,9 @@ class AppToast extends SnackBar {
               child: Builder(
                 builder: (context) => Text(
                   context.tr(message),
-                  style: const TextStyle(color: Colors.white),
+                  style: TextStyle(
+                    color: isError ? AppColors.onError : AppColors.onInk,
+                  ),
                 ),
               ),
             ),

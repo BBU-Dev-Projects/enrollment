@@ -242,7 +242,7 @@ class _PayWayCheckoutScreenState extends State<PayWayCheckoutScreen>
         constraints: const BoxConstraints(maxWidth: 340),
         child: Material(
           key: const ValueKey('payway-qr'),
-          color: Colors.white,
+          color: AppColors.surface,
           elevation: 6,
           shadowColor: Colors.black26,
           borderRadius: BorderRadius.circular(20),
@@ -273,10 +273,7 @@ class _PayWayCheckoutScreenState extends State<PayWayCheckoutScreen>
                       context.tr('Computer Center'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        color: AppColors.muted,
-                      ),
+                      style: TextStyle(fontSize: 13.5, color: AppColors.muted),
                     ),
                     const SizedBox(height: 4),
                     Row(
@@ -291,7 +288,7 @@ class _PayWayCheckoutScreenState extends State<PayWayCheckoutScreen>
                           ),
                         ),
                         const SizedBox(width: 6),
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.only(bottom: 3),
                           child: Text(
                             'USD',
@@ -464,10 +461,7 @@ class _PayWayCheckoutScreenState extends State<PayWayCheckoutScreen>
                             : context.tr(
                                 'Complete payment in ABA Mobile or your browser, then check the status here.',
                               ),
-                        style: const TextStyle(
-                          color: AppColors.muted,
-                          height: 1.5,
-                        ),
+                        style: TextStyle(color: AppColors.muted, height: 1.5),
                       ),
                       if (payment.gatewayTransactionId != null) ...[
                         const SizedBox(height: 16),
@@ -550,7 +544,7 @@ class _DashedLine extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           for (var i = 0; i < count; i++)
-            const SizedBox(
+            SizedBox(
               width: dash,
               height: 1.2,
               child: ColoredBox(color: AppColors.line),
@@ -601,7 +595,7 @@ class _PaymentSuccessDialogState extends State<_PaymentSuccessDialog>
           constraints: const BoxConstraints(maxWidth: 340),
           child: Material(
             key: const ValueKey('payment-success'),
-            color: Colors.white,
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(20),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
@@ -672,10 +666,7 @@ class _PaymentSuccessDialogState extends State<_PaymentSuccessDialog>
     padding: const EdgeInsets.symmetric(vertical: 4),
     child: Row(
       children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 13, color: AppColors.muted),
-        ),
+        Text(label, style: TextStyle(fontSize: 13, color: AppColors.muted)),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
@@ -707,7 +698,7 @@ class _CheckPainter extends CustomPainter {
     canvas.drawPath(
       metric.extractPath(0, metric.length * progress),
       Paint()
-        ..color = Colors.white
+        ..color = AppColors.onInk
         ..style = PaintingStyle.stroke
         ..strokeWidth = 4.5
         ..strokeCap = StrokeCap.round

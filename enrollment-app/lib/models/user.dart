@@ -3,6 +3,7 @@ class User {
   final String name;
   final String email;
   final String? phone;
+  final String? gender; // male | female | null
   final String role; // student | teacher | admin
   final bool isActive;
   final String? profileImageUrl;
@@ -14,6 +15,7 @@ class User {
     required this.role,
     this.isActive = true,
     this.phone,
+    this.gender,
     this.profileImageUrl,
   });
 
@@ -29,6 +31,7 @@ class User {
     name: json['name'] as String,
     email: json['email'] as String,
     phone: json['phone'] as String?,
+    gender: _gender(json['gender']),
     role: json['role'] == 'staff' ? 'teacher' : json['role'] as String,
     isActive: (json['is_active'] as bool?) ?? true,
     profileImageUrl: json['profile_image_url'] as String?,
@@ -40,8 +43,12 @@ class User {
     'name': name,
     'email': email,
     'phone': phone,
+    'gender': gender,
     'role': role,
     'is_active': isActive,
     'profile_image_url': profileImageUrl,
   };
+
+  static String? _gender(dynamic value) =>
+      value == 'male' || value == 'female' ? value as String : null;
 }

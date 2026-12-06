@@ -30,7 +30,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Record 10'), findsOneWidget);
       expect(find.text('Record 11'), findsNothing);
-      expect(find.text('Page 1 of 2'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, '2'), findsOneWidget);
       expect(
         tester
             .widget<OutlinedButton>(
@@ -43,6 +43,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Record 1'), findsNothing);
       expect(find.text('Record 11'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, '1'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, '2'), findsNothing);
       expect(
         tester
             .widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Next'))
@@ -52,6 +54,7 @@ void main() {
       await tester.tap(find.widgetWithText(OutlinedButton, 'Previous'));
       await tester.pumpAndSettle();
       expect(find.text('Record 1'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, '2'), findsOneWidget);
     },
   );
 
@@ -66,7 +69,7 @@ void main() {
         _app(List.generate(11, (i) => 100 + i), resetKey: 'filtered'),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Page 1 of 2'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, '2'), findsOneWidget);
       expect(find.text('Record 100'), findsOneWidget);
     },
   );
@@ -80,7 +83,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.pumpWidget(_app(eleven.take(10).toList()));
       await tester.pumpAndSettle();
-      expect(find.text('Page 1 of 1'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, '2'), findsNothing);
       expect(find.text('Record 1'), findsOneWidget);
       await tester.pumpWidget(_app([]));
       await tester.pumpAndSettle();
@@ -99,7 +102,6 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpWidget(_app(eleven, khmer: true));
     await tester.pumpAndSettle();
-    expect(find.text('ទំព័រ 1 នៃ 2'), findsOneWidget);
     expect(find.text('មុន'), findsOneWidget);
     expect(find.text('បន្ទាប់'), findsOneWidget);
     expect(tester.takeException(), isNull);

@@ -13,12 +13,13 @@ class DemoUserSeeder extends Seeder
      */
     public function run(): void
     {
-        foreach (['admin', 'student', 'teacher'] as $role) {
+        foreach (['admin' => 'male', 'student' => 'female', 'teacher' => 'male'] as $role => $gender) {
             User::updateOrCreate(
                 ['email' => $role.'@gmail.com'],
                 [
                     'name' => ucfirst($role),
                     'role' => $role,
+                    'gender' => $gender,
                     'password' => 'password',
                 ],
             );
@@ -26,7 +27,7 @@ class DemoUserSeeder extends Seeder
 
         Teacher::firstOrCreate(
             ['email' => 'teacher@gmail.com'],
-            ['name' => 'Teacher', 'is_active' => true],
+            ['name' => 'Teacher', 'gender' => 'male', 'is_active' => true],
         );
     }
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/app_colors.dart';
+
 /// Keeps the field label visible while entering text.
 class AuthField extends StatelessWidget {
   final String label;
@@ -15,10 +17,11 @@ class AuthField extends StatelessWidget {
         ExcludeSemantics(
           child: Text(
             label,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: Color(0xFF353941),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.ink,
+              letterSpacing: 0.1,
             ),
           ),
         ),

@@ -7,7 +7,7 @@ import 'package:enrollment_sys_app/models/payway_session.dart';
 import 'package:enrollment_sys_app/screens/student/pay_screen.dart';
 import 'package:enrollment_sys_app/screens/student/payment_history_screen.dart';
 import 'package:enrollment_sys_app/screens/student/payway_checkout_screen.dart';
-import 'package:enrollment_sys_app/widgets/category_chip.dart';
+import 'package:enrollment_sys_app/widgets/app_dropdown_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -50,7 +50,7 @@ Map<String, dynamic> _session(String status) => {
 };
 
 void main() {
-  testWidgets('history continues the pending payment from the title row', (
+  testWidgets('history continues the pending payment from its card', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(430, 932);
@@ -77,14 +77,10 @@ void main() {
         final title = find.text('SQL Fundamentals');
         expect(button, findsOneWidget);
         expect(
-          tester.getRect(button).left,
-          greaterThan(tester.getRect(title).right),
+          tester.getRect(button).top,
+          greaterThan(tester.getRect(title).bottom),
         );
         expect(tester.getRect(button).overlaps(tester.getRect(title)), isFalse);
-        expect(
-          tester.getRect(button).top,
-          lessThan(tester.getRect(title).bottom),
-        );
         expect(find.text('Continue or check payment'), findsNothing);
         await tester.tap(button);
         await tester.pumpAndSettle();
@@ -114,11 +110,15 @@ void main() {
             _app(const PayScreen(enrollment: _enrollment)),
           );
           await tester.pumpAndSettle();
-          final chips = tester
-              .widgetList<CategoryChip>(find.byType(CategoryChip))
-              .toList();
-          expect(chips.map((chip) => chip.label), ['Cash', 'ABA PayWay']);
-          expect(chips.last.onTap, isNull);
+          final method = tester.widget<AppDropdownField<String>>(
+            find.byType(AppDropdownField<String>),
+          );
+          expect(method.initialValue, 'cash');
+          expect(method.items.map((item) => item.value), [
+            'cash',
+            'aba_payway',
+          ]);
+          expect(method.items.last.enabled, isFalse);
           expect(find.text('Attach your receipt'), findsNothing);
           await tester.ensureVisible(find.text('Pay at school'));
           await tester.tap(find.text('Pay at school'));
@@ -149,12 +149,14 @@ void main() {
           );
           await tester.pumpAndSettle();
           await tester.ensureVisible(
-            find.widgetWithText(CategoryChip, 'ABA PayWay'),
+            find.byType(DropdownButtonFormField<String>),
           );
-          await tester.tap(find.widgetWithText(CategoryChip, 'ABA PayWay'));
+          await tester.tap(find.byType(DropdownButtonFormField<String>));
           await tester.pumpAndSettle();
-          await tester.ensureVisible(find.text('Continue to ABA PayWay'));
-          await tester.tap(find.text('Continue to ABA PayWay'));
+          await tester.tap(find.text('ABA').last);
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.text('Continue to ABA'));
+          await tester.tap(find.text('Continue to ABA'));
           await tester.pumpAndSettle();
           expect(submitted?['amount'], '100.00');
           expect(find.text('Awaiting payment'), findsOneWidget);

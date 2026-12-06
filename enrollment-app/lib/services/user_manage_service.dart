@@ -42,6 +42,7 @@ class UserManageService {
     required String password,
     required String passwordConfirmation,
     required String role,
+    String? gender,
     bool isActive = true,
     XFile? image,
   }) => _save('/admin/users', {
@@ -50,6 +51,7 @@ class UserManageService {
     'password': password,
     'password_confirmation': passwordConfirmation,
     'role': role,
+    'gender': gender,
     'is_active': isActive,
     if (phone.isNotEmpty) 'phone': phone,
   }, image: image);
@@ -61,6 +63,7 @@ class UserManageService {
     required String email,
     required String phone,
     required String role,
+    String? gender,
     bool? isActive,
     String? password,
     String? passwordConfirmation,
@@ -74,6 +77,7 @@ class UserManageService {
       'email': email,
       'phone': phone,
       'role': role,
+      'gender': gender,
       'is_active': ?isActive,
       if (password?.isNotEmpty == true) ...{
         'password': password,

@@ -1,8 +1,10 @@
 import '../../widgets/paginated_list.dart';
+import '../../widgets/pagination_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_exception.dart';
+import '../../core/app_colors.dart';
 import '../../core/app_localizations.dart';
 import '../../models/announcement.dart';
 import '../../providers/auth_provider.dart';
@@ -23,6 +25,8 @@ class AnnouncementsScreen extends StatefulWidget {
 }
 
 class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
+  final _pagination = PaginationController();
+
   List<Announcement> _items = [];
   String? _error;
   bool _loading = true;
@@ -64,6 +68,12 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   }
 
   @override
+  void dispose() {
+    _pagination.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => GradientScaffold(
     appBar: AppBar(
       title: Text(context.tr('Announcements')),
@@ -91,6 +101,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                 ),
               )
             : null,
+        footer: PaginationFooter(controller: _pagination),
         children: [
           if (_error != null) ...[
             ErrorBanner(_error!),
@@ -104,67 +115,123 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
             PaginatedList(
               items: _items,
               resetKey: null,
-              itemBuilder: (context, announcement) => Card(
-                margin: const EdgeInsets.only(bottom: 12),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.all(14),
-                  leading: AnnouncementImage(
-                    url: announcement.imageUrl,
-                    width: 56,
-                    height: 56,
-                  ),
-                  title: Text(
-                    announcement.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight:
-                          context.watch<CatalogProvider>().isAnnouncementUnread(
-                            announcement.id,
-                          )
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                    ),
-                  ),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 4),
-                      Text(
-                        announcement.content,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+              controller: _pagination,
+              itemBuilder: (context, announcement) {
+                final unread = context
+                    .watch<CatalogProvider>()
+                    .isAnnouncementUnread(announcement.id);
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => AnnouncementDetailScreen(
+                          announcement: announcement,
+                        ),
                       ),
-                      if (context.tr(announcement.dateText).isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          context.tr(announcement.dateText),
-                          style: Theme.of(context).textTheme.labelSmall,
-                        ),
-                      ],
-                    ],
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (context.watch<CatalogProvider>().isAnnouncementUnread(
-                        announcement.id,
-                      ))
-                        const Padding(
-                          padding: EdgeInsets.only(right: 8),
-                          child: Badge(smallSize: 7),
-                        ),
-                      const Icon(Icons.chevron_right),
-                    ],
-                  ),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          AnnouncementDetailScreen(announcement: announcement),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AnnouncementImage(
+                            url: announcement.imageUrl,
+                            width: 60,
+                            height: 60,
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        announcement.title,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          height: 1.3,
+                                          fontWeight: unread
+                                              ? FontWeight.w700
+                                              : FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                    if (unread)
+                                      Container(
+                                        margin: const EdgeInsets.only(
+                                          left: 8,
+                                          top: 5,
+                                        ),
+                                        width: 7,
+                                        height: 7,
+                                        decoration: BoxDecoration(
+                                          color: AppColors.ink,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  announcement.content,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: AppColors.muted,
+                                        height: 1.4,
+                                      ),
+                                ),
+                                if (context
+                                    .tr(announcement.dateText)
+                                    .isNotEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.calendar_today_outlined,
+                                        size: 13,
+                                        color: AppColors.muted,
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        context.tr(announcement.dateText),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(
+                                              color: AppColors.muted,
+                                              fontSize: 11.5,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 18),
+                            child: Icon(
+                              Icons.chevron_right_rounded,
+                              size: 20,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
         ],
       ),

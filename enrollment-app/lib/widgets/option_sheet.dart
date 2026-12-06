@@ -75,7 +75,7 @@ class OptionSheetField<T> extends FormField<T> {
                            if (showSubtitleInField && selected.subtitle != null)
                              TextSpan(
                                text: '  ·  ${selected.subtitle}',
-                               style: const TextStyle(
+                               style: TextStyle(
                                  color: AppColors.muted,
                                  fontWeight: FontWeight.w400,
                                ),
@@ -101,7 +101,7 @@ Future<T?> showOptionSheet<T>(
   isScrollControlled: true,
   showDragHandle: true,
   useSafeArea: true,
-  backgroundColor: Colors.white,
+  backgroundColor: AppColors.surface,
   constraints: const BoxConstraints(maxWidth: 560),
   builder: (_) =>
       _OptionSheet<T>(title: title, options: options, selected: selected),
@@ -176,7 +176,7 @@ class _OptionSheetState<T> extends State<_OptionSheet<T>> {
                       child: Text(
                         context.tr('No matches found.'),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: AppColors.muted),
+                        style: TextStyle(color: AppColors.muted),
                       ),
                     )
                   : ListView.separated(
@@ -197,7 +197,7 @@ class _OptionSheetState<T> extends State<_OptionSheet<T>> {
   Widget _tile(BuildContext context, SheetOption<T> option) {
     final selected = option.value == widget.selected;
     return Material(
-      color: selected ? AppColors.selected : Colors.white,
+      color: selected ? AppColors.selected : AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(
@@ -234,7 +234,7 @@ class _OptionSheetState<T> extends State<_OptionSheet<T>> {
                         option.subtitle!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           color: AppColors.muted,
                         ),

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/app_localizations.dart';
 import '../../providers/admin_enrollments_provider.dart';
 import '../../providers/dashboard_provider.dart';
+import '../../providers/theme_provider.dart';
 import '../../widgets/gradient_background.dart';
 import '../../widgets/gradient_scaffold.dart';
 import '../../widgets/pill_nav_bar.dart';
@@ -83,6 +84,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ThemeProvider>(); // rebuild the shell when appearance changes
     return GradientBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,

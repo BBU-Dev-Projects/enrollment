@@ -9,6 +9,7 @@ class ProfileService {
   Future<User> update({
     required String name,
     required String phone,
+    String? gender,
     XFile? image,
     bool removeImage = false,
   }) async {
@@ -19,6 +20,7 @@ class ProfileService {
       fields: {
         'name': name,
         'phone': phone,
+        'gender': gender ?? '',
         if (removeImage && image == null) 'remove_image': '1',
       },
       fileField: image == null ? null : 'image',

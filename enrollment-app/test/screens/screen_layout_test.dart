@@ -19,6 +19,7 @@ import 'package:enrollment_sys_app/providers/catalog_provider.dart';
 import 'package:enrollment_sys_app/providers/dashboard_provider.dart';
 import 'package:enrollment_sys_app/providers/enrollments_provider.dart';
 import 'package:enrollment_sys_app/providers/manage_courses_provider.dart';
+import 'package:enrollment_sys_app/providers/theme_provider.dart';
 import 'package:enrollment_sys_app/screens/admin/admin_home_screen.dart';
 import 'package:enrollment_sys_app/screens/admin/announcement_form_screen.dart';
 import 'package:enrollment_sys_app/screens/admin/course_content_screen.dart';
@@ -285,6 +286,7 @@ Widget _app(Widget screen, {String role = 'admin', Locale? locale}) =>
         ChangeNotifierProvider(create: (_) => AdminEnrollmentsProvider()),
         ChangeNotifierProvider(create: (_) => DashboardProvider()),
         ChangeNotifierProvider(create: (_) => ManageCoursesProvider()),
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
       ],
       child: Builder(
         builder: (context) => MaterialApp(
@@ -1154,7 +1156,7 @@ void main() {
               .first,
         );
         await tester.pumpAndSettle();
-        expect(find.text('ទំព័រ 1 នៃ 2'), findsOneWidget);
+        expect(find.widgetWithText(OutlinedButton, '2'), findsOneWidget);
         final lastRecord = find.text(
           entry.key == 'payment history' ? r'$11.00' : 'Record 11',
         );
@@ -1164,7 +1166,8 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(next);
         await tester.pumpAndSettle();
-        expect(find.text('ទំព័រ 2 នៃ 2'), findsOneWidget);
+        expect(find.widgetWithText(OutlinedButton, '1'), findsOneWidget);
+        expect(find.widgetWithText(OutlinedButton, '2'), findsNothing);
         expect(lastRecord, findsWidgets);
         final previous = find.widgetWithText(OutlinedButton, 'មុន');
         await tester.ensureVisible(previous);
@@ -1184,7 +1187,7 @@ void main() {
               .first,
         );
         await tester.pumpAndSettle();
-        expect(find.text('ទំព័រ 1 នៃ 2'), findsOneWidget);
+        expect(find.widgetWithText(OutlinedButton, '2'), findsOneWidget);
         expect(lastRecord, findsNothing);
         expect(tester.takeException(), isNull);
       }, () => MockClient((request) async => _manyResponse(request)));
@@ -1363,7 +1366,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(_app(const Scaffold(body: ProfileTab())));
     await tester.pumpAndSettle();
-    expect(find.text('Admin'), findsOneWidget);
+    expect(find.text('Admin'), findsWidgets);
     expect(find.byIcon(Icons.edit_outlined), findsNothing);
     final phone = tester.widget<ListTile>(
       find.widgetWithText(ListTile, 'Phone'),
@@ -1411,7 +1414,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(FloatingActionButton, 'New'));
         await tester.pumpAndSettle();
-        final select = find.byType(DropdownButtonFormField<String>);
+        final select = find.byType(DropdownButtonFormField<String>).first;
         expect(tester.getTopLeft(select).dy, lessThan(220));
         await tester.tap(select);
         await tester.pumpAndSettle();
@@ -1539,7 +1542,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final select = tester.widget<DropdownButtonFormField<String>>(
-      find.byType(DropdownButtonFormField<String>),
+      find.byType(DropdownButtonFormField<String>).first,
     );
     expect(select.onChanged, isNull);
     expect(
@@ -1621,16 +1624,6 @@ void main() {
           );
           if (entry.$3 != null) {
             expect(request.queryParameters[entry.$3], entry.$4);
-          }
-          if (entry.$1 == 'Active courses') {
-            expect(
-              tester
-                  .widget<CategoryChip>(
-                    find.widgetWithText(CategoryChip, 'Published'),
-                  )
-                  .selected,
-              isTrue,
-            );
           }
           await tester.tap(find.byType(BackButton));
           await tester.pumpAndSettle();

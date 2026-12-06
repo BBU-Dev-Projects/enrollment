@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/api_exception.dart';
@@ -40,6 +39,7 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
   String? _error;
   bool _saving = false;
   bool _removeImage = false;
+  bool _imageHover = false;
 
   bool get _isEdit => widget.item != null;
 
@@ -150,24 +150,42 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
 
   Widget _imageArea() {
     final existing = _removeImage ? null : widget.item?.imageUrl;
+    final hasImage = _pickedBytes != null || existing != null;
 
     final placeholder = Container(
-      color: AppColors.surface,
+      color: Colors.transparent,
       alignment: Alignment.center,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.add_photo_alternate_outlined,
-            size: 40,
-            color: AppColors.muted,
-          ),
-          SizedBox(height: 6),
-          Text(
-            context.tr('Add an image (optional)'),
-            style: TextStyle(color: AppColors.muted),
-          ),
-        ],
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: AppColors.selected,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.add_photo_alternate_outlined,
+                size: 28,
+                color: AppColors.ink,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              context.tr('Add an image (optional)'),
+              style: TextStyle(color: AppColors.muted),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              context.tr('Click to choose a photo'),
+              style: TextStyle(color: AppColors.muted, fontSize: 12),
+            ),
+          ],
+        ),
       ),
     );
 
@@ -188,11 +206,59 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: InkWell(
-            onTap: _saving ? null : _pickImage,
-            child: SizedBox(height: 180, child: content),
+        MouseRegion(
+          cursor: _saving ? SystemMouseCursors.basic : SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _imageHover = true),
+          onExit: (_) => setState(() => _imageHover = false),
+          child: Material(
+            color: Colors.transparent,
+            child: Ink(
+              height: 180,
+              decoration: BoxDecoration(
+                color: _imageHover ? AppColors.selected : AppColors.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: _imageHover ? AppColors.ink : AppColors.line,
+                  width: _imageHover ? 1.5 : 1,
+                ),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: _saving ? null : _pickImage,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      content,
+                      if (_imageHover && hasImage)
+                        Container(
+                          color: Colors.black.withValues(alpha: 0.52),
+                          alignment: Alignment.center,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.photo_camera_outlined,
+                                color: Colors.white,
+                                size: 30,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                context.tr('Change image'),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 8),
@@ -326,12 +392,12 @@ class _AnnouncementFormScreenState extends State<AnnouncementFormScreen> {
                     FilledButton(
                       onPressed: _saving ? null : _save,
                       child: _saving
-                          ? const SizedBox(
+                          ? SizedBox(
                               height: 20,
                               width: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: AppColors.onInk,
                               ),
                             )
                           : Text(

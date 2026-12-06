@@ -24,7 +24,7 @@ class AnnouncementImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final placeholder = ColoredBox(
       color: AppColors.surface,
-      child: const Center(
+      child: Center(
         child: Icon(Icons.campaign_outlined, color: AppColors.muted),
       ),
     );

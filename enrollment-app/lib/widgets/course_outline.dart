@@ -120,7 +120,7 @@ class _LessonTile extends StatelessWidget {
         ? null
         : Text(
             context.tr('{0} materials', [count]),
-            style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+            style: TextStyle(fontSize: 12.5, color: AppColors.muted),
           );
 
     if (!hasDetails) {
@@ -148,7 +148,7 @@ class _LessonTile extends StatelessWidget {
               child: Text(
                 lesson.summary!,
                 textAlign: TextAlign.start,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   color: AppColors.muted,
                   height: 1.45,
@@ -204,7 +204,7 @@ class _MaterialRow extends StatelessWidget {
                           material.detail,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11.5,
                             color: AppColors.muted,
                           ),

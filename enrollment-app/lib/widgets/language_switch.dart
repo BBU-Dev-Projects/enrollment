@@ -106,7 +106,7 @@ class _Segment extends StatelessWidget {
     label: semanticsLabel,
     excludeSemantics: true,
     child: Material(
-      color: selected ? Colors.white : Colors.transparent,
+      color: selected ? AppColors.selected : Colors.transparent,
       elevation: selected ? 1 : 0,
       shadowColor: const Color(0x33000000),
       shape: StadiumBorder(
@@ -137,7 +137,7 @@ Future<void> showLanguageSheet(BuildContext context) => showModalBottomSheet(
   isScrollControlled: true,
   showDragHandle: true,
   useSafeArea: true,
-  backgroundColor: Colors.white,
+  backgroundColor: AppColors.surface,
   constraints: const BoxConstraints(maxWidth: 560),
   builder: (sheetContext) {
     final current = Localizations.localeOf(sheetContext).languageCode;
@@ -173,7 +173,7 @@ Future<void> showLanguageSheet(BuildContext context) => showModalBottomSheet(
                   ),
                   tileColor: language.code == current
                       ? AppColors.selected
-                      : Colors.white,
+                      : AppColors.surface,
                   leading: FlagIcon(language: language.code, width: 36),
                   title: Text(
                     language.name,
@@ -183,10 +183,7 @@ Future<void> showLanguageSheet(BuildContext context) => showModalBottomSheet(
                       ? null
                       : Text(language.english),
                   trailing: language.code == current
-                      ? const Icon(
-                          Icons.check_circle_rounded,
-                          color: AppColors.ink,
-                        )
+                      ? Icon(Icons.check_circle_rounded, color: AppColors.ink)
                       : null,
                   onTap: () {
                     Navigator.of(sheetContext).pop();

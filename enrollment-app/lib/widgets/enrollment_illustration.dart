@@ -30,9 +30,9 @@ class EnrollmentIllustration extends StatelessWidget {
             child: Container(
               height: 88,
               decoration: BoxDecoration(
-                color: const Color(0xFFE5E7EB),
+                color: AppColors.selected,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white, width: 2),
+                border: Border.all(color: AppColors.surface, width: 2),
               ),
             ),
           ),
@@ -44,7 +44,7 @@ class EnrollmentIllustration extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.surface,
               border: Border.all(color: AppColors.line),
               borderRadius: BorderRadius.circular(16),
               boxShadow: const [
@@ -64,7 +64,7 @@ class EnrollmentIllustration extends StatelessWidget {
                     color: AppColors.surface,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.menu_book_rounded,
                     color: AppColors.ink,
                     size: 22,
@@ -75,11 +75,11 @@ class EnrollmentIllustration extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _line(76, const Color(0xFF9CA3AF)),
+                      _line(76, AppColors.muted),
                       const SizedBox(height: 8),
                       _line(52, AppColors.line),
                       const SizedBox(height: 8),
-                      _line(36, const Color(0xFFE5E7EB)),
+                      _line(36, AppColors.selected),
                     ],
                   ),
                 ),

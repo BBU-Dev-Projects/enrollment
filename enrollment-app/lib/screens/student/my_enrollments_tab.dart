@@ -13,7 +13,9 @@ import '../../widgets/enrollment_note.dart';
 import '../../widgets/enrollment_illustration.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/paginated_list.dart';
+import '../../widgets/pagination_controls.dart';
 import '../../widgets/responsive_row.dart';
+import '../../widgets/scrollable_chip_row.dart';
 import '../../widgets/status_badge.dart';
 import 'course_materials_screen.dart';
 import 'pay_screen.dart';
@@ -29,6 +31,14 @@ class MyEnrollmentsTab extends StatefulWidget {
 }
 
 class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
+  final _pagination = PaginationController();
+
+  @override
+  void dispose() {
+    _pagination.dispose();
+    super.dispose();
+  }
+
   String? _filter; // null = all
 
   static const _filters = <(String, String?, IconData)>[
@@ -102,26 +112,20 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
               sliver: SliverList.list(
                 children: [
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
+                  ScrollableChipRow(
                     padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Row(
-                      children: [
-                        for (final f in _filters)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 10),
-                            child: CategoryChip(
-                              label: context.tr(f.$1),
-                              icon: f.$3,
-                              color: f.$2 == null
-                                  ? AppColors.primary
-                                  : StatusBadge.colorFor(f.$2!),
-                              selected: _filter == f.$2,
-                              onTap: () => setState(() => _filter = f.$2),
-                            ),
-                          ),
-                      ],
-                    ),
+                    children: [
+                      for (final f in _filters)
+                        CategoryChip(
+                          label: context.tr(f.$1),
+                          icon: f.$3,
+                          color: f.$2 == null
+                              ? AppColors.primary
+                              : StatusBadge.colorFor(f.$2!),
+                          selected: _filter == f.$2,
+                          onTap: () => setState(() => _filter = f.$2),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 8),
                 ],
@@ -173,9 +177,21 @@ class _MyEnrollmentsTabState extends State<MyEnrollmentsTab> {
                     PaginatedList(
                       items: items,
                       resetKey: _filter,
+                      controller: _pagination,
                       itemBuilder: (context, e) => _card(context, e),
                     ),
                 ],
+              ),
+            ),
+          if (items.isNotEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  child: PaginationFooter(controller: _pagination),
+                ),
               ),
             ),
         ],

@@ -37,7 +37,7 @@ class ScheduleCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(16, 16, trailing == null ? 16 : 4, 16),
+          padding: EdgeInsets.fromLTRB(16, 16, trailing == null ? 16 : 10, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -81,8 +81,8 @@ class ScheduleCard extends StatelessWidget {
                       ),
                       child: Tag(
                         context.tr(s.statusLabel),
-                        backgroundColor: Colors.black,
-                        textColor: Colors.white,
+                        backgroundColor: AppColors.ink,
+                        textColor: AppColors.onInk,
                       ),
                     ),
                     ?trailing,

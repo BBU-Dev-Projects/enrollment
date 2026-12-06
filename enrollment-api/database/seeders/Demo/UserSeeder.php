@@ -10,16 +10,16 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        foreach (['admin' => 'Administrator', 'teacher' => 'Teacher'] as $role => $name) {
+        foreach (['admin' => ['Administrator', 'male'], 'teacher' => ['Teacher', 'female']] as $role => [$name, $gender]) {
             User::firstOrCreate(
                 ['email' => $role.'@example.test'],
-                ['name' => $name, 'role' => $role, 'password' => 'password', 'is_active' => true],
+                ['name' => $name, 'role' => $role, 'gender' => $gender, 'password' => 'password', 'is_active' => true],
             );
         }
 
         Teacher::firstOrCreate(
             ['email' => 'teacher@example.test'],
-            ['name' => 'Teacher', 'is_active' => true],
+            ['name' => 'Teacher', 'gender' => 'female', 'is_active' => true],
         );
     }
 }

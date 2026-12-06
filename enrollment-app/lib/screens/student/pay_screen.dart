@@ -7,8 +7,8 @@ import '../../core/payment_style.dart';
 import '../../models/enrollment.dart';
 import '../../models/payment.dart';
 import '../../services/payment_service.dart';
+import '../../widgets/app_dropdown_field.dart';
 import '../../widgets/app_toast.dart';
-import '../../widgets/category_chip.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
 import 'payway_checkout_screen.dart';
@@ -195,11 +195,6 @@ class _PayScreenState extends State<PayScreen> {
                           'Partial payments are accepted.',
                         ),
                         helperMaxLines: 2,
-                        suffix: TextButton(
-                          onPressed: () =>
-                              _amountCtrl.text = s.remaining.toStringAsFixed(2),
-                          child: Text(context.tr('Full balance')),
-                        ),
                       ),
                       validator: (v) {
                         final n = double.tryParse((v ?? '').trim());
@@ -215,44 +210,60 @@ class _PayScreenState extends State<PayScreen> {
                       },
                     ),
                     const SizedBox(height: 20),
-                    Text(
-                      context.tr('Payment method'),
-                      style: theme.textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
+                    AppDropdownField<String>(
+                      key: ValueKey('$_method-$_paywayAvailable'),
+                      initialValue: _method,
+                      decoration: InputDecoration(
+                        labelText: context.tr('Payment method'),
+                      ),
+                      items: [
                         for (final m in _methods)
-                          CategoryChip(
-                            label: context.tr(paymentMethodStyle(m).label),
-                            icon: paymentMethodStyle(m).icon,
-                            color: paymentMethodStyle(m).color,
-                            selected: _method == m,
-                            onTap:
-                                _saving ||
-                                    (m == 'aba_payway' && !_paywayAvailable)
-                                ? null
-                                : () => setState(() {
-                                    _method = m;
-                                    _error = null;
-                                  }),
+                          DropdownMenuItem(
+                            value: m,
+                            enabled: m != 'aba_payway' || _paywayAvailable,
+                            child: Row(
+                              children: [
+                                Icon(
+                                  paymentMethodStyle(m).icon,
+                                  size: 19,
+                                  color: AppColors.muted,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    context.tr(paymentMethodStyle(m).label),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                       ],
+                      onChanged: _saving
+                          ? null
+                          : (value) {
+                              if (value == null ||
+                                  (value == 'aba_payway' &&
+                                      !_paywayAvailable)) {
+                                return;
+                              }
+                              setState(() {
+                                _method = value;
+                                _error = null;
+                              });
+                            },
                     ),
                     const SizedBox(height: 12),
                     if (_loadingOptions) const LinearProgressIndicator(),
                     if (!_loadingOptions && !_paywayAvailable) ...[
                       Text(
-                        context.tr(
-                          'ABA PayWay is not available yet. You can pay cash at the school office.',
-                        ),
+                        context.tr('ABA is not available right now.'),
                         style: TextStyle(color: AppColors.muted),
                       ),
                       TextButton(
                         onPressed: _loadOptions,
-                        child: Text(context.tr('Check online availability')),
+                        child: Text(context.tr('Check availability')),
                       ),
                     ],
                     Container(
@@ -261,37 +272,28 @@ class _PayScreenState extends State<PayScreen> {
                         color: AppColors.surface,
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _isCash
-                                ? context.tr(
-                                    'Pay at the school office. The school will confirm receipt.',
-                                  )
-                                : context.tr(
-                                    'Payment is confirmed after ABA verifies your transaction.',
-                                  ),
-                          ),
-                        ],
+                      child: Text(
+                        _isCash
+                            ? context.tr('Pay at the school office.')
+                            : context.tr('Confirmed automatically by ABA.'),
                       ),
                     ),
                     const SizedBox(height: 24),
                     FilledButton(
                       onPressed: _saving ? null : _submit,
                       child: _saving
-                          ? const SizedBox(
+                          ? SizedBox(
                               height: 20,
                               width: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: AppColors.onInk,
                               ),
                             )
                           : Text(
                               _isCash
                                   ? context.tr('Pay at school')
-                                  : context.tr('Continue to ABA PayWay'),
+                                  : context.tr('Continue to ABA'),
                             ),
                     ),
                   ],

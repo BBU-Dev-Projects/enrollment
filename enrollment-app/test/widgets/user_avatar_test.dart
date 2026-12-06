@@ -5,9 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('people without photos use first and last initials', (
-    tester,
-  ) async {
+  testWidgets('people without photos use the default avatar', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -15,11 +13,38 @@ void main() {
         ),
       ),
     );
-    expect(find.text('SD'), findsOneWidget);
-    expect(find.byType(Image), findsNothing);
+    expect(find.byType(Image), findsOneWidget);
+    final defaultImage = find.byWidgetPredicate(
+      (widget) => widget is Image && widget.image is AssetImage,
+    );
+    expect(defaultImage, findsOneWidget);
+    expect(
+      (tester.widget<Image>(defaultImage).image as AssetImage).assetName,
+      UserAvatar.defaultAsset,
+    );
+    expect(find.text('SD'), findsNothing);
   });
 
-  testWidgets('unreadable photos fall back to initials', (tester) async {
+  testWidgets('role and gender choose the matching default avatar', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: UserAvatar(name: 'Sok Dara', role: 'teacher', gender: 'female'),
+        ),
+      ),
+    );
+    final image = tester.widget<Image>(find.byType(Image));
+    expect(
+      (image.image as AssetImage).assetName,
+      'assets/images/avatars/teacher_female.png',
+    );
+  });
+
+  testWidgets('unreadable photos fall back to the default avatar', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -31,7 +56,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('SD'), findsOneWidget);
+    final defaultImage = find.byWidgetPredicate(
+      (widget) => widget is Image && widget.image is AssetImage,
+    );
+    expect(defaultImage, findsOneWidget);
+    expect(
+      (tester.widget<Image>(defaultImage).image as AssetImage).assetName,
+      UserAvatar.defaultAsset,
+    );
     expect(tester.takeException(), isNull);
   });
 }

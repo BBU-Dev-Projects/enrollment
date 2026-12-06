@@ -1,4 +1,3 @@
-import '../../widgets/paginated_list.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/api_exception.dart';
@@ -7,11 +6,14 @@ import '../../core/app_localizations.dart';
 import '../../models/school_resource.dart';
 import '../../services/school_resource_service.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/card_menu_button.dart';
 import '../../widgets/confirmation_dialog.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
 import '../../widgets/list_page_view.dart';
+import '../../widgets/paginated_list.dart';
+import '../../widgets/pagination_controls.dart';
 import '../../widgets/user_avatar.dart';
 import 'school_resource_form_screen.dart';
 
@@ -26,6 +28,7 @@ class ManageSchoolResourcesScreen extends StatefulWidget {
 
 class _ManageSchoolResourcesScreenState
     extends State<ManageSchoolResourcesScreen> {
+  final _pagination = PaginationController();
   final _service = SchoolResourceService();
   final _search = TextEditingController();
   List<SchoolResource> _items = [];
@@ -40,6 +43,7 @@ class _ManageSchoolResourcesScreenState
 
   @override
   void dispose() {
+    _pagination.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -175,6 +179,7 @@ class _ManageSchoolResourcesScreenState
                       : context.tr('Try another search.'),
                 )
               : null,
+          footer: PaginationFooter(controller: _pagination),
           children: [
             if (_error != null) ...[
               ErrorBanner(_error!),
@@ -191,69 +196,118 @@ class _ManageSchoolResourcesScreenState
               PaginatedList(
                 items: items,
                 resetKey: (widget.kind, query),
+                controller: _pagination,
                 itemBuilder: (context, item) => Card(
                   margin: const EdgeInsets.only(bottom: 12),
                   clipBehavior: Clip.antiAlias,
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
-                    leading: widget.kind == SchoolResourceKind.teacher
-                        ? UserAvatar(
-                            name: item.name,
-                            url: item.profileImageUrl,
-                            radius: 24,
-                          )
-                        : const Icon(Icons.meeting_room_outlined),
-                    title: Text(
-                      item.name,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Column(
+                  child: InkWell(
+                    onTap: () => _edit(item),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (item.capacity != null)
-                            Text(
-                              context.tr("{0} seats{1}", [
-                                item.capacity,
-                                item.location?.isNotEmpty == true
-                                    ? ' · ${item.location}'
-                                    : '',
-                              ]),
+                          widget.kind == SchoolResourceKind.teacher
+                              ? UserAvatar(
+                                  name: item.name,
+                                  url: item.profileImageUrl,
+                                  role: 'teacher',
+                                  gender: item.gender,
+                                  radius: 24,
+                                )
+                              : Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surface,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: AppColors.line),
+                                  ),
+                                  child: Icon(
+                                    Icons.meeting_room_outlined,
+                                    size: 22,
+                                    color: AppColors.ink,
+                                  ),
+                                ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.titleSmall
+                                      ?.copyWith(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                ),
+                                const SizedBox(height: 3),
+                                if (item.capacity != null)
+                                  Text(
+                                    context.tr("{0} seats{1}", [
+                                      item.capacity,
+                                      item.location?.isNotEmpty == true
+                                          ? ' · ${item.location}'
+                                          : '',
+                                    ]),
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(color: AppColors.muted),
+                                  ),
+                                if (item.email?.isNotEmpty == true)
+                                  Text(
+                                    item.email!,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(color: AppColors.muted),
+                                  ),
+                                if (item.phone?.isNotEmpty == true)
+                                  Text(
+                                    item.phone!,
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(color: AppColors.muted),
+                                  ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  context.tr("{0} schedules{1}", [
+                                    item.schedulesCount,
+                                    item.isActive
+                                        ? ''
+                                        : context.tr(' · Inactive'),
+                                  ]),
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: AppColors.muted,
+                                        fontSize: 12,
+                                      ),
+                                ),
+                              ],
                             ),
-                          if (item.email?.isNotEmpty == true) Text(item.email!),
-                          if (item.phone?.isNotEmpty == true) Text(item.phone!),
-                          const SizedBox(height: 4),
-                          Text(
-                            context.tr("{0} schedules{1}", [
-                              item.schedulesCount,
-                              item.isActive ? '' : context.tr(' · Inactive'),
-                            ]),
-                            style: const TextStyle(
-                              color: AppColors.muted,
-                              fontSize: 12,
-                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          CardMenuButton<String>(
+                            tooltip: context.tr('Actions'),
+                            onSelected: (value) =>
+                                value == 'edit' ? _edit(item) : _delete(item),
+                            itemBuilder: (_) => [
+                              PopupMenuItem(
+                                value: 'edit',
+                                child: Text(context.tr('Edit')),
+                              ),
+                              PopupMenuItem(
+                                value: 'delete',
+                                child: Text(
+                                  context.tr('Delete'),
+                                  style: TextStyle(color: AppColors.error),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                    ),
-                    onTap: () => _edit(item),
-                    trailing: PopupMenuButton<String>(
-                      onSelected: (value) =>
-                          value == 'edit' ? _edit(item) : _delete(item),
-                      itemBuilder: (_) => [
-                        PopupMenuItem(
-                          value: 'edit',
-                          child: Text(context.tr('Edit')),
-                        ),
-                        PopupMenuItem(
-                          value: 'delete',
-                          child: Text(
-                            context.tr('Delete'),
-                            style: TextStyle(color: AppColors.error),
-                          ),
-                        ),
-                      ],
                     ),
                   ),
                 ),

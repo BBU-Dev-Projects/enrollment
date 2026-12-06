@@ -3,6 +3,7 @@ import 'package:enrollment_sys_app/core/app_theme.dart';
 import 'package:enrollment_sys_app/models/user.dart';
 import 'package:enrollment_sys_app/providers/auth_provider.dart';
 import 'package:enrollment_sys_app/providers/language_provider.dart';
+import 'package:enrollment_sys_app/providers/theme_provider.dart';
 import 'package:enrollment_sys_app/screens/auth/register_screen.dart';
 import 'package:enrollment_sys_app/screens/student/profile_tab.dart';
 import 'package:enrollment_sys_app/widgets/language_switch.dart';
@@ -27,6 +28,7 @@ Widget _signedOutApp(LanguageProvider language) => MultiProvider(
   providers: [
     ChangeNotifierProvider<AuthProvider>(create: (_) => _SignedOutAuth()),
     ChangeNotifierProvider.value(value: language),
+    ChangeNotifierProvider(create: (_) => ThemeProvider()),
   ],
   child: const EnrollmentApp(),
 );
@@ -36,6 +38,7 @@ Widget _profileApp(LanguageProvider language) => MultiProvider(
   providers: [
     ChangeNotifierProvider<AuthProvider>(create: (_) => _SignedInAuth()),
     ChangeNotifierProvider.value(value: language),
+    ChangeNotifierProvider(create: (_) => ThemeProvider()),
   ],
   child: Consumer<LanguageProvider>(
     builder: (context, language, _) => MaterialApp(
@@ -71,7 +74,7 @@ void main() {
     await tester.pumpAndSettle();
     final email = find.byType(TextFormField).first;
     await tester.enterText(email, 'dara@gmail.com');
-    expect(find.text('សូមស្វាគមន៍ការត្រឡប់មកវិញ'), findsOneWidget);
+    expect(find.text('ចូលគណនី'), findsWidgets);
     expect(
       tester.widget<TextFormField>(email).controller!.text,
       'dara@gmail.com',

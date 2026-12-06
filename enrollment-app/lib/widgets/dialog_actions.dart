@@ -43,7 +43,7 @@ class DialogActions extends StatelessWidget {
             style: FilledButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               backgroundColor: destructive ? AppColors.error : null,
-              foregroundColor: destructive ? Colors.white : null,
+              foregroundColor: destructive ? AppColors.onError : null,
             ),
             child: busy
                 ? const SizedBox.square(

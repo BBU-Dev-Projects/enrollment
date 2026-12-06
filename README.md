@@ -49,7 +49,7 @@ Set your MySQL credentials in `.env`:
 DB_DATABASE=enrollment
 DB_USERNAME=root
 DB_PASSWORD=
-APP_URL=http://127.0.0.1:8001
+APP_URL=http://127.0.0.1:8000
 ```
 
 Then run:
@@ -57,7 +57,7 @@ Then run:
 ```bash
 php artisan migrate
 php artisan storage:link
-php artisan serve --port=8001
+php artisan serve
 ```
 
 Keep this terminal open. Cash payments work by default; see [ABA PayWay](#aba-payway) to enable online payments.
@@ -65,7 +65,7 @@ Keep this terminal open. Cash payments work by default; see [ABA PayWay](#aba-pa
 To check that the API is running, run this in another terminal:
 
 ```bash
-curl http://127.0.0.1:8001/api/ping
+curl http://127.0.0.1:8000/api/ping
 ```
 
 ### 4. Start the app
@@ -75,18 +75,18 @@ Open a second terminal in the repository root:
 ```bash
 cd enrollment-app
 flutter pub get
-flutter run -d chrome --dart-define=API_URL=http://127.0.0.1:8001/api
+flutter run -d chrome
 ```
 
-The default `API_URL` is `http://127.0.0.1:8001/api`. Always include `/api` when overriding it.
+The default `API_URL` is `http://127.0.0.1:8000/api`. When you do not pass `--dart-define=API_URL=...`, the app probes `/api/ping` on ports `8000`-`8009` and uses the first running API. `php artisan serve` already moves to the next free port when one is busy.
 
 | Target | `API_URL` |
 | --- | --- |
-| Chrome or iOS simulator on the API host | `http://127.0.0.1:8001/api` |
-| Android emulator | `http://10.0.2.2:8001/api` |
-| Physical device on the same network | `http://<computer-LAN-IP>:8001/api` |
+| Chrome or iOS simulator on the API host | auto-detected (`127.0.0.1:8000`-`8009`) |
+| Android emulator | auto-detected (`10.0.2.2:8000`-`8009`) |
+| Physical device on the same network | `http://<computer-LAN-IP>:<port>/api` |
 
-For a physical device, start the API with `php artisan serve --host=0.0.0.0 --port=8001` and allow port 8001 through your local firewall. Set `APP_URL` in the API's `.env` to the same reachable base URL, without `/api`, so image and download links work on the device.
+For a physical device, start the API with `php artisan serve --host=0.0.0.0`, allow the printed port through your local firewall, and pass that port to Flutter with `--dart-define=API_URL=http://<computer-LAN-IP>:<port>/api`. Set `APP_URL` in the API's `.env` to the same reachable base URL, without `/api`, so image and download links work on the device.
 
 ## Demo data
 

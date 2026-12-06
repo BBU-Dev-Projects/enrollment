@@ -268,21 +268,14 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  Icons.auto_mode_rounded,
-                  size: 16,
-                  color: AppColors.muted,
-                ),
+                Icon(Icons.auto_mode_rounded, size: 16, color: AppColors.muted),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     context.tr('End date follows the {0} course length.', [
                       context.courseDuration(_months),
                     ]),
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.muted,
-                    ),
+                    style: TextStyle(fontSize: 12, color: AppColors.muted),
                   ),
                 ),
               ],
@@ -310,7 +303,7 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
     ),
     child: Text(
       label,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 12.5,
         fontWeight: FontWeight.w600,
         color: AppColors.ink,
@@ -332,14 +325,14 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
       alignmentOffset: const Offset(0, 6),
       style: MenuStyle(
         alignment: AlignmentDirectional.bottomStart,
-        backgroundColor: const WidgetStatePropertyAll(Colors.white),
+        backgroundColor: WidgetStatePropertyAll(AppColors.surface),
         surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
         elevation: const WidgetStatePropertyAll(4),
         padding: const WidgetStatePropertyAll(EdgeInsets.all(4)),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: AppColors.line),
+            side: BorderSide(color: AppColors.line),
           ),
         ),
         minimumSize: WidgetStatePropertyAll(Size(constraints.maxWidth, 0)),
@@ -426,7 +419,7 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
         padding: const EdgeInsets.only(left: 4, bottom: 8),
         child: Text(
           context.tr('Shift'),
-          style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+          style: TextStyle(fontSize: 12.5, color: AppColors.muted),
         ),
       ),
       Row(
@@ -687,6 +680,8 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
                               leading: UserAvatar(
                                 name: teacher.name,
                                 url: teacher.profileImageUrl,
+                                role: 'teacher',
+                                gender: teacher.gender,
                                 radius: 20,
                               ),
                             ),
@@ -731,7 +726,7 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
                                   color: AppColors.surface,
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.meeting_room_outlined,
                                   size: 20,
                                   color: AppColors.ink,
@@ -864,12 +859,12 @@ class _ScheduleFormScreenState extends State<ScheduleFormScreen> {
                           ? null
                           : _save,
                       child: _saving
-                          ? const SizedBox(
+                          ? SizedBox(
                               height: 20,
                               width: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: AppColors.onInk,
                               ),
                             )
                           : Text(
@@ -934,12 +929,12 @@ class _ShiftCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = selected ? Colors.white : AppColors.ink;
+    final foreground = selected ? AppColors.onInk : AppColors.ink;
     return Semantics(
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? AppColors.ink : Colors.white,
+        color: selected ? AppColors.ink : AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: BorderSide(color: selected ? AppColors.ink : AppColors.line),
@@ -954,7 +949,7 @@ class _ShiftCard extends StatelessWidget {
                 Icon(
                   icon,
                   size: 22,
-                  color: selected ? Colors.white : AppColors.muted,
+                  color: selected ? AppColors.onInk : AppColors.muted,
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -974,7 +969,9 @@ class _ShiftCard extends StatelessWidget {
                     time,
                     style: TextStyle(
                       fontSize: 11.5,
-                      color: selected ? Colors.white70 : AppColors.muted,
+                      color: selected
+                          ? AppColors.onInk.withValues(alpha: 0.7)
+                          : AppColors.muted,
                     ),
                   ),
                 ),

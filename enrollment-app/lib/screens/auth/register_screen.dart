@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/app_colors.dart';
 import '../../core/app_localizations.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/app_toast.dart';
@@ -17,7 +18,6 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _nameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
@@ -34,7 +34,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   void dispose() {
-    _nameCtrl.dispose();
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
     _confirmCtrl.dispose();
@@ -51,7 +50,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final ok = await context.read<AuthProvider>().register(
-      name: _nameCtrl.text.trim(),
       email: _emailCtrl.text.trim(),
       password: _passwordCtrl.text,
     );
@@ -84,23 +82,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 16),
               ],
               AuthField(
-                label: context.tr('Full name'),
-                child: TextFormField(
-                  controller: _nameCtrl,
-                  autofillHints: const [AutofillHints.name],
-                  textInputAction: TextInputAction.next,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: InputDecoration(
-                    hintText: context.tr('Enter your full name'),
-                    prefixIcon: Icon(Icons.person_outline),
-                  ),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? context.tr('Enter your name')
-                      : null,
-                ),
-              ),
-              const SizedBox(height: 16),
-              AuthField(
                 label: context.tr('Email address'),
                 child: TextFormField(
                   controller: _emailCtrl,
@@ -111,7 +92,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
                     hintText: context.tr('Enter your email'),
-                    prefixIcon: Icon(Icons.email_outlined),
                   ),
                   validator: (v) {
                     final t = v?.trim() ?? '';
@@ -135,7 +115,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
                     hintText: context.tr('Enter your password'),
-                    prefixIcon: const Icon(Icons.lock_outline),
                     suffixIcon: IconButton(
                       tooltip: _obscure
                           ? context.tr('Show password')
@@ -166,7 +145,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   onFieldSubmitted: (_) => _submit(),
                   decoration: InputDecoration(
                     hintText: context.tr('Re-enter your password'),
-                    prefixIcon: Icon(Icons.lock_outline),
                   ),
                   validator: (v) => v != _passwordCtrl.text
                       ? context.tr('Passwords do not match')
@@ -176,13 +154,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 24),
               FilledButton(
                 onPressed: auth.isBusy ? null : _submit,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                ),
                 child: auth.isBusy
-                    ? const SizedBox(
+                    ? SizedBox(
                         height: 20,
                         width: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: AppColors.onInk,
                         ),
                       )
                     : Text(context.tr('Create account')),

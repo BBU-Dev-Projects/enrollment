@@ -15,7 +15,8 @@ class CoursePrice extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: AppColors.line),
     ),
     child: Semantics(
       label: '$price ${context.tr('per course')}',
@@ -26,21 +27,24 @@ class CoursePrice extends StatelessWidget {
         children: [
           Text(
             price,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+            style: TextStyle(
               color: AppColors.ink,
               fontSize: 26,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.6,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.7,
+              height: 1,
+              fontFeatures: [FontFeature.tabularFigures()],
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 3),
           Text(
             context.tr('per course'),
-            style: const TextStyle(
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
               color: AppColors.muted,
-              fontSize: 13,
+              fontSize: 12,
               fontWeight: FontWeight.w500,
-              letterSpacing: 0,
             ),
           ),
         ],

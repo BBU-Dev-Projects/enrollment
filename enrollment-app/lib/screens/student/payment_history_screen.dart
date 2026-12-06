@@ -13,20 +13,34 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/gradient_scaffold.dart';
 import '../../widgets/list_page_view.dart';
 import '../../widgets/paginated_list.dart';
+import '../../widgets/pagination_controls.dart';
 import '../../widgets/receipt_viewer.dart';
 import '../../widgets/responsive_row.dart';
 import 'payway_checkout_screen.dart';
 
-class PaymentHistoryScreen extends StatelessWidget {
+class PaymentHistoryScreen extends StatefulWidget {
   final Enrollment enrollment;
 
   const PaymentHistoryScreen({super.key, required this.enrollment});
+
+  @override
+  State<PaymentHistoryScreen> createState() => _PaymentHistoryScreenState();
+}
+
+class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
+  final _pagination = PaginationController();
+
+  @override
+  void dispose() {
+    _pagination.dispose();
+    super.dispose();
+  }
 
   /// The server stores a rejection reason in the enrollment remarks as
   /// "[Payment #12 rejected] reason". Pull out the one for [p].
   String? _rejectReason(Payment p) {
     final marker = '[Payment #${p.id} rejected]';
-    for (final line in (enrollment.remarks ?? '').split('\n')) {
+    for (final line in (widget.enrollment.remarks ?? '').split('\n')) {
       if (line.startsWith(marker)) {
         final reason = line.substring(marker.length).trim();
         return reason.isEmpty ? null : reason;
@@ -41,7 +55,7 @@ class PaymentHistoryScreen extends StatelessWidget {
       context,
       title: tr('Cancel cash payment?'),
       message: tr(
-        'Only cancel if you have not paid the school. You can then choose another payment method.',
+        'Only cancel if you have not paid yet. You can choose another method after.',
       ),
       confirmLabel: tr('Cancel payment'),
       cancelLabel: tr('Keep it'),
@@ -111,80 +125,18 @@ class PaymentHistoryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final payments = enrollment.payments;
-    final pendingPayWay = payments
-        .where(
-          (payment) =>
-              payment.method == 'aba_payway' && payment.status == 'pending',
-        )
-        .firstOrNull;
-    final pendingCash = payments
-        .where(
-          (payment) => payment.method == 'cash' && payment.status == 'pending',
-        )
-        .firstOrNull;
+    final payments = widget.enrollment.payments;
 
     return GradientScaffold(
       appBar: AppBar(title: Text(context.tr('Payment history'))),
       body: ListPageView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         header: [
-          ResponsiveRow(
-            leading: Text(
-              enrollment.course?.title ?? context.tr('Course'),
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+          Text(
+            widget.enrollment.course?.title ?? context.tr('Course'),
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
             ),
-            trailing: pendingPayWay != null
-                ? FilledButton(
-                    key: ValueKey('continue-payway-${pendingPayWay.id}'),
-                    onPressed: () => _continuePayment(context, pendingPayWay),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      textStyle: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    child: Text(context.tr('Continue payment')),
-                  )
-                : pendingCash == null
-                ? null
-                : Align(
-                    widthFactor: 1,
-                    alignment: Alignment.centerRight,
-                    child: OutlinedButton(
-                      key: ValueKey('cancel-cash-${pendingCash.id}'),
-                      onPressed: () => _cancelCash(context, pendingCash),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: theme.colorScheme.error,
-                        backgroundColor: theme.colorScheme.errorContainer,
-                        side: BorderSide(
-                          color: theme.colorScheme.error.withValues(
-                            alpha: 0.25,
-                          ),
-                        ),
-                        minimumSize: const Size(0, 36),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        textStyle: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      child: Text(
-                        context.tr('Change method'),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ),
           ),
           const SizedBox(height: 14),
         ],
@@ -196,10 +148,12 @@ class PaymentHistoryScreen extends StatelessWidget {
                 ),
               )
             : null,
+        footer: PaginationFooter(controller: _pagination),
         children: [
           PaginatedList(
             items: payments,
-            resetKey: enrollment.id,
+            resetKey: widget.enrollment.id,
+            controller: _pagination,
             itemBuilder: (context, p) => _card(context, p),
           ),
         ],
@@ -322,13 +276,40 @@ class PaymentHistoryScreen extends StatelessWidget {
             ],
             if (canChangeMethod) ...[
               const SizedBox(height: 10),
-              Text(
-                context.tr(
-                  'Waiting for the school to confirm your cash payment.',
-                ),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: AppColors.muted,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      context.tr(
+                        'Waiting for the school to confirm your cash payment.',
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton(
+                    key: ValueKey('cancel-cash-${p.id}'),
+                    onPressed: () => _cancelCash(context, p),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 34),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      visualDensity: VisualDensity.compact,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      textStyle: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: Text(context.tr('Change method')),
+                  ),
+                ],
               ),
             ],
             if (p.status == 'cancelled')
@@ -348,17 +329,36 @@ class PaymentHistoryScreen extends StatelessWidget {
                 ),
               // Cancelling lives here so the QR page stays clean.
               if (p.status == 'pending')
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    key: ValueKey('cancel-payway-${p.id}'),
-                    onPressed: () => _cancelPayWay(context, p),
-                    icon: const Icon(Icons.close_rounded, size: 18),
-                    label: Text(context.tr('Cancel payment')),
-                    style: TextButton.styleFrom(
-                      foregroundColor: theme.colorScheme.error,
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    TextButton.icon(
+                      key: ValueKey('cancel-payway-${p.id}'),
+                      onPressed: () => _cancelPayWay(context, p),
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      label: Text(context.tr('Cancel payment')),
+                      style: TextButton.styleFrom(
+                        foregroundColor: theme.colorScheme.error,
+                      ),
                     ),
-                  ),
+                    FilledButton(
+                      key: ValueKey('continue-payway-${p.id}'),
+                      onPressed: () => _continuePayment(context, p),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        visualDensity: VisualDensity.compact,
+                        textStyle: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      child: Text(context.tr('Continue payment')),
+                    ),
+                  ],
                 ),
               if (p.status == 'rejected')
                 Text(

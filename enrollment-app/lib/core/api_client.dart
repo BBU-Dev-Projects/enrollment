@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -19,8 +19,51 @@ class ApiClient {
   static const _tokenKey = 'auth_token';
 
   String? _token;
+  String _baseUrl = AppConstants.baseUrl;
 
   bool get hasToken => _token != null && _token!.isNotEmpty;
+  String get baseUrl => _baseUrl;
+
+  @visibleForTesting
+  void resetBaseUrl() {
+    _baseUrl = AppConstants.baseUrl;
+  }
+
+  /// Finds the local `php artisan serve` port. Laravel tries 8000 first and
+  /// moves to the next port when one is busy. An explicit API_URL wins.
+  Future<void> resolveBaseUrl({List<String>? candidates}) async {
+    if (AppConstants.hasApiUrlOverride) return;
+
+    for (final candidate in candidates ?? _localCandidates()) {
+      if (await _isApiReachable(candidate)) {
+        _baseUrl = candidate;
+        return;
+      }
+    }
+  }
+
+  List<String> _localCandidates() {
+    final host = defaultTargetPlatform == TargetPlatform.android
+        ? '10.0.2.2'
+        : '127.0.0.1';
+    return [
+      for (var port = 8000; port <= 8009; port++) 'http://$host:$port/api',
+    ];
+  }
+
+  Future<bool> _isApiReachable(String baseUrl) async {
+    try {
+      final response = await http
+          .get(Uri.parse('$baseUrl/ping'))
+          .timeout(const Duration(milliseconds: 500));
+      if (response.statusCode != 200) return false;
+      final body = jsonDecode(response.body);
+      return body is Map<String, dynamic> &&
+          body['message'] == 'API is running';
+    } catch (_) {
+      return false;
+    }
+  }
 
   /// Called when the server answers 401 while we hold a token
   /// (expired, revoked, or the account was deleted). AuthProvider logs out.
@@ -63,7 +106,7 @@ class ApiClient {
       if (value != null && '$value'.isNotEmpty) params[key] = '$value';
     });
     return Uri.parse(
-      '${AppConstants.baseUrl}$path',
+      '$_baseUrl$path',
     ).replace(queryParameters: params.isEmpty ? null : params);
   }
 

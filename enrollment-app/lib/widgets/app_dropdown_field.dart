@@ -30,7 +30,7 @@ class AppDropdownField<T> extends StatelessWidget {
       isDense: true,
       menuMaxHeight: 300,
       borderRadius: BorderRadius.circular(12),
-      dropdownColor: Colors.white,
+      dropdownColor: AppColors.surface,
       elevation: 3,
       icon: const Icon(Icons.keyboard_arrow_down_rounded),
       iconEnabledColor: AppColors.muted,
@@ -75,11 +75,7 @@ class AppDropdownField<T> extends StatelessWidget {
                 ),
                 if (item.value == initialValue) ...[
                   const SizedBox(width: 12),
-                  const Icon(
-                    Icons.check_rounded,
-                    size: 18,
-                    color: AppColors.ink,
-                  ),
+                  Icon(Icons.check_rounded, size: 18, color: AppColors.ink),
                 ],
               ],
             ),

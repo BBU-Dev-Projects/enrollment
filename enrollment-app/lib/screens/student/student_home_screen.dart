@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/app_localizations.dart';
 import '../../providers/catalog_provider.dart';
 import '../../providers/enrollments_provider.dart';
+import '../../providers/theme_provider.dart';
 import '../../widgets/gradient_background.dart';
 import '../../widgets/pill_nav_bar.dart';
 import 'courses_tab.dart';
@@ -71,6 +72,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen>
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ThemeProvider>(); // rebuild the shell when appearance changes
     return GradientBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,

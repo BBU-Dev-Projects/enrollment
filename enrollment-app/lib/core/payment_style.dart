@@ -42,7 +42,7 @@ import 'app_colors.dart';
   'aba_payway' => (
     icon: Icons.account_balance_rounded,
     color: AppColors.muted,
-    label: 'ABA PayWay',
+    label: 'ABA',
   ),
   'aba' => (
     icon: Icons.account_balance_rounded,

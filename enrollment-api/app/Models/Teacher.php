@@ -13,7 +13,7 @@ class Teacher extends Model
 
     protected $attributes = ['is_active' => true];
 
-    protected $fillable = ['name', 'email', 'phone', 'is_active', 'profile_image'];
+    protected $fillable = ['name', 'email', 'phone', 'gender', 'is_active', 'profile_image'];
 
     protected $appends = ['profile_image_url'];
 

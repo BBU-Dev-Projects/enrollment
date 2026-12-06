@@ -16,6 +16,7 @@ import '../../widgets/enrollment_illustration.dart';
 import '../../widgets/enrollment_note.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/note_dialog.dart';
+import '../../widgets/scrollable_chip_row.dart';
 import '../../widgets/status_badge.dart';
 import '../../widgets/user_avatar.dart';
 
@@ -119,10 +120,7 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
                   onChanged: _onSearchChanged,
                   decoration: InputDecoration(
                     hintText: context.tr('Search student name or email'),
-                    prefixIcon: const Icon(
-                      Icons.search,
-                      color: AppColors.muted,
-                    ),
+                    prefixIcon: Icon(Icons.search, color: AppColors.muted),
                     suffixIcon: _searchCtrl.text.isEmpty
                         ? null
                         : IconButton(
@@ -138,28 +136,22 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
                           ),
                   ),
                 ),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
+                ScrollableChipRow(
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Row(
-                    children: [
-                      for (final f in _filters)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 10),
-                          child: CategoryChip(
-                            label: context.tr(f.$1),
-                            icon: f.$3,
-                            color: f.$2 == null
-                                ? AppColors.primary
-                                : StatusBadge.colorFor(f.$2!),
-                            selected: provider.status == f.$2,
-                            onTap: () => context
-                                .read<AdminEnrollmentsProvider>()
-                                .setStatus(f.$2),
-                          ),
-                        ),
-                    ],
-                  ),
+                  children: [
+                    for (final f in _filters)
+                      CategoryChip(
+                        label: context.tr(f.$1),
+                        icon: f.$3,
+                        color: f.$2 == null
+                            ? AppColors.primary
+                            : StatusBadge.colorFor(f.$2!),
+                        selected: provider.status == f.$2,
+                        onTap: () => context
+                            .read<AdminEnrollmentsProvider>()
+                            .setStatus(f.$2),
+                      ),
+                  ],
                 ),
               ],
             ),
@@ -207,15 +199,24 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
                     )
                   else ...[
                     for (final e in provider.items) _card(context, e),
-                    if (provider.items.isNotEmpty)
-                      PaginationControls(
-                        page: provider.page,
-                        lastPage: provider.lastPage,
-                        isLoading: provider.isLoading,
-                        onPageChanged: (page) => provider.load(page: page),
-                      ),
                   ],
                 ],
+              ),
+            ),
+          if (provider.items.isNotEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  child: PaginationControls(
+                    page: provider.page,
+                    lastPage: provider.lastPage,
+                    isLoading: provider.isLoading,
+                    onPageChanged: (page) => provider.load(page: page),
+                  ),
+                ),
               ),
             ),
         ],
@@ -244,6 +245,8 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
                   UserAvatar(
                     name: e.student?.name ?? context.tr('Student'),
                     url: e.student?.profileImageUrl,
+                    role: 'student',
+                    gender: e.student?.gender,
                     radius: 22,
                   ),
                   const SizedBox(width: 12),

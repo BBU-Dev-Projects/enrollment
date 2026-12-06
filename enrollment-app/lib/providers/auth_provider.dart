@@ -40,57 +40,34 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Runs once at app start: restores the saved login.
-  /// The saved token is re-checked with the server (GET /me), so a revoked
-  /// token or an account that no longer exists (for example after
-  /// migrate:fresh) is logged out cleanly.
+  /// Runs once at app start. The app always opens signed out, so the login
+  /// form is the first screen on every launch.
   Future<void> restore() async {
-    await ApiClient.instance.loadToken();
-    final saved = await LocalStorage.loadUser();
-
-    if (saved != null && !ApiClient.instance.hasToken) {
-      // Logged in with the old X-User-Id version: no token, so log in again.
+    try {
+      await ApiClient.instance.setToken(null);
       await LocalStorage.clear();
-    } else if (saved != null) {
-      try {
-        final cached = User.fromJson(saved);
-
-        try {
-          final res = await ApiClient.instance.get('/me');
-          _user = User.fromJson(res['data'] as Map<String, dynamic>);
-          await LocalStorage.saveUser(_user!.toJson());
-        } on ApiException catch (e) {
-          if (e.statusCode == 401) {
-            await ApiClient.instance.setToken(null);
-            await LocalStorage.clear();
-          } else {
-            _user = cached; // server unreachable: keep the saved login
-          }
-        }
-      } catch (_) {
-        await ApiClient.instance.setToken(null);
-        await LocalStorage.clear();
-      }
+    } finally {
+      _initialized = true;
+      notifyListeners();
     }
-
-    _initialized = true;
-    notifyListeners();
   }
 
   Future<bool> login(String email, String password) =>
       _authenticate(() => _service.login(email, password));
 
   Future<bool> register({
-    required String name,
+    String? name,
     required String email,
     required String password,
     String? phone,
+    String? gender,
   }) => _authenticate(
     () => _service.register(
       name: name,
       email: email,
       password: password,
       phone: phone,
+      gender: gender,
     ),
   );
 
@@ -138,6 +115,7 @@ class AuthProvider extends ChangeNotifier {
   Future<String?> updateProfile({
     required String name,
     required String phone,
+    String? gender,
     XFile? image,
     bool removeImage = false,
   }) async {
@@ -145,6 +123,7 @@ class AuthProvider extends ChangeNotifier {
       final updated = await _profile.update(
         name: name,
         phone: phone,
+        gender: gender,
         image: image,
         removeImage: removeImage,
       );

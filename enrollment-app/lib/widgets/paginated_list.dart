@@ -12,6 +12,9 @@ class PaginatedList<T> extends StatefulWidget {
   final Object? resetKey;
   final int pageSize;
 
+  /// When set, pagination is rendered by the screen instead of below the list.
+  final PaginationController? controller;
+
   const PaginatedList({
     super.key,
     required this.items,
@@ -19,6 +22,7 @@ class PaginatedList<T> extends StatefulWidget {
     this.pageBuilder,
     this.resetKey,
     this.pageSize = AppConstants.pageSize,
+    this.controller,
   }) : assert(pageSize > 0),
        assert((itemBuilder == null) != (pageBuilder == null));
 
@@ -30,10 +34,49 @@ class _PaginatedListState<T> extends State<PaginatedList<T>> {
   final _startKey = GlobalKey();
   int _page = 1;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncController();
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant PaginatedList<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.resetKey != oldWidget.resetKey ||
+        widget.pageSize != oldWidget.pageSize) {
+      _page = 1;
+    }
+    _page = _page.clamp(1, _lastPage);
+    if (widget.controller != oldWidget.controller) {
+      oldWidget.controller?.detach();
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncController();
+    });
+  }
+
+  @override
+  void dispose() {
+    widget.controller?.detach();
+    super.dispose();
+  }
+
+  void _syncController() {
+    widget.controller?.attach(
+      page: _page,
+      lastPage: _lastPage,
+      onPageChanged: _changePage,
+    );
+  }
+
   /// Brings the first record of the new page into view, without jumping past
   /// whatever the screen shows above the list.
   void _changePage(int page) {
     setState(() => _page = page);
+    _syncController();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final start = _startKey.currentContext;
       if (start == null || !start.mounted) return;
@@ -51,16 +94,6 @@ class _PaginatedListState<T> extends State<PaginatedList<T>> {
       : (widget.items.length + widget.pageSize - 1) ~/ widget.pageSize;
 
   @override
-  void didUpdateWidget(covariant PaginatedList<T> oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.resetKey != oldWidget.resetKey ||
-        widget.pageSize != oldWidget.pageSize) {
-      _page = 1;
-    }
-    _page = _page.clamp(1, _lastPage);
-  }
-
-  @override
   Widget build(BuildContext context) {
     if (widget.items.isEmpty) return const SizedBox.shrink();
     final items = widget.items
@@ -76,12 +109,13 @@ class _PaginatedListState<T> extends State<PaginatedList<T>> {
           widget.pageBuilder!(context, items)
         else
           for (final item in items) widget.itemBuilder!(context, item),
-        PaginationControls(
-          page: _page,
-          lastPage: _lastPage,
-          scrollToTop: false,
-          onPageChanged: _changePage,
-        ),
+        if (widget.controller == null)
+          PaginationControls(
+            page: _page,
+            lastPage: _lastPage,
+            scrollToTop: false,
+            onPageChanged: _changePage,
+          ),
       ],
     );
   }

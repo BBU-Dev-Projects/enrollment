@@ -5,11 +5,14 @@ import 'package:image_picker/image_picker.dart';
 
 import '../core/app_colors.dart';
 import '../core/app_localizations.dart';
+import 'photo_crop_dialog.dart';
 import 'user_avatar.dart';
 
 class ProfilePhotoField extends StatefulWidget {
   final String name;
   final String? url;
+  final String role;
+  final String? gender;
   final bool enabled;
   final void Function(XFile? image, bool remove) onChanged;
 
@@ -17,6 +20,8 @@ class ProfilePhotoField extends StatefulWidget {
     super.key,
     required this.name,
     this.url,
+    this.role = 'student',
+    this.gender,
     this.enabled = true,
     required this.onChanged,
   });
@@ -50,12 +55,21 @@ class _ProfilePhotoFieldState extends State<ProfilePhotoField> {
         setState(() => _error = tr('Choose a photo under 5 MB.'));
         return;
       }
+
+      final cropped = await showPhotoCropDialog(context, bytes);
+      if (cropped == null || !mounted) return;
+
+      final croppedFile = XFile.fromData(
+        cropped,
+        name: 'profile.png',
+        mimeType: 'image/png',
+      );
       setState(() {
-        _bytes = bytes;
+        _bytes = cropped;
         _removed = false;
         _error = null;
       });
-      widget.onChanged(file, false);
+      widget.onChanged(croppedFile, false);
     } catch (_) {
       if (mounted) setState(() => _error = tr('Could not open photos.'));
     } finally {
@@ -109,6 +123,8 @@ class _ProfilePhotoFieldState extends State<ProfilePhotoField> {
                           name: widget.name,
                           url: _removed ? null : widget.url,
                           bytes: _bytes,
+                          role: widget.role,
+                          gender: widget.gender,
                           radius: 48,
                         ),
                       ),
@@ -216,7 +232,7 @@ class _ProfilePhotoFieldState extends State<ProfilePhotoField> {
             child: Text(
               _error!,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.error),
+              style: TextStyle(color: AppColors.error),
             ),
           ),
       ],

@@ -14,18 +14,20 @@ class AuthService {
   }
 
   Future<User> register({
-    required String name,
+    String? name,
     required String email,
     required String password,
     String? phone,
+    String? gender,
   }) async {
     final res = await _api.post(
       '/auth/register',
       body: {
-        'name': name,
+        if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
         'email': email,
         'password': password,
         if (phone != null && phone.isNotEmpty) 'phone': phone,
+        'gender': ?gender,
       },
     );
     await _api.setToken(res['token'] as String?);

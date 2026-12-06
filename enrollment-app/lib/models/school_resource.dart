@@ -15,6 +15,7 @@ class SchoolResource {
   final String? profileImageUrl;
   final String? email;
   final String? phone;
+  final String? gender; // male | female | null
   final String? location;
   final int? capacity;
   final bool isActive;
@@ -26,6 +27,7 @@ class SchoolResource {
     this.email,
     this.profileImageUrl,
     this.phone,
+    this.gender,
     this.location,
     this.capacity,
     this.isActive = true,
@@ -38,6 +40,9 @@ class SchoolResource {
     email: json['email'] as String?,
     profileImageUrl: json['profile_image_url'] as String?,
     phone: json['phone'] as String?,
+    gender: json['gender'] == 'male' || json['gender'] == 'female'
+        ? json['gender'] as String
+        : null,
     location: json['location'] as String?,
     capacity: (json['capacity'] as num?)?.toInt(),
     isActive: json['is_active'] == true || json['is_active'] == 1,

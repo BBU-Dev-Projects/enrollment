@@ -1,6 +1,7 @@
 import 'package:enrollment_sys_app/core/app_theme.dart';
 import 'package:enrollment_sys_app/models/user.dart';
 import 'package:enrollment_sys_app/providers/auth_provider.dart';
+import 'package:enrollment_sys_app/providers/theme_provider.dart';
 import 'package:enrollment_sys_app/screens/auth/login_screen.dart';
 import 'package:enrollment_sys_app/screens/auth/register_screen.dart';
 import 'package:enrollment_sys_app/screens/student/profile_tab.dart';
@@ -35,8 +36,11 @@ class _TestAuth extends AuthProvider {
 }
 
 void main() {
-  Widget app() => ChangeNotifierProvider(
-    create: (_) => AuthProvider(),
+  Widget app() => MultiProvider(
+    providers: [
+      ChangeNotifierProvider(create: (_) => AuthProvider()),
+      ChangeNotifierProvider(create: (_) => ThemeProvider()),
+    ],
     child: MaterialApp(theme: AppTheme.light, home: const LoginScreen()),
   );
 
@@ -84,8 +88,11 @@ void main() {
     addTearDown(auth.dispose);
     await auth.login('dara@example.com', 'password');
     await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AuthProvider>.value(value: auth),
+          ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ],
         child: MaterialApp(
           theme: AppTheme.light,
           home: Consumer<AuthProvider>(
@@ -98,7 +105,7 @@ void main() {
         ),
       ),
     );
-    final logout = find.widgetWithText(OutlinedButton, 'Log out');
+    final logout = find.widgetWithText(TextButton, 'Log out');
     await tester.scrollUntilVisible(logout, 200);
     await tester.pumpAndSettle();
     await tester.tap(logout);
@@ -180,11 +187,11 @@ void main() {
       await tester.tap(find.text('Sign up'));
       await tester.pumpAndSettle();
       final fields = find.byType(TextFormField);
-      expect(fields, findsNWidgets(4));
+      expect(fields, findsNWidgets(3));
+      await tester.ensureVisible(fields.at(1));
+      await tester.enterText(fields.at(1), 'abcdef');
       await tester.ensureVisible(fields.at(2));
-      await tester.enterText(fields.at(2), 'abcdef');
-      await tester.ensureVisible(fields.at(3));
-      await tester.enterText(fields.at(3), 'different');
+      await tester.enterText(fields.at(2), 'different');
       tester.view.viewInsets = const FakeViewPadding(bottom: 240);
       await tester.pumpAndSettle();
       final submit = find.widgetWithText(FilledButton, 'Create account');

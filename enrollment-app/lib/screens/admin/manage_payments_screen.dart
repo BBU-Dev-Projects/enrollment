@@ -13,6 +13,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/enrollment_illustration.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
+import '../../widgets/scrollable_chip_row.dart';
 import 'payment_review_screen.dart';
 
 class ManagePaymentsScreen extends StatefulWidget {
@@ -108,36 +109,30 @@ class _ManagePaymentsScreenState extends State<ManagePaymentsScreen> {
       appBar: AppBar(title: Text(context.tr('Payments'))),
       body: Column(
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          ScrollableChipRow(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
-            child: Row(
-              children: [
+            children: [
+              CategoryChip(
+                label: context.tr('All'),
+                icon: Icons.apps_rounded,
+                color: AppColors.primary,
+                selected: _status == null,
+                onTap: () => _setStatus(null),
+              ),
+              for (final s in const [
+                'pending',
+                'verified',
+                'rejected',
+                'cancelled',
+              ])
                 CategoryChip(
-                  label: context.tr('All'),
-                  icon: Icons.apps_rounded,
-                  color: AppColors.primary,
-                  selected: _status == null,
-                  onTap: () => _setStatus(null),
+                  label: context.tr(paymentStatusStyle(s).label),
+                  icon: paymentStatusStyle(s).icon,
+                  color: paymentStatusStyle(s).color,
+                  selected: _status == s,
+                  onTap: () => _setStatus(s),
                 ),
-                const SizedBox(width: 10),
-                for (final s in const [
-                  'pending',
-                  'verified',
-                  'rejected',
-                  'cancelled',
-                ]) ...[
-                  CategoryChip(
-                    label: context.tr(paymentStatusStyle(s).label),
-                    icon: paymentStatusStyle(s).icon,
-                    color: paymentStatusStyle(s).color,
-                    selected: _status == s,
-                    onTap: () => _setStatus(s),
-                  ),
-                  const SizedBox(width: 10),
-                ],
-              ],
-            ),
+            ],
           ),
           Expanded(
             child: RefreshIndicator(
@@ -167,8 +162,24 @@ class _ManagePaymentsScreenState extends State<ManagePaymentsScreen> {
                     )
                   else
                     SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                       sliver: SliverList.list(children: _listChildren(context)),
+                    ),
+                  if (_items.isNotEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                          child: PaginationControls(
+                            page: _page,
+                            lastPage: _lastPage,
+                            isLoading: _loading,
+                            onPageChanged: (page) => _load(page: page),
+                          ),
+                        ),
+                      ),
                     ),
                 ],
               ),
@@ -210,13 +221,6 @@ class _ManagePaymentsScreenState extends State<ManagePaymentsScreen> {
         ),
       ),
       for (final p in _items) _card(context, p),
-      if (_items.isNotEmpty)
-        PaginationControls(
-          page: _page,
-          lastPage: _lastPage,
-          isLoading: _loading,
-          onPageChanged: (page) => _load(page: page),
-        ),
     ];
   }
 

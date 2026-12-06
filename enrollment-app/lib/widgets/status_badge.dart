@@ -42,7 +42,7 @@ class StatusBadge extends StatelessWidget {
       child: Text(
         context.tr(label),
         style: TextStyle(
-          color: isPending ? Colors.white : color,
+          color: isPending ? AppColors.onInk : color,
           fontSize: 12,
           fontWeight: FontWeight.w600,
         ),

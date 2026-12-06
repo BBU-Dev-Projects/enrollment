@@ -52,7 +52,7 @@ class EmptyState extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.ink,
                 fontWeight: FontWeight.w700,
                 fontSize: 20,
@@ -65,7 +65,7 @@ class EmptyState extends StatelessWidget {
               Text(
                 description!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.muted,
                   fontSize: 14,
                   letterSpacing: 0,
@@ -78,7 +78,7 @@ class EmptyState extends StatelessWidget {
               FilledButton(
                 onPressed: onAction,
                 style: FilledButton.styleFrom(
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppColors.onInk,
                   backgroundColor: AppColors.ink,
                   minimumSize: const Size(240, 48),
                   padding: const EdgeInsets.symmetric(horizontal: 24),

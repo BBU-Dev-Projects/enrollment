@@ -202,7 +202,7 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
     if (!canAdd) {
       return Text(
         context.tr('Ask an administrator to add a category.'),
-        style: const TextStyle(color: AppColors.muted, height: 1.6),
+        style: TextStyle(color: AppColors.muted, height: 1.6),
       );
     }
     return Tooltip(
@@ -210,7 +210,7 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
       child: OutlinedButton.icon(
         onPressed: _saving ? null : _newCategory,
         style: OutlinedButton.styleFrom(
-          backgroundColor: Colors.white,
+          backgroundColor: AppColors.surface,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         ),
         icon: const Icon(Icons.add, size: 20),
@@ -450,12 +450,12 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                     FilledButton(
                       onPressed: canSave ? _next : null,
                       child: _saving
-                          ? const SizedBox(
+                          ? SizedBox(
                               height: 20,
                               width: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: AppColors.onInk,
                               ),
                             )
                           : Text(context.tr('Next')),

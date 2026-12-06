@@ -15,7 +15,9 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_scaffold.dart';
 import '../../widgets/list_page_view.dart';
+import '../../widgets/card_menu_button.dart';
 import '../../widgets/paginated_list.dart';
+import '../../widgets/pagination_controls.dart';
 import '../../widgets/schedule_card.dart';
 import 'course_content_screen.dart';
 import 'schedule_form_screen.dart';
@@ -37,6 +39,8 @@ class ManageSchedulesScreen extends StatefulWidget {
 }
 
 class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
+  final _pagination = PaginationController();
+
   final _service = ScheduleManageService();
 
   List<Schedule> _items = [];
@@ -208,6 +212,12 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
   }
 
   @override
+  void dispose() {
+    _pagination.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
@@ -311,6 +321,7 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
                     ),
                   )
                 : null,
+            footer: PaginationFooter(controller: _pagination),
             children: [
               if (_error != null) ...[
                 ErrorBanner(_error!),
@@ -328,6 +339,7 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
                 PaginatedList(
                   items: _items,
                   resetKey: widget.course.id,
+                  controller: _pagination,
                   itemBuilder: (context, s) => _card(context, s),
                 ),
             ],
@@ -341,9 +353,8 @@ class _ManageSchedulesScreenState extends State<ManageSchedulesScreen> {
     schedule: s,
     onTap: () => _openForm(s),
     showDateHint: true,
-    trailing: PopupMenuButton<String>(
+    trailing: CardMenuButton<String>(
       tooltip: context.tr('Class actions'),
-      icon: const Icon(Icons.more_horiz),
       onSelected: (v) {
         switch (v) {
           case 'edit':

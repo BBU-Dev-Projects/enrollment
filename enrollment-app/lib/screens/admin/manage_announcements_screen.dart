@@ -1,4 +1,5 @@
 import '../../widgets/paginated_list.dart';
+import '../../widgets/pagination_controls.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/api_exception.dart';
@@ -7,6 +8,7 @@ import '../../core/app_localizations.dart';
 import '../../models/managed_announcement.dart';
 import '../../services/announcement_manage_service.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/card_menu_button.dart';
 import '../../widgets/confirmation_dialog.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_banner.dart';
@@ -23,6 +25,8 @@ class ManageAnnouncementsScreen extends StatefulWidget {
 }
 
 class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
+  final _pagination = PaginationController();
+
   final _service = AnnouncementManageService();
 
   List<ManagedAnnouncement> _items = [];
@@ -119,6 +123,12 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
   }
 
   @override
+  void dispose() {
+    _pagination.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return GradientScaffold(
       appBar: AppBar(title: Text(context.tr('Announcements'))),
@@ -140,6 +150,7 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
                   ),
                 )
               : null,
+          footer: PaginationFooter(controller: _pagination),
           children: [
             if (_error != null) ...[
               ErrorBanner(_error!),
@@ -156,6 +167,7 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
             else
               PaginatedList(
                 items: _items,
+                controller: _pagination,
                 pageBuilder: (context, pageItems) => Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -202,7 +214,7 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
         child: InkWell(
           onTap: () => _openForm(a),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 4, 14),
+            padding: const EdgeInsets.all(14),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -217,7 +229,9 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(
+                          fontSize: 15,
                           fontWeight: FontWeight.w700,
+                          height: 1.3,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -227,19 +241,33 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: AppColors.muted,
+                          height: 1.4,
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Text(
-                        context.tr(a.dateText),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: AppColors.muted,
-                        ),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.calendar_today_outlined,
+                            size: 13,
+                            color: AppColors.muted,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            context.tr(a.dateText),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.muted,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
-                PopupMenuButton<String>(
+                const SizedBox(width: 8),
+                CardMenuButton<String>(
+                  tooltip: context.tr('Announcement actions'),
                   onSelected: (v) {
                     switch (v) {
                       case 'edit':
@@ -285,11 +313,7 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
       width: 72,
       height: 72,
       color: AppColors.surface,
-      child: const Icon(
-        Icons.campaign_rounded,
-        color: AppColors.muted,
-        size: 32,
-      ),
+      child: Icon(Icons.campaign_rounded, color: AppColors.muted, size: 32),
     );
 
     return ClipRRect(

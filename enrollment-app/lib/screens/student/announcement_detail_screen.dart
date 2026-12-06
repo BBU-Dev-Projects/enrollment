@@ -156,7 +156,7 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.calendar_today_outlined,
                         size: 15,
                         color: AppColors.muted,

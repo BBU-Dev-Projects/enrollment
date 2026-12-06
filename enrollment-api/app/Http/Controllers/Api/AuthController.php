@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -19,10 +20,16 @@ class AuthController extends Controller
      */
     public function register(RegisterRequest $request): JsonResponse
     {
+        $name = trim((string) $request->name);
+        if ($name === '') {
+            $name = Str::headline(Str::before($request->email, '@'));
+        }
+
         $user = User::create([
-            'name' => $request->name,
+            'name' => $name,
             'email' => $request->email,
             'phone' => $request->phone,
+            'gender' => $request->gender,
             'password' => $request->password,   // hashed by the model cast
             'role' => 'student',
         ]);

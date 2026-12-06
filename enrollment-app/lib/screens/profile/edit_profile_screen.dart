@@ -6,6 +6,7 @@ import '../../core/app_localizations.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/error_banner.dart';
+import '../../widgets/gender_dropdown.dart';
 import '../../widgets/gradient_scaffold.dart';
 import '../../widgets/profile_photo_field.dart';
 
@@ -20,6 +21,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameCtrl;
   late final TextEditingController _phoneCtrl;
+  String? _gender;
 
   XFile? _picked;
   bool _removePhoto = false;
@@ -32,6 +34,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final user = context.read<AuthProvider>().user!;
     _nameCtrl = TextEditingController(text: user.name);
     _phoneCtrl = TextEditingController(text: user.phone ?? '');
+    _gender = user.gender;
   }
 
   @override
@@ -57,6 +60,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final error = await context.read<AuthProvider>().updateProfile(
       name: _nameCtrl.text.trim(),
       phone: _phoneCtrl.text.trim(),
+      gender: _gender,
       image: _picked,
       removeImage: _removePhoto,
     );
@@ -96,6 +100,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ProfilePhotoField(
                       name: _nameCtrl.text,
                       url: user.profileImageUrl,
+                      role: user.role,
+                      gender: _gender,
                       enabled: !_saving,
                       onChanged: (image, remove) => setState(() {
                         _picked = image;
@@ -121,6 +127,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       validator: (v) => (v == null || v.trim().isEmpty)
                           ? context.tr('Enter your name')
                           : null,
+                    ),
+                    const SizedBox(height: 16),
+                    GenderDropdown(
+                      value: _gender,
+                      onChanged: _saving
+                          ? null
+                          : (value) => setState(() => _gender = value),
                     ),
                     const SizedBox(height: 16),
                     TextFormField(

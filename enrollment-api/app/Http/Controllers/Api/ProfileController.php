@@ -21,7 +21,7 @@ class ProfileController extends Controller
     {
         return response()->json([
             'success' => true,
-            'data'    => (new UserResource($request->user()))->resolve(),
+            'data' => (new UserResource($request->user()))->resolve(),
         ]);
     }
 
@@ -35,13 +35,14 @@ class ProfileController extends Controller
         $user = $request->user();
 
         $data = $request->validate([
-            'name'         => ['sometimes', 'required', 'string', 'max:100'],
-            'phone'        => ['sometimes', 'nullable', 'string', 'max:20'],
-            'image'        => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'name' => ['sometimes', 'required', 'string', 'max:100'],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'gender' => ['sometimes', 'nullable', 'in:male,female'],
+            'image' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'remove_image' => ['sometimes', 'boolean'],
         ]);
 
-        $user->fill(Arr::only($data, ['name', 'phone']));
+        $user->fill(Arr::only($data, ['name', 'phone', 'gender']));
 
         if ($request->hasFile('image')) {
             $this->deleteImage($user->profile_image);
@@ -56,7 +57,7 @@ class ProfileController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Profile updated.',
-            'data'    => (new UserResource($user->fresh()))->resolve(),
+            'data' => (new UserResource($user->fresh()))->resolve(),
         ]);
     }
 
@@ -70,7 +71,7 @@ class ProfileController extends Controller
 
         $data = $request->validate([
             'current_password' => ['required', 'string'],
-            'password'         => ['required', 'string', 'min:6', 'max:100', 'confirmed', 'different:current_password'],
+            'password' => ['required', 'string', 'min:6', 'max:100', 'confirmed', 'different:current_password'],
         ]);
 
         if (! Hash::check($data['current_password'], $user->password)) {

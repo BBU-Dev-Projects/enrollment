@@ -1,4 +1,5 @@
 import '../../widgets/paginated_list.dart';
+import '../../widgets/pagination_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -7,7 +8,6 @@ import '../../core/app_localizations.dart';
 import '../../models/course.dart';
 import '../../providers/manage_courses_provider.dart';
 import '../../widgets/app_toast.dart';
-import '../../widgets/category_chip.dart';
 import '../../widgets/confirmation_dialog.dart';
 import '../../widgets/course_thumb.dart';
 import '../../widgets/empty_state.dart';
@@ -28,6 +28,8 @@ class ManageCoursesScreen extends StatefulWidget {
 }
 
 class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
+  final _pagination = PaginationController();
+
   final _searchCtrl = TextEditingController();
 
   @override
@@ -43,6 +45,7 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
 
   @override
   void dispose() {
+    _pagination.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -111,17 +114,23 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
     final items = provider.items;
 
     return GradientScaffold(
-      appBar: AppBar(title: Text(context.tr('Courses'))),
-      floatingActionButton: FloatingActionButton.extended(
-        tooltip: context.tr('New course'),
-        onPressed: () => _openForm(),
-        icon: const Icon(Icons.add),
-        label: Text(context.tr('New')),
+      appBar: AppBar(
+        title: Text(context.tr('Courses')),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: IconButton.filled(
+              tooltip: context.tr('New course'),
+              onPressed: () => _openForm(),
+              icon: const Icon(Icons.add_rounded),
+            ),
+          ),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: () => context.read<ManageCoursesProvider>().load(),
         child: ListPageView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           header: [
             TextField(
               controller: _searchCtrl,
@@ -131,7 +140,7 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
               },
               decoration: InputDecoration(
                 hintText: context.tr('Search courses'),
-                prefixIcon: const Icon(Icons.search, color: AppColors.muted),
+                prefixIcon: Icon(Icons.search, color: AppColors.muted),
                 suffixIcon: _searchCtrl.text.isEmpty
                     ? null
                     : IconButton(
@@ -144,51 +153,17 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
                       ),
               ),
             ),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Row(
-                children: [
-                  CategoryChip(
-                    label: context.tr('All'),
-                    icon: Icons.apps_rounded,
-                    selected: provider.status == 'all',
-                    onTap: () =>
-                        context.read<ManageCoursesProvider>().setStatus('all'),
-                  ),
-                  const SizedBox(width: 10),
-                  CategoryChip(
-                    label: context.tr('Published'),
-                    icon: Icons.visibility_outlined,
-                    color: Theme.of(context).colorScheme.tertiary,
-                    selected: provider.status == 'active',
-                    onTap: () => context
-                        .read<ManageCoursesProvider>()
-                        .setStatus('active'),
-                  ),
-                  const SizedBox(width: 10),
-                  CategoryChip(
-                    label: context.tr('Draft'),
-                    icon: Icons.visibility_off_outlined,
-                    color: AppColors.muted,
-                    selected: provider.status == 'hidden',
-                    onTap: () => context
-                        .read<ManageCoursesProvider>()
-                        .setStatus('hidden'),
-                  ),
-                ],
-              ),
-            ),
           ],
           emptyState:
               provider.error == null && !provider.isLoading && items.isEmpty
               ? EmptyState(
                   message: context.tr('No courses found'),
                   description: context.tr(
-                    'Create a course or try another search or publication status.',
+                    'Create a course or try another search.',
                   ),
                 )
               : null,
+          footer: PaginationFooter(controller: _pagination),
           children: [
             if (provider.error != null) ...[
               ErrorBanner(provider.error!),
@@ -206,6 +181,7 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
               PaginatedList(
                 items: items,
                 resetKey: (provider.status, provider.search),
+                controller: _pagination,
                 pageBuilder: (context, pageItems) => Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -257,7 +233,7 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
       child: InkWell(
         onTap: () => _openForm(c),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 4, 14),
+          padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -318,6 +294,7 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
                     ),
                   ),
                   PopupMenuButton<String>(
+                    tooltip: context.tr('Course actions'),
                     onSelected: (v) {
                       switch (v) {
                         case 'edit':
@@ -374,11 +351,21 @@ class _ManageCoursesScreenState extends State<ManageCoursesScreen> {
                         ),
                       ),
                     ],
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.line),
+                      ),
+                      child: const Icon(Icons.more_horiz_rounded, size: 20),
+                    ),
                   ),
                 ],
               ),
               Padding(
-                padding: const EdgeInsets.only(top: 12, right: 10),
+                padding: const EdgeInsets.only(top: 12),
                 child: OutlinedButton.icon(
                   onPressed: () => _openContent(c),
                   icon: const Icon(Icons.upload_file_outlined, size: 20),
