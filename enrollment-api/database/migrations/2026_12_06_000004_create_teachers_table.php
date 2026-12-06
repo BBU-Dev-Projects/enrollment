@@ -8,13 +8,13 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('users', function (Blueprint $table) {
+        Schema::create('teachers', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
-            $table->string('email')->unique();
+            $table->string('name', 100);
+            $table->string('email', 150)->nullable()->unique();
             $table->string('phone', 20)->nullable();
-            $table->string('password');
-            $table->enum('role', ['student', 'staff', 'admin'])->default('student')->index();
+            $table->string('gender', 10)->nullable();
+            $table->boolean('is_active')->default(true);
             $table->string('profile_image')->nullable();
             $table->timestamps();
         });
@@ -22,6 +22,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('users');
+        Schema::dropIfExists('teachers');
     }
 };

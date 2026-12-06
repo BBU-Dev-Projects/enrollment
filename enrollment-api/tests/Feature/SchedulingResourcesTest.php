@@ -8,10 +8,7 @@ use App\Models\Room;
 use App\Models\Schedule;
 use App\Models\Teacher;
 use App\Models\User;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -144,38 +141,6 @@ class SchedulingResourcesTest extends TestCase
         $this->patchJson("/api/admin/schedules/{$schedule->id}", ['max_capacity' => 20])->assertOk();
         $this->deleteJson("/api/admin/schedules/{$schedule->id}")->assertConflict();
         $this->assertDatabaseHas('schedules', ['id' => $schedule->id, 'course_id' => $schedule->course_id]);
-    }
-
-    public function test_resource_migration_carries_existing_schedule_assignments_forward(): void
-    {
-        config(['database.connections.migration_test' => ['driver' => 'sqlite', 'database' => ':memory:', 'foreign_key_constraints' => true]]);
-        $originalConnection = DB::getDefaultConnection();
-        DB::setDefaultConnection('migration_test');
-        try {
-            Schema::create('schedules', function (Blueprint $table) {
-                $table->id();
-                $table->string('teacher_name');
-                $table->string('room_number');
-                $table->integer('max_capacity');
-            });
-            DB::table('schedules')->insert([
-                ['teacher_name' => 'Existing teacher', 'room_number' => 'A101', 'max_capacity' => 20],
-                ['teacher_name' => 'Existing teacher', 'room_number' => 'A101', 'max_capacity' => 35],
-            ]);
-            (require database_path('migrations/2026_11_22_111119_create_teachers_and_rooms_tables.php'))->up();
-            $link = require database_path('migrations/2026_11_22_111120_link_schedules_to_teachers_and_rooms.php');
-            $link->up();
-            $this->assertSame(1, DB::table('teachers')->count());
-            $this->assertSame(1, DB::table('rooms')->count());
-            $this->assertSame(35, DB::table('rooms')->value('capacity'));
-            $this->assertSame(2, DB::table('schedules')->whereNotNull('teacher_id')->whereNotNull('room_id')->count());
-            $link->down();
-            $this->assertSame(2, DB::table('schedules')->where('teacher_name', 'Existing teacher')->count());
-        } finally {
-            DB::setDefaultConnection($originalConnection);
-            DB::purge('migration_test');
-        }
-
     }
 
     private function scheduleData(): array

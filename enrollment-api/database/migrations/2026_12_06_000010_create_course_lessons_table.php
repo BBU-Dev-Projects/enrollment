@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * The course outline. Lessons are public; their materials unlock after approval.
-     */
     public function up(): void
     {
         Schema::create('course_lessons', function (Blueprint $table) {

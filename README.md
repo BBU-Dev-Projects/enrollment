@@ -93,14 +93,15 @@ For a physical device, start the API with `php artisan serve --host=0.0.0.0`, al
 Run from `enrollment-api/`:
 
 ```bash
-php artisan db:seed --class='Database\Seeders\Demo\DemoDatabaseSeeder'
+php artisan migrate:fresh
+php artisan db:seed
 ```
 
 | Email | Password | Role |
 | --- | --- | --- |
-| `admin@example.test` | `password` | Admin |
-| `teacher@example.test` | `password` | Teacher |
-| `student01@example.test` | `password` | Student |
+| `admin@gmail.com` | `password` | Admin |
+| `teacher01@gmail.com` | `password` | Teacher |
+| `student01@gmail.com` | `password` | Student |
 
 The demo seeder also creates courses, lesson outlines, schedules, rooms, categories, teachers, students, and announcements. It preserves existing account passwords when rerun. Use these accounts for local development only.
 

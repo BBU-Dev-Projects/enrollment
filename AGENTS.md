@@ -35,7 +35,7 @@ vendor/bin/phpunit --filter=test_name
 composer test                          # config:clear + full suite
 ```
 
-`DemoDatabaseSeeder` creates `admin@example.test`, `teacher@example.test`, and `student01@example.test` (password `password`). Plain `php artisan db:seed` runs only `DemoUserSeeder` (`admin@gmail.com`, etc.) and is not the full demo dataset.
+`DemoDatabaseSeeder` creates `admin@gmail.com`, `teacher01@gmail.com`, and `student01@gmail.com` (password `password`). Plain `php artisan db:seed` runs the full demo dataset.
 
 `composer run dev` starts `artisan serve` on `8000` (plus queue, logs, and Vite). The app probes ports `8000`-`8009`, so it follows whichever port Laravel chooses.
 

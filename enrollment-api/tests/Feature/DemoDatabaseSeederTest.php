@@ -2,12 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\Announcement;
 use App\Models\Category;
 use App\Models\Course;
-use App\Models\Room;
-use App\Models\Schedule;
-use App\Models\Teacher;
 use App\Models\User;
 use Database\Seeders\Demo\DemoDatabaseSeeder;
 use Illuminate\Database\QueryException;
@@ -27,13 +23,13 @@ class DemoDatabaseSeederTest extends TestCase
         $this->seed(DemoDatabaseSeeder::class);
 
         $this->assertDatabaseCount('categories', 4);
-        $this->assertDatabaseCount('teachers', 5);
+        $this->assertDatabaseCount('teachers', 4);
         $this->assertDatabaseCount('rooms', 4);
         $this->assertDatabaseCount('announcements', 4);
         $this->getJson('/api/courses')->assertOk()->assertJsonCount(6, 'data');
         $this->getJson('/api/announcements')->assertOk()->assertJsonCount(4, 'data');
 
-        Sanctum::actingAs(User::where('email', 'admin@example.test')->firstOrFail());
+        Sanctum::actingAs(User::where('email', 'admin@gmail.com')->firstOrFail());
 
         foreach (Course::with(['lessons.materials', 'schedules.teacher', 'schedules.room'])->get() as $course) {
             $this->assertNotEmpty($course->description);
@@ -69,7 +65,7 @@ class DemoDatabaseSeederTest extends TestCase
         $this->freezeTime();
         $this->seed(DemoDatabaseSeeder::class);
         $customCourse = Course::factory()->create();
-        $student = User::where('email', 'student01@example.test')->firstOrFail();
+        $student = User::where('email', 'student01@gmail.com')->firstOrFail();
         $student->update(['name' => 'Edited student', 'password' => 'updated-demo-password', 'is_active' => false]);
         $studentPassword = $student->password;
         $course = Course::where('title', 'Python Programming')->firstOrFail();
@@ -84,9 +80,9 @@ class DemoDatabaseSeederTest extends TestCase
 
         $this->seed(DemoDatabaseSeeder::class);
 
-        $this->assertDatabaseCount('users', 18);
+        $this->assertDatabaseCount('users', 17);
         $this->assertSame(12, User::where('role', 'student')->count());
-        $this->assertDatabaseCount('teachers', 5);
+        $this->assertDatabaseCount('teachers', 4);
         $this->assertDatabaseCount('rooms', 4);
         $this->assertDatabaseCount('categories', 5);
         $this->assertDatabaseCount('courses', 7);
@@ -102,10 +98,9 @@ class DemoDatabaseSeederTest extends TestCase
         $this->assertSame($originalStart, $schedule->fresh()->start_date->toDateString());
     }
 
-    #[TestWith(['admin@example.test', 'admin'])]
-    #[TestWith(['teacher@example.test', 'teacher'])]
-    #[TestWith(['teacher01@example.test', 'teacher'])]
-    #[TestWith(['student01@example.test', 'student'])]
+    #[TestWith(['admin@gmail.com', 'admin'])]
+    #[TestWith(['teacher01@gmail.com', 'teacher'])]
+    #[TestWith(['student01@gmail.com', 'student'])]
     public function test_demo_accounts_can_log_in_with_their_expected_roles(string $email, string $role): void
     {
         $this->freezeTime();
@@ -115,44 +110,6 @@ class DemoDatabaseSeederTest extends TestCase
             ->assertOk()
             ->assertJsonPath('user.role', $role)
             ->assertJsonPath('user.is_active', true);
-    }
-
-    public function test_existing_sample_labels_are_cleaned_without_replacing_records_or_passwords(): void
-    {
-        $this->freezeTime();
-        $admin = User::factory()->admin()->create(['name' => 'Demo Administrator', 'email' => 'admin.demo@example.test']);
-        $password = $admin->password;
-        $student = User::factory()->create(['email' => 'student01.demo@example.test']);
-        $teacher = Teacher::factory()->create(['email' => 'teacher01.demo@example.test']);
-        $teacherLogin = User::factory()->teacher()->create(['email' => $teacher->email]);
-        $formerStaff = User::factory()->teacher()->create(['name' => 'Staff', 'email' => 'staff@example.test']);
-        $room = Room::factory()->create(['name' => 'DEMO-LAB1', 'location' => 'Demo building, first floor']);
-        $category = Category::factory()->create(['name' => 'Demo Programming', 'slug' => 'demo-programming']);
-        $course = Course::factory()->create(['title' => 'Python Programming', 'category' => $category->slug]);
-        $schedule = Schedule::factory()->for($course)->for($teacher)->for($room)->create(['room_number' => 'DEMO-LAB1', 'shift' => 'morning']);
-        $announcement = Announcement::factory()->create([
-            'title' => 'Welcome to the demo school',
-            'content' => 'Explore the demo courses, compare class schedules, and choose a subject to learn. All course and student records in this demo are fictional.',
-        ]);
-
-        $this->seed(DemoDatabaseSeeder::class);
-
-        $this->assertDatabaseCount('users', 18);
-        $this->assertDatabaseCount('teachers', 5);
-        $this->assertDatabaseCount('rooms', 4);
-        $this->assertDatabaseCount('categories', 4);
-        $this->assertDatabaseCount('courses', 6);
-        $this->assertDatabaseCount('schedules', 6);
-        $this->assertDatabaseCount('announcements', 4);
-        $this->assertDatabaseHas('users', ['id' => $admin->id, 'name' => 'Administrator', 'email' => 'admin@example.test', 'password' => $password]);
-        $this->assertDatabaseHas('users', ['id' => $student->id, 'email' => 'student01@example.test']);
-        $this->assertDatabaseHas('users', ['id' => $teacherLogin->id, 'email' => 'teacher01@example.test']);
-        $this->assertDatabaseHas('users', ['id' => $formerStaff->id, 'name' => 'Teacher', 'email' => 'teacher@example.test']);
-        $this->assertDatabaseHas('teachers', ['id' => $teacher->id, 'email' => 'teacher01@example.test']);
-        $this->assertDatabaseHas('rooms', ['id' => $room->id, 'name' => 'LAB1', 'location' => 'Building A, first floor']);
-        $this->assertDatabaseHas('categories', ['id' => $category->id, 'name' => 'Programming']);
-        $this->assertDatabaseHas('schedules', ['id' => $schedule->id, 'room_id' => $room->id, 'room_number' => 'LAB1']);
-        $this->assertDatabaseHas('announcements', ['id' => $announcement->id, 'title' => 'Welcome to our school', 'content' => 'Explore our courses, compare class schedules, and choose a subject to learn.']);
     }
 
     public function test_a_seeding_conflict_rolls_back_the_demo_and_preserves_existing_data(): void

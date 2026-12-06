@@ -18,7 +18,7 @@ class TeacherSeeder extends Seeder
         ];
 
         foreach ($teachers as $index => [$name, $gender]) {
-            $email = sprintf('teacher%02d@example.test', $index + 1);
+            $email = sprintf('teacher%02d@gmail.com', $index + 1);
 
             Teacher::firstOrCreate(['email' => $email], ['name' => $name, 'gender' => $gender, 'is_active' => true]);
             User::firstOrCreate(

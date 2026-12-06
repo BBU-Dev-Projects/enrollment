@@ -14,14 +14,12 @@ return new class extends Migration
             $table->foreignId('course_id')->constrained('courses')->cascadeOnDelete();
             $table->foreignId('schedule_id')->constrained('schedules')->cascadeOnDelete();
             $table->enum('status', ['pending', 'approved', 'rejected', 'dropped'])
-                  ->default('pending')
-                  ->index();
+                ->default('pending')
+                ->index();
             $table->date('enrolled_date');
             $table->text('remarks')->nullable();
             $table->timestamps();
 
-            // A student can only hold one enrollment row per schedule.
-            // To re-enroll after "dropped", update the existing row's status instead of inserting.
             $table->unique(['student_id', 'schedule_id']);
         });
     }

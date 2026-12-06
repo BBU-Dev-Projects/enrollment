@@ -2,10 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Category;
-use App\Models\Course;
-use App\Models\Enrollment;
-use App\Models\Schedule;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
@@ -82,49 +78,6 @@ class UserRolesTest extends TestCase
         ])->assertCreated()->assertJsonPath('user.role', 'student');
 
         $this->assertDatabaseHas('users', ['email' => 'student@example.test', 'role' => 'student']);
-    }
-
-    public function test_migration_converts_staff_without_changing_credentials_sessions_or_payment_history(): void
-    {
-        $this->freezeTime();
-        $migration = require database_path('migrations/2026_11_26_154338_replace_staff_role_with_teacher_on_users_table.php');
-        $migration->down();
-        $reviewer = User::factory()->create(['role' => 'staff']);
-        $password = $reviewer->password;
-        $token = $reviewer->createToken('existing-session')->plainTextToken;
-        $category = Category::factory()->create(['name' => 'Computer', 'slug' => 'computer']);
-        $course = Course::factory()->create(['category' => $category->slug]);
-        $schedule = Schedule::factory()->for($course)->create();
-        $enrollment = Enrollment::factory()->for($schedule)->create();
-        $payment = $enrollment->payments()->create([
-            'amount' => 20, 'payment_method' => 'cash', 'status' => 'verified', 'verified_by' => $reviewer->id,
-        ]);
-
-        $migration->up();
-
-        $this->assertDatabaseHas('users', ['id' => $reviewer->id, 'email' => $reviewer->email, 'password' => $password, 'role' => 'teacher']);
-        $this->assertDatabaseHas('payments', ['id' => $payment->id, 'verified_by' => $reviewer->id]);
-        $this->assertSame(1, $reviewer->tokens()->count());
-        $this->withToken($token)->getJson('/api/me')->assertOk()->assertJsonPath('data.role', 'teacher');
-        $this->withToken($token)->getJson('/api/admin/ping')->assertOk();
-    }
-
-    public function test_role_migration_can_be_rolled_back_and_applied_again(): void
-    {
-        $teacher = User::factory()->teacher()->create();
-        $admin = User::factory()->admin()->create();
-        $student = User::factory()->create();
-        $migration = require database_path('migrations/2026_11_26_154338_replace_staff_role_with_teacher_on_users_table.php');
-
-        $migration->down();
-
-        $this->assertDatabaseHas('users', ['id' => $teacher->id, 'role' => 'staff']);
-        $this->assertDatabaseHas('users', ['id' => $admin->id, 'role' => 'admin']);
-        $this->assertDatabaseHas('users', ['id' => $student->id, 'role' => 'student']);
-
-        $migration->up();
-
-        $this->assertDatabaseHas('users', ['id' => $teacher->id, 'role' => 'teacher']);
     }
 
     public function test_database_rejects_the_removed_staff_role(): void

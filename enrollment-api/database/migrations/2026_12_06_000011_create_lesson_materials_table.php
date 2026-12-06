@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Files (stored privately) or links such as videos, attached to a lesson.
-     */
     public function up(): void
     {
         Schema::create('lesson_materials', function (Blueprint $table) {

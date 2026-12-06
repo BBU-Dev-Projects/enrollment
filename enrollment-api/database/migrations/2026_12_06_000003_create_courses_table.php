@@ -12,9 +12,14 @@ return new class extends Migration
             $table->id();
             $table->string('title');
             $table->text('description')->nullable();
-            $table->enum('category', ['computer', 'english'])->index();
-            $table->string('level', 50)->default('Beginner'); // Beginner, Intermediate, Advanced, All Levels
-            $table->decimal('fee', 10, 2);                     // total course fee in USD
+            $table->json('learning_outcomes')->nullable();
+            $table->json('included_items')->nullable();
+            $table->string('preview_video_url', 2048)->nullable();
+            $table->boolean('has_certificate')->default(false);
+            $table->string('category');
+            $table->foreign('category')->references('slug')->on('categories')->restrictOnDelete();
+            $table->string('level', 50)->default('Beginner');
+            $table->decimal('fee', 10, 2);
             $table->unsignedTinyInteger('duration_months');
             $table->string('thumbnail_image')->nullable();
             $table->boolean('is_active')->default(true);

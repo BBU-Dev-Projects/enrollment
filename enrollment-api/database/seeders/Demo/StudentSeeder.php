@@ -17,7 +17,7 @@ class StudentSeeder extends Seeder
 
         foreach ($names as $index => $name) {
             User::firstOrCreate(
-                ['email' => sprintf('student%02d@example.test', $index + 1)],
+                ['email' => sprintf('student%02d@gmail.com', $index + 1)],
                 ['name' => $name, 'role' => 'student', 'gender' => $index % 2 === 0 ? 'male' : 'female', 'password' => 'password', 'is_active' => true],
             );
         }
