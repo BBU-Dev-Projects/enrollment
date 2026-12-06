@@ -15,7 +15,8 @@ Install Git, PHP 8.3+, Composer, MySQL, a Flutter SDK with Dart 3.11.5+, and Chr
 - Request enrollment, track approval, and access class materials after approval.
 - Submit cash payments or pay through ABA PayWay, track payment history, and view receipts.
 - Manage courses, lessons, materials, teachers, rooms, schedules, announcements, enrollments, and payments as an admin or teacher. User and category management require an admin account.
-- Switch the app between English and Khmer.
+- Switch between English and Khmer, and choose System, Light, or Dark appearance.
+- Use role-aware default avatars when a user has no profile photo.
 
 ## Setup
 
@@ -55,7 +56,7 @@ APP_URL=http://127.0.0.1:8000
 Then run:
 
 ```bash
-php artisan migrate
+php artisan migrate --seed
 php artisan storage:link
 php artisan serve
 ```
@@ -90,20 +91,19 @@ For a physical device, start the API with `php artisan serve --host=0.0.0.0`, al
 
 ## Demo data
 
-Run from `enrollment-api/`:
+Setup already seeds the full demo. To reset it from `enrollment-api/`:
 
 ```bash
-php artisan migrate:fresh
-php artisan db:seed
+php artisan migrate:fresh --seed
 ```
 
 | Email | Password | Role |
 | --- | --- | --- |
 | `admin@gmail.com` | `password` | Admin |
-| `teacher01@gmail.com` | `password` | Teacher |
-| `student01@gmail.com` | `password` | Student |
+| `teacher01@gmail.com` … `teacher04@gmail.com` | `password` | Teacher |
+| `student01@gmail.com` … `student12@gmail.com` | `password` | Student |
 
-The demo seeder also creates courses, lesson outlines, schedules, rooms, categories, teachers, students, and announcements. It preserves existing account passwords when rerun. Use these accounts for local development only.
+The demo seeder also creates 12 students, 4 teachers, 4 rooms, 4 categories, 6 courses with 18 lessons, 6 schedules, and 4 announcements. It preserves existing account passwords when rerun. Use these accounts for local development only.
 
 ## ABA PayWay
 
@@ -146,6 +146,40 @@ After changing API configuration, run `php artisan config:clear` from `enrollmen
 
 The API tests use an in-memory SQLite database configured in `enrollment-api/phpunit.xml`.
 
-## Updating an existing checkout
+## After pulling changes (teammates)
 
-After pulling changes, run `composer install` and `php artisan migrate` in `enrollment-api/`, then `flutter pub get` in `enrollment-app/`. Rerun the demo seeder if you want newly added demo content.
+The migrations were squashed into one file per table. An existing local database cannot be upgraded with `php artisan migrate`; rebuild it.
+
+From `enrollment-api/`:
+
+```bash
+composer install
+php artisan migrate:fresh --seed
+php artisan storage:link
+```
+
+`migrate:fresh` deletes all local API data. That is intentional here because the old migration history is gone.
+
+From `enrollment-app/`:
+
+```bash
+flutter pub get
+flutter run -d chrome
+```
+
+If the API is not on port `8000`, update `APP_URL` in `enrollment-api/.env`, clear config, and pass the matching URL:
+
+```bash
+cd enrollment-api
+php artisan config:clear
+php artisan serve
+```
+
+Then start Flutter with `--dart-define=API_URL=http://127.0.0.1:<port>/api`.
+
+Before opening a pull request, run:
+
+```bash
+(cd enrollment-api && php artisan test --compact)
+(cd enrollment-app && flutter analyze && flutter test)
+```
