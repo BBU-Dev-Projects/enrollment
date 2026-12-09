@@ -216,7 +216,7 @@ class _ManageAnnouncementsScreenState extends State<ManageAnnouncementsScreen> {
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 _thumb(a),
                 const SizedBox(width: 14),

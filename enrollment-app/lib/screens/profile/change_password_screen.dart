@@ -131,7 +131,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       obscureText: _obscure,
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => _saving ? null : _save(),
-                      decoration: _decoration('Confirm new password'),
+                      decoration: _decoration(
+                        'Confirm new password',
+                        toggle: true,
+                      ),
                       validator: (v) => v != _newCtrl.text
                           ? context.tr('Passwords do not match')
                           : null,

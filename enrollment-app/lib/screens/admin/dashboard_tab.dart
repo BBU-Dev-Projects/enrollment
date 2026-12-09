@@ -12,6 +12,7 @@ import '../../providers/dashboard_provider.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/language_switch.dart';
 import '../../widgets/responsive_row.dart';
+import '../../widgets/theme_mode_switch.dart';
 import '../../widgets/user_avatar.dart';
 import 'manage_courses_screen.dart';
 import 'manage_payments_screen.dart';
@@ -97,7 +98,9 @@ class DashboardTab extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               const LanguageSwitch(),
-              const SizedBox(width: 10),
+              const SizedBox(width: 4),
+              const ThemeModeSwitch(),
+              const SizedBox(width: 6),
               GestureDetector(
                 onTap: onOpenProfile,
                 child: Container(

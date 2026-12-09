@@ -662,7 +662,7 @@ void main() {
               .read<AdminEnrollmentsProvider>()
               .setStatus(null);
           await tester.pumpAndSettle();
-          expect(find.text('Walkthrough Teacher'), findsOneWidget);
+          expect(find.textContaining('Walkthrough Teacher'), findsOneWidget);
           expect(
             find.text(language == 'en' ? 'Every day' : 'រៀងរាល់ថ្ងៃ'),
             findsOneWidget,

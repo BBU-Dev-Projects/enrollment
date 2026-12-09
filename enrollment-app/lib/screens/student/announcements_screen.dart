@@ -134,7 +134,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           AnnouncementImage(
                             url: announcement.imageUrl,
@@ -218,13 +218,10 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                             ),
                           ),
                           const SizedBox(width: 6),
-                          Padding(
-                            padding: const EdgeInsets.only(top: 18),
-                            child: Icon(
-                              Icons.chevron_right_rounded,
-                              size: 20,
-                              color: AppColors.muted,
-                            ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 20,
+                            color: AppColors.muted,
                           ),
                         ],
                       ),

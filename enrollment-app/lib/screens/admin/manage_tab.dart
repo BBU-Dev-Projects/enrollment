@@ -22,7 +22,6 @@ class ManageTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
-        _intro(context),
         _heading(context, context.tr('Daily work')),
         _panel([
           _ManageRow(
@@ -106,66 +105,6 @@ class ManageTab extends StatelessWidget {
           ]),
         ],
       ],
-    );
-  }
-
-  Widget _intro(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 24),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.surface, AppColors.background],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -16,
-            bottom: -26,
-            child: Icon(
-              Icons.school_outlined,
-              size: 118,
-              color: AppColors.ink.withValues(alpha: 0.05),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(13),
-                    border: Border.all(color: AppColors.line),
-                  ),
-                  child: Icon(
-                    Icons.space_dashboard_outlined,
-                    size: 22,
-                    color: AppColors.ink,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    context.tr('School workspace'),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 

@@ -145,6 +145,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   onFieldSubmitted: (_) => _submit(),
                   decoration: InputDecoration(
                     hintText: context.tr('Re-enter your password'),
+                    suffixIcon: IconButton(
+                      tooltip: _obscure
+                          ? context.tr('Show password')
+                          : context.tr('Hide password'),
+                      icon: Icon(
+                        _obscure
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
+                      onPressed: () => setState(() => _obscure = !_obscure),
+                    ),
                   ),
                   validator: (v) => v != _passwordCtrl.text
                       ? context.tr('Passwords do not match')

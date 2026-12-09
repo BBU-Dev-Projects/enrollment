@@ -380,6 +380,18 @@ class _UserFormScreenState extends State<UserFormScreen> {
                             ? context.tr('Re-enter the new password')
                             : context.tr('Re-enter the password'),
                         prefixIcon: const Icon(Icons.lock_outline),
+                        suffixIcon: IconButton(
+                          tooltip: _showPassword
+                              ? context.tr('Hide password')
+                              : context.tr('Show password'),
+                          icon: Icon(
+                            _showPassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                          ),
+                          onPressed: () =>
+                              setState(() => _showPassword = !_showPassword),
+                        ),
                       ),
                       validator: (value) {
                         if (_isEdit &&

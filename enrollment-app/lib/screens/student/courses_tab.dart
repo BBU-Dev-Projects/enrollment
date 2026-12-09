@@ -18,6 +18,7 @@ import '../../widgets/enrollment_illustration.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/language_switch.dart';
 import '../../widgets/scrollable_chip_row.dart';
+import '../../widgets/theme_mode_switch.dart';
 import '../../widgets/user_avatar.dart';
 import 'announcements_screen.dart';
 import 'course_detail_screen.dart';
@@ -118,7 +119,9 @@ class _CoursesTabState extends State<CoursesTab> {
                     ),
                     const SizedBox(width: 8),
                     const LanguageSwitch(),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 2),
+                    const ThemeModeSwitch(),
+                    const SizedBox(width: 2),
                     IconButton(
                       tooltip: context.tr('Announcements'),
                       onPressed: _openAnnouncements,

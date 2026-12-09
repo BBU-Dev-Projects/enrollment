@@ -175,6 +175,8 @@ const khmerTranslations = <String, String>{
   "Dashboard": "ផ្ទាំងគ្រប់គ្រង",
   "Manage": "គ្រប់គ្រង",
   "Appearance": "រូបរាង",
+  "Light mode": "របៀបភ្លឺ",
+  "Dark mode": "របៀបងងឹត",
   "System": "តាមប្រព័ន្ធ",
   "Light": "ភ្លឺ",
   "Dark": "ងងឹត",
@@ -412,7 +414,6 @@ const khmerTranslations = <String, String>{
       "ចំណូលរាប់តែការបង់ប្រាក់ដែលបានផ្ទៀងផ្ទាត់ប៉ុណ្ណោះ។",
   "See all": "មើលទាំងអស់",
   "Daily work": "ការងារប្រចាំថ្ងៃ",
-  "School workspace": "កន្លែងការងារសាលា",
   "Manage accounts and access": "គ្រប់គ្រងគណនី និងសិទ្ធិ",
   "Review receipts and payments": "ត្រួតពិនិត្យបង្កាន់ដៃ និងការបង់ប្រាក់",
   "Manage schedules": "គ្រប់គ្រងកាលវិភាគ",
@@ -437,6 +438,8 @@ const khmerTranslations = <String, String>{
   "Student enrollment requests will appear here.":
       "សំណើចុះឈ្មោះរបស់សិស្សនឹងបង្ហាញនៅទីនេះ។",
   "Approve": "អនុម័ត",
+  "Payment is pending verification.": "ការបង់ប្រាក់កំពុងរង់ចាំការផ្ទៀងផ្ទាត់។",
+  "Payment is not complete.": "ការបង់ប្រាក់មិនទាន់ពេញលេញទេ។",
   "Approve enrollment": "អនុម័តការចុះឈ្មោះ",
   "Reject": "បដិសេធ",
   "Reject enrollment": "បដិសេធការចុះឈ្មោះ",
@@ -455,6 +458,7 @@ const khmerTranslations = <String, String>{
   "Verify payment?": "ផ្ទៀងផ្ទាត់ការបង់ប្រាក់?",
   "Reject payment?": "បដិសេធការបង់ប្រាក់?",
   "Review payment": "ត្រួតពិនិត្យការបង់ប្រាក់",
+  "Detail": "លម្អិត",
   "Payment verified.": "បានផ្ទៀងផ្ទាត់ការបង់ប្រាក់។",
   "Payment rejected.": "បានបដិសេធការបង់ប្រាក់។",
   "ABA PayWay confirms this payment automatically. The school reviews cash and bank transfers.":
@@ -735,7 +739,7 @@ const khmerTranslations = <String, String>{
   "{0} schedules{1}": "{0} កាលវិភាគ{1}",
   "Remove “{0}”? This cannot be undone.":
       "លុប «{0}»? មិនអាចស្ដារត្រឡប់វិញបានទេ។",
-  "{0}/{1} seats taken": "បានយក {0}/{1} កន្លែង",
+  "{0} · {1} · {2}/{3} seats": "{0} · {1} · {2}/{3} កន្លែង",
   "Remove {0}? Categories with courses must be reassigned first.":
       "លុប {0}? សូមប្ដូរប្រភេទឱ្យវគ្គសិក្សាដែលមានជាមុនសិន។",
   "Remove {0}? This cannot be undone.": "លុប {0}? មិនអាចស្ដារត្រឡប់វិញបានទេ។",

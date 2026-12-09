@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../core/app_colors.dart';
 import '../../core/app_localizations.dart';
 import '../../models/enrollment.dart';
+import '../../models/payment.dart';
 import '../../providers/admin_enrollments_provider.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/category_chip.dart';
@@ -19,6 +20,7 @@ import '../../widgets/note_dialog.dart';
 import '../../widgets/scrollable_chip_row.dart';
 import '../../widgets/status_badge.dart';
 import '../../widgets/user_avatar.dart';
+import 'payment_review_screen.dart';
 
 class AdminEnrollmentsTab extends StatefulWidget {
   const AdminEnrollmentsTab({super.key});
@@ -75,6 +77,15 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
     messenger.showSnackBar(
       AppToast(error ?? tr('Enrollment approved.'), isError: error != null),
     );
+  }
+
+  Future<void> _reviewPayment(Enrollment e, Payment payment) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => PaymentReviewScreen(payment: payment)),
+    );
+    if (!mounted) return;
+    final provider = context.read<AdminEnrollmentsProvider>();
+    await provider.load(page: provider.page);
   }
 
   Future<void> _reject(Enrollment e) async {
@@ -229,6 +240,9 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
     final canApprove =
         e.status == 'pending' && (e.paymentSummary?.isFullyPaid ?? false);
     final canReject = e.status == 'pending';
+    final pendingPayment = e.payments
+        .where((payment) => payment.status == 'pending')
+        .firstOrNull;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
@@ -289,49 +303,87 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
               const SizedBox(height: 10),
               EnrollmentNote(note: e.remarks!),
             ],
+            if (e.status == 'pending' &&
+                !(e.paymentSummary?.isFullyPaid ?? false) &&
+                pendingPayment == null) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Icon(
+                    Icons.schedule_rounded,
+                    size: 15,
+                    color: AppColors.warning,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      context.tr('Payment is not complete.'),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             if (e.enrolledDate != null || canApprove || canReject) ...[
               const SizedBox(height: 12),
-              ResponsiveRow(
-                leading: e.enrolledDate == null
-                    ? const SizedBox.shrink()
-                    : Text(
-                        context.tr('Requested on {0}', [e.enrolledDate]),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: AppColors.muted,
-                        ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (e.enrolledDate != null)
+                    Text(
+                      context.tr('Requested on {0}', [e.enrolledDate]),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.muted,
                       ),
-                trailing: !canApprove && !canReject
-                    ? null
-                    : Align(
-                        widthFactor: 1,
-                        alignment: Alignment.centerRight,
-                        child: Wrap(
-                          alignment: WrapAlignment.end,
-                          spacing: 10,
-                          runSpacing: 8,
-                          children: [
-                            if (canReject)
-                              OutlinedButton(
-                                onPressed: () => _reject(e),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: theme.colorScheme.error,
-                                  side: BorderSide(
-                                    color: theme.colorScheme.error.withValues(
-                                      alpha: 0.5,
-                                    ),
-                                    width: 1.5,
+                    ),
+                  if (!canApprove && !canReject)
+                    const SizedBox.shrink()
+                  else ...[
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Wrap(
+                        alignment: WrapAlignment.end,
+                        spacing: 10,
+                        runSpacing: 8,
+                        children: [
+                          if (canReject)
+                            OutlinedButton(
+                              onPressed: () => _reject(e),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: theme.colorScheme.error,
+                                side: BorderSide(
+                                  color: theme.colorScheme.error.withValues(
+                                    alpha: 0.5,
                                   ),
+                                  width: 1.5,
                                 ),
-                                child: Text(context.tr('Reject')),
                               ),
+                              child: Text(context.tr('Reject')),
+                            ),
+                          if (e.status == 'pending')
                             if (canApprove)
                               FilledButton(
                                 onPressed: () => _approve(e),
                                 child: Text(context.tr('Approve')),
+                              )
+                            else if (pendingPayment != null)
+                              FilledButton.icon(
+                                onPressed: () =>
+                                    _reviewPayment(e, pendingPayment),
+                                icon: const Icon(
+                                  Icons.receipt_long_outlined,
+                                  size: 18,
+                                ),
+                                label: Text(context.tr('Detail')),
                               ),
-                          ],
-                        ),
+                        ],
                       ),
+                    ),
+                  ],
+                ],
               ),
             ],
           ],
@@ -373,40 +425,16 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
                 color: AppColors.muted,
               ),
             ),
-            const SizedBox(height: 14),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-                final width = constraints.maxWidth >= 240 * scale
-                    ? (constraints.maxWidth - 16) / 2
-                    : constraints.maxWidth;
-
-                return Wrap(
-                  spacing: 16,
-                  runSpacing: 12,
-                  children: [
-                    SizedBox(
-                      width: width,
-                      child: _classField(
-                        context,
-                        'Teacher',
-                        schedule.teacherName,
-                      ),
-                    ),
-                    SizedBox(
-                      width: width,
-                      child: _classField(context, 'Room', schedule.roomNumber),
-                    ),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 6),
             Text(
-              context.tr('{0}/{1} seats taken', [
+              context.tr('{0} · {1} · {2}/{3} seats', [
+                schedule.teacherName,
+                schedule.roomNumber,
                 schedule.seatsTaken,
                 schedule.maxCapacity,
               ]),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: AppColors.muted,
               ),
@@ -416,24 +444,4 @@ class _AdminEnrollmentsTabState extends State<AdminEnrollmentsTab> {
       ),
     );
   }
-
-  Widget _classField(BuildContext context, String label, String value) =>
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.tr(label),
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: AppColors.muted),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
-          ),
-        ],
-      );
 }

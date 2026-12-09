@@ -305,14 +305,48 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      u.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            u.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: u.isActive
+                                ? AppColors.success.withValues(alpha: 0.12)
+                                : AppColors.surface,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: u.isActive
+                                  ? AppColors.success.withValues(alpha: 0.2)
+                                  : AppColors.line,
+                            ),
+                          ),
+                          child: Text(
+                            context.tr(u.isActive ? 'Active' : 'Inactive'),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: u.isActive
+                                  ? AppColors.success
+                                  : AppColors.muted,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -332,33 +366,6 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                           color: AppColors.muted,
                         ),
                       ),
-                    const SizedBox(height: 7),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: u.isActive
-                            ? AppColors.success.withValues(alpha: 0.12)
-                            : AppColors.surface,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(
-                          color: u.isActive
-                              ? AppColors.success.withValues(alpha: 0.2)
-                              : AppColors.line,
-                        ),
-                      ),
-                      child: Text(
-                        context.tr(u.isActive ? 'Active' : 'Inactive'),
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: u.isActive
-                              ? AppColors.success
-                              : AppColors.muted,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ),
